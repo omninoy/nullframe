@@ -348,10 +348,14 @@ export function SyncConfigDialog({
                     {t("sync.cloud.profiles")}
                   </span>
                   <span>
-                    {t("sync.cloud.profileUsage", {
-                      used: user.cloudProfilesUsed,
-                      limit: user.profileLimit,
-                    })}
+                    {user.profileLimit > 0
+                      ? t("sync.cloud.profileUsage", {
+                          used: user.cloudProfilesUsed,
+                          limit: user.profileLimit,
+                        })
+                      : t("sync.cloud.profileLimitUnlimited", {
+                          used: user.cloudProfilesUsed,
+                        })}
                   </span>
                 </div>
               )}

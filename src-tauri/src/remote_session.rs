@@ -531,6 +531,9 @@ pub struct CdpEndpoint {
   #[serde(default)]
   pub session_id: String,
   pub ws_url: String,
+  /// The local relay's port, when the descriptor names one.
+  #[serde(default)]
+  pub port: Option<u16>,
   /// Wire protocol the endpoint speaks.
   #[serde(default)]
   pub protocol: String,
@@ -2014,6 +2017,7 @@ mod tests {
             ws_url: "wss://example/cdp".to_string(),
             protocol: PROTOCOL_CDP_RELAY_1.to_string(),
             auth: AUTH_BEARER.to_string(),
+            port: Some(9333),
           },
         )
       });
@@ -2158,6 +2162,7 @@ mod tests {
       ws_url: "wss://fleet.example/cdp".to_string(),
       protocol: PROTOCOL_CDP_RELAY_1.to_string(),
       auth: "ticket".to_string(),
+      port: None,
     };
     assert!(unsupported_descriptor(&ticketed)
       .expect("an unknown auth scheme must be refused")

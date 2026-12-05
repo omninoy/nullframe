@@ -10,7 +10,7 @@ use axum::{
     ws::{Message as WsMessage, WebSocket, WebSocketUpgrade},
     DefaultBodyLimit, Path, Query, State,
   },
-  http::{header, HeaderMap, Method, StatusCode},
+  http::{header, HeaderMap, HeaderValue, Method, StatusCode},
   middleware::{self, Next},
   response::{IntoResponse, Json, Response},
   routing::get,
@@ -175,6 +175,11 @@ pub struct CreateProfileRequest {
   /// its browser stops, and is swept at startup if it outlived a crash.
   /// Defaults to false.
   pub temporary: Option<bool>,
+  /// Save the profile and its directory but generate no device. Nothing of
+  /// the hourly generation window is spent; `POST /v1/profiles/{id}/device`
+  /// mints the device into this profile later, so the same id is retried
+  /// instead of a second profile being created. Defaults to false.
+  pub prepare_only: Option<bool>,
   /// DNS server to resolve names with, through the profile's proxy or VPN:
   /// `https://host/path` (DNS over HTTPS), `tls://host[:port]` (DNS over TLS),
   /// `tcp://host[:port]` (plain DNS), or a bare `host[:port]`. A bare address
@@ -802,6 +807,14 @@ struct ImportProxiesResponse {
     get_profiles,
     get_profile,
     get_profile_fingerprint_api,
+    get_profile_state,
+    generate_profile_device,
+    profile_capabilities,
+    check_profile_capabilities,
+    list_tabs,
+    open_tab,
+    select_tab,
+    close_tab,
     create_profile,
     update_profile,
     delete_profile,
@@ -849,12 +862,27 @@ struct ImportProxiesResponse {
     delete_template,
     create_profiles_from_template,
     get_tags,
+    list_trashed_profiles_api,
+    restore_trashed_profile_api,
+    purge_trashed_profile_api,
+    empty_trash_api,
+    list_trashed_entities_api,
+    trash_entity_api,
+    restore_trashed_entity_api,
+    purge_trashed_entity_api,
+    list_traffic_api,
+    get_profile_traffic_api,
+    clear_traffic_api,
+    clear_profile_traffic_api,
     get_proxies,
     get_proxy,
     create_proxy,
     import_proxies_api,
     update_proxy,
     rotate_proxy,
+    check_proxy,
+    list_proxy_chains,
+    check_proxy_chain,
     delete_proxy,
     get_vpns,
     get_vpn,
@@ -863,6 +891,9 @@ struct ImportProxiesResponse {
     create_vpn,
     update_vpn,
     delete_vpn,
+    check_vpn,
+    check_vpn_subscription,
+    check_vpn_node,
     get_extensions,
     create_extension_api,
     get_extension_api,
@@ -893,7 +924,11 @@ struct ImportProxiesResponse {
     ApiProfilesResponse,
     ApiProfileResponse,
     ApiProfileFingerprintResponse,
+    ApiProfileStateResponse,
+    ApiTabsResponse,
+    OpenTabRequest,
     CreateProfileRequest,
+    CapabilitiesRequest,
     UpdateProfileRequest,
     ApiGroupResponse,
     CreateGroupRequest,
@@ -1011,6 +1046,18 @@ struct ImportProxiesResponse {
     crate::mcp_server::AgentDialogRequest,
     crate::mcp_server::AgentDialogAnswer,
     crate::page_dialog::OpenDialog,
+    CheckProxyRequest,
+    ApiProxyCheckResponse,
+    ApiChainListResponse,
+    TrashEmptiedResponse,
+    TrashEntityRequest,
+    crate::profile::trash::TrashedProfileSummary,
+    crate::entity_trash::EntityKind,
+    crate::entity_trash::TrashedEntitySummary,
+    crate::entity_trash::TrashOutcome,
+    crate::entity_trash::RestoredEntity,
+    crate::traffic_stats::TrafficSnapshot,
+    crate::traffic_stats::BandwidthDataPoint,
   )),
   tags(
     (name = "profiles", description = "Profile management endpoints"),
@@ -1018,10 +1065,13 @@ struct ImportProxiesResponse {
     (name = "statuses", description = "Profile status management endpoints"),
     (name = "templates", description = "Profile templates and creating profiles from them"),
     (name = "tags", description = "Tag management endpoints"),
+    (name = "trash", description = "Recoverable deletes: list, restore, purge and empty the trash"),
+    (name = "traffic", description = "Recorded network traffic per profile"),
     (name = "proxies", description = "Proxy management endpoints"),
     (name = "vpns", description = "VPN management endpoints"),
     (name = "extensions", description = "Extension management endpoints"),
     (name = "browsers", description = "Browser management endpoints"),
+    (name = "tabs", description = "Tabs of a running profile: list, open, select and close them"),
     (name = "cookies", description = "Cookie management endpoints"),
     (name = "remote-sessions", description = "Sessions running on the leased remote fleet"),
     (name = "cookie-bot", description = "Scheduled cookie-warming runs on the remote fleet"),
@@ -1204,6 +1254,11 @@ fn build_v1_router() -> Router<ApiServerState> {
     .routes(routes!(get_profiles, create_profile))
     .routes(routes!(get_profile, update_profile, delete_profile))
     .routes(routes!(get_profile_fingerprint_api))
+    .routes(routes!(get_profile_state))
+    .routes(routes!(generate_profile_device))
+    .routes(routes!(profile_capabilities, check_profile_capabilities))
+    .routes(routes!(list_tabs, open_tab))
+    .routes(routes!(select_tab, close_tab))
     .routes(routes!(run_profile))
     .routes(routes!(run_profile_remote))
     // One `routes!` per PATH, not per handler: the GET and the DELETE share
@@ -1243,14 +1298,30 @@ fn build_v1_router() -> Router<ApiServerState> {
     .routes(routes!(update_template, delete_template))
     .routes(routes!(create_profiles_from_template))
     .routes(routes!(get_tags))
+    .routes(routes!(list_trashed_profiles_api))
+    .routes(routes!(restore_trashed_profile_api))
+    .routes(routes!(purge_trashed_profile_api))
+    .routes(routes!(empty_trash_api))
+    .routes(routes!(list_trashed_entities_api, trash_entity_api))
+    .routes(routes!(restore_trashed_entity_api))
+    .routes(routes!(purge_trashed_entity_api))
+    .routes(routes!(list_traffic_api, clear_traffic_api))
+    .routes(routes!(get_profile_traffic_api, clear_profile_traffic_api))
     .routes(routes!(get_proxies, create_proxy))
     .routes(routes!(import_proxies_api))
-    .routes(routes!(get_proxy, update_proxy, delete_proxy))
+    // `check_proxy` is a POST on the proxy itself, not on a path below it: a
+    // nested `{id}/check` collides with the `{id}/rotate` sitting beside it.
+    .routes(routes!(get_proxy, update_proxy, delete_proxy, check_proxy))
     .routes(routes!(rotate_proxy))
+    .routes(routes!(list_proxy_chains))
+    .routes(routes!(check_proxy_chain))
     .routes(routes!(get_vpns, create_vpn))
     .routes(routes!(import_vpn))
     .routes(routes!(export_vpn))
     .routes(routes!(get_vpn, update_vpn, delete_vpn))
+    .routes(routes!(check_vpn))
+    .routes(routes!(check_vpn_subscription))
+    .routes(routes!(check_vpn_node))
     .routes(routes!(get_extension_groups, create_extension_group_api))
     .routes(routes!(
       get_extension_group_api,
@@ -1771,6 +1842,137 @@ async fn get_profile_fingerprint_api(
     .map_err(manager_error_response)
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+struct CapabilitiesRequest {
+  /// Stored proxy id the device would be generated against. Omit it for a
+  /// direct device.
+  pub proxy_id: Option<String>,
+  /// `wayfern_config` exactly as it would be sent to `POST /v1/profiles`;
+  /// only `os` changes the probe.
+  pub wayfern_config: Option<serde_json::Value>,
+}
+
+/// The cheapest free question: what an untouched creation would be worth.
+///
+/// The device window is counted on disk, so the loop's own record is enough
+/// here; no browser is raised.
+#[utoipa::path(
+  get,
+  path = "/v1/profiles/capabilities",
+  responses(
+    (status = 200, description = "Devices this build still makes, and the last refusal the engine gave", body = Object),
+    (status = 401, description = "Unauthorized")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "profiles"
+)]
+async fn profile_capabilities() -> Json<serde_json::Value> {
+  let allowance = crate::profile_generation_limiter::get_profile_creation_allowance().await;
+  let log = crate::profile_generation_limiter::refusal_log();
+  Json(serde_json::json!({
+    "local_cap": allowance.per_hour,
+    "local_used": allowance.used,
+    "local_wait_secs": allowance.retry_after_secs,
+    "last_refusal": log,
+  }))
+}
+
+/// The real answer: raise a headless browser and let the engine mint a device
+/// that is then thrown away.
+///
+/// This spends one slot, so it is for a client about to create a profile, not
+/// for a poll. A refusal is the answer rather than a fault of the door, and
+/// the status says whether it is worth retrying.
+#[utoipa::path(
+  post,
+  path = "/v1/profiles/capabilities",
+  request_body = CapabilitiesRequest,
+  responses(
+    (status = 200, description = "The engine would mint a device now", body = Object),
+    (status = 400, description = "The config does not parse, or no downloaded version is available"),
+    (status = 401, description = "Unauthorized"),
+    (status = 503, description = "Generation is refused; `Retry-After` and `params.retryAfterSeconds` carry the wait"),
+    (status = 502, description = "The probe could not run")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "profiles"
+)]
+#[allow(clippy::result_large_err)]
+async fn check_profile_capabilities(
+  State(state): State<ApiServerState>,
+  Json(request): Json<CapabilitiesRequest>,
+) -> Result<Json<serde_json::Value>, (StatusCode, HeaderMap, String)> {
+  // Local build: creation never mints a device, so the question is answered
+  // without raising a browser. The device is drawn by the engine at launch,
+  // where nothing is counted and nothing can be refused.
+  if !crate::wayfern_manager::MINT_DEVICE_ON_CREATE {
+    return Ok(Json(serde_json::json!({
+      "ok": true,
+      "device_at_launch": true,
+    })));
+  }
+  let version = match ProfileManager::instance()
+    .list_downloaded_wayfern_versions()
+    .into_iter()
+    .next()
+  {
+    Some(version) => version,
+    None => {
+      return Err((
+        StatusCode::BAD_REQUEST,
+        HeaderMap::new(),
+        "No downloaded Wayfern version is available.".to_string(),
+      ));
+    }
+  };
+  let config: crate::wayfern_manager::WayfernConfig = match &request.wayfern_config {
+    Some(value) => serde_json::from_value(value.clone()).map_err(|e| {
+      (
+        StatusCode::BAD_REQUEST,
+        HeaderMap::new(),
+        format!("Invalid wayfern_config: {e}"),
+      )
+    })?,
+    None => Default::default(),
+  };
+  let mut probe_config = config;
+  probe_config.proxy = request
+    .proxy_id
+    .as_ref()
+    .and_then(|id| crate::proxy_manager::PROXY_MANAGER.get_proxy_settings_by_id(id))
+    .map(|settings| crate::proxy_manager::ProxyManager::build_proxy_url(&settings));
+
+  match crate::wayfern_manager::WAYFERN_MANAGER
+    .check_generation(&state.app_handle, &version, &probe_config)
+    .await
+  {
+    Ok(()) => Ok(Json(serde_json::json!({ "ok": true }))),
+    Err(e) => {
+      let body = crate::wayfern_manager::wayfern_failure(
+        &e.to_string(),
+        "WAYFERN_FINGERPRINT_GENERATION_FAILED",
+        probe_config.os.as_deref(),
+      );
+      let (status, body) = draft_failure(StatusCode::SERVICE_UNAVAILABLE, body);
+      // A model run worth retrying is a wait, not a fault.
+      let status = if body.contains("WAYFERN_GENERATION_LIMIT_REACHED")
+        || body.contains("WAYFERN_GENERATION_UNAVAILABLE")
+      {
+        StatusCode::SERVICE_UNAVAILABLE
+      } else {
+        status
+      };
+      let (status, headers, body) = draft_failure_response((status, body));
+      Err((status, headers, body))
+    }
+  }
+}
+
+///
 /// Create a profile.
 ///
 /// - `browser` must be `"wayfern"`; any other value is rejected
@@ -1791,6 +1993,8 @@ async fn get_profile_fingerprint_api(
 ///   anything else, including the switches NullFrame manages, is refused with 400.
 /// - Pro accounts may generate 100 profiles per rolling hour; the 101st is
 ///   refused with 429 and a `retryAfterSeconds` in the body.
+/// - `prepare_only: true` saves the profile without a device and spends no
+///   generation slot; `POST /v1/profiles/{id}/device` mints it later.
 #[utoipa::path(
   post,
   path = "/v1/profiles",
@@ -1800,7 +2004,7 @@ async fn get_profile_fingerprint_api(
     (status = 400, description = "Invalid browser, invalid wayfern_config, invalid dns_server, or no downloaded version available"),
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Selected proxy requires payment, or a cross-OS fingerprint or custom launch arguments require Pro"),
-    (status = 429, description = "Hourly profile generation limit reached; the body carries retryAfterSeconds"),
+    (status = 429, description = "Hourly profile generation limit reached; the body carries retryAfterSeconds, the saved draft's id is in `params.profileId`"),
     (status = 500, description = "Internal server error")
   ),
   security(
@@ -1808,10 +2012,11 @@ async fn get_profile_fingerprint_api(
   ),
   tag = "profiles"
 )]
+#[allow(clippy::result_large_err)]
 async fn create_profile(
   State(state): State<ApiServerState>,
   Json(request): Json<CreateProfileRequest>,
-) -> Result<Json<ApiProfileResponse>, (StatusCode, String)> {
+) -> Result<Json<ApiProfileResponse>, (StatusCode, HeaderMap, String)> {
   let profile_manager = ProfileManager::instance();
 
   // Only Wayfern profiles are launchable; the rest of the system
@@ -1822,6 +2027,7 @@ async fn create_profile(
   if request.browser != "wayfern" {
     return Err((
       StatusCode::BAD_REQUEST,
+      HeaderMap::new(),
       format!(
         "Invalid browser \"{}\". Must be \"wayfern\" (anti-detect Chromium).",
         request.browser
@@ -1846,6 +2052,7 @@ async fn create_profile(
         None => {
           return Err((
             StatusCode::BAD_REQUEST,
+            HeaderMap::new(),
             format!(
               "No downloaded version of \"{}\" is available. Download the browser in NullFrame first — this endpoint does not download browsers.",
               request.browser
@@ -1864,6 +2071,7 @@ async fn create_profile(
     Some(config) => Some(serde_json::from_value(config.clone()).map_err(|e| {
       (
         StatusCode::BAD_REQUEST,
+        HeaderMap::new(),
         format!("Invalid wayfern_config: {e}"),
       )
     })?),
@@ -1879,6 +2087,7 @@ async fn create_profile(
   {
     return Err((
       StatusCode::PAYMENT_REQUIRED,
+      HeaderMap::new(),
       serde_json::json!({ "code": "FINGERPRINT_REQUIRES_PRO" }).to_string(),
     ));
   }
@@ -1888,7 +2097,7 @@ async fn create_profile(
   if let Err(err) =
     crate::validate_profile_network(request.proxy_id.as_deref(), request.vpn_id.as_deref()).await
   {
-    return Err(if err.contains("PROXY_PAYMENT_REQUIRED") {
+    let (status, body) = if err.contains("PROXY_PAYMENT_REQUIRED") {
       (
         StatusCode::PAYMENT_REQUIRED,
         "The selected proxy requires an active subscription.".to_string(),
@@ -1898,14 +2107,17 @@ async fn create_profile(
         StatusCode::BAD_REQUEST,
         format!("Profile network validation failed: {err}"),
       )
-    });
+    };
+    return Err((status, HeaderMap::new(), body));
   }
 
   if let Some(status_id) = request.status_id.as_deref().filter(|id| !id.is_empty()) {
     if !crate::profile_statuses::exists(status_id) {
-      return Err(manager_error_response(crate::backend_error(
-        "PROFILE_STATUS_NOT_FOUND",
-      )));
+      return Err((
+        StatusCode::NOT_FOUND,
+        HeaderMap::new(),
+        crate::backend_error("PROFILE_STATUS_NOT_FOUND"),
+      ));
     }
   }
   let start_urls = request
@@ -1913,11 +2125,14 @@ async fn create_profile(
     .clone()
     .map(crate::profile::manager::checked_start_urls)
     .transpose()
-    .map_err(manager_error_response)?;
+    .map_err(manager_error_response)
+    .map_err(|(status, body)| (status, HeaderMap::new(), body))?;
 
-  // Create profile using the async create_profile_with_group method
+  // Create profile using the async create_profile_with_group method. A
+  // `prepare_only` request saves the draft and leaves the device to
+  // `POST /v1/profiles/{id}/device`.
   match profile_manager
-    .create_profile_with_group(
+    .create_profile_prepared(
       &state.app_handle,
       &request.name,
       &request.browser,
@@ -1931,6 +2146,7 @@ async fn create_profile(
       None,
       request.dns_server.clone(),
       request.launch_hook.clone(),
+      request.prepare_only.unwrap_or(false),
     )
     .await
   {
@@ -1939,14 +2155,18 @@ async fn create_profile(
         if let Err(e) =
           profile_manager.set_profiles_status(&[profile.id.to_string()], Some(status_id.clone()))
         {
-          return Err(manager_error_response(e));
+          let (status, body) = manager_error_response(e);
+          return Err((status, HeaderMap::new(), body));
         }
         profile.status_id = Some(status_id);
       }
       if let Some(start_urls) = start_urls.filter(|urls| !urls.is_empty()) {
         match profile_manager.update_profile_start_urls(&profile.id.to_string(), start_urls) {
           Ok(updated) => profile = updated,
-          Err(e) => return Err(manager_error_response(e)),
+          Err(e) => {
+            let (status, body) = manager_error_response(e);
+            return Err((status, HeaderMap::new(), body));
+          }
         }
       }
       if request.temporary.unwrap_or(false) {
@@ -1955,8 +2175,9 @@ async fn create_profile(
           Err(e) => {
             return Err((
               StatusCode::INTERNAL_SERVER_ERROR,
+              HeaderMap::new(),
               format!("Profile created but could not be marked temporary: {e}"),
-            ))
+            ));
           }
         }
       }
@@ -1968,6 +2189,7 @@ async fn create_profile(
         {
           return Err((
             StatusCode::INTERNAL_SERVER_ERROR,
+            HeaderMap::new(),
             "Profile created but failed to apply tags.".to_string(),
           ));
         }
@@ -1990,14 +2212,68 @@ async fn create_profile(
       if status == StatusCode::TOO_MANY_REQUESTS {
         let _ = crate::events::emit_empty("profile-generation-limit-reached");
       }
+      // A failed generation leaves the draft saved: name it in the body so
+      // the client retries the device into it instead of starting over.
+      let (status, body) = draft_failure(status, body);
       log::warn!(
         "API profile create failed status={} err=\"{}\"",
         status.as_u16(),
         Plain(&body)
       );
-      Err((status, body))
+      let (status, headers, body) = draft_failure_response((status, body));
+      Err((status, headers, body))
     }
   }
+}
+
+/// The status a saved draft's failure answers with: the generation counts as
+/// spent upstream (503), plan and browser faults stay (402, 502), anything
+/// else is the caller's to correct (400). Never 429 for a create that saved a
+/// profile — a 429 says "nothing was made, come back later", and here the
+/// profile exists and only the device is missing.
+fn draft_failure(status: StatusCode, body: String) -> (StatusCode, String) {
+  let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&body) else {
+    return (status, body);
+  };
+  let Some(code) = value
+    .get("code")
+    .and_then(|code| code.as_str())
+    .map(str::to_string)
+  else {
+    return (status, body);
+  };
+  let status = match code.as_str() {
+    "WAYFERN_GENERATION_LIMIT_REACHED" | "WAYFERN_GENERATION_UNAVAILABLE" => {
+      StatusCode::SERVICE_UNAVAILABLE
+    }
+    "WAYFERN_CROSS_OS_REQUIRES_PLAN" => StatusCode::PAYMENT_REQUIRED,
+    "WAYFERN_BROWSER_EXITED" | "WAYFERN_BROWSER_BUSY" => StatusCode::BAD_GATEWAY,
+    _ => StatusCode::BAD_REQUEST,
+  };
+  // A body that is not JSON keeps the manager's own string as `detail`, so
+  // the message is not lost behind the code.
+  if code.as_str() == "INTERNAL_ERROR" && value.get("params").is_none() {
+    value["params"] = serde_json::json!({ "detail": body });
+  }
+  (status, value.to_string())
+}
+
+/// [`draft_failure`]'s pair, made ready for the caller: the wait the refusal
+/// gave also goes out as `Retry-After`, so a client that only reads headers
+/// waits instead of hammering. The status stays a 5xx — the draft exists, and
+/// a 429 would tell the client nothing was made.
+fn draft_failure_response((status, body): (StatusCode, String)) -> (StatusCode, HeaderMap, String) {
+  let mut headers = HeaderMap::new();
+  if let Some(secs) = serde_json::from_str::<serde_json::Value>(&body)
+    .ok()
+    .and_then(|value| value.pointer("/params/retryAfterSeconds").cloned())
+    .and_then(|secs| secs.as_u64())
+    .filter(|secs| *secs > 0)
+    .and_then(|secs| HeaderValue::from_str(&secs.to_string()).ok())
+  {
+    headers.insert(header::RETRY_AFTER, secs);
+  }
+  (status, headers, body)
 }
 
 #[utoipa::path(
@@ -2041,9 +2317,10 @@ async fn update_profile(
   }
   if let Some(status_id) = request.status_id.as_deref().filter(|id| !id.is_empty()) {
     if !crate::profile_statuses::exists(status_id) {
-      return Err(manager_error_response(crate::backend_error(
-        "PROFILE_STATUS_NOT_FOUND",
-      )));
+      return Err((
+        StatusCode::NOT_FOUND,
+        crate::backend_error("PROFILE_STATUS_NOT_FOUND"),
+      ));
     }
   }
   if let Some(start_urls) = &request.start_urls {
@@ -2685,6 +2962,348 @@ async fn get_tags(State(_state): State<ApiServerState>) -> Result<Json<Vec<Strin
   }
 }
 
+// API Handlers - Trash
+
+/// What `empty_trash_api` erased: one count for every kind of entry.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+struct TrashEmptiedResponse {
+  /// Profiles and entities removed, old or not.
+  removed: usize,
+}
+
+/// A request to move one entity to the trash instead of erasing it.
+#[derive(Debug, Deserialize, ToSchema)]
+struct TrashEntityRequest {
+  /// Proxy, vpn, group, extension, extension_group or template.
+  kind: crate::entity_trash::EntityKind,
+  id: String,
+}
+
+/// The kind a path segment names, or a 400 explaining what was accepted.
+fn entity_kind_from_path(
+  kind: &str,
+) -> Result<crate::entity_trash::EntityKind, (StatusCode, String)> {
+  crate::entity_trash::EntityKind::from_key(kind).ok_or_else(|| {
+    (
+      StatusCode::BAD_REQUEST,
+      format!(
+        "unknown entity kind `{kind}`; expected one of: {}",
+        crate::entity_trash::EntityKind::ALL
+          .iter()
+          .map(|kind| kind.key())
+          .collect::<Vec<_>>()
+          .join(", ")
+      ),
+    )
+  })
+}
+
+#[utoipa::path(
+  get,
+  path = "/v1/trash/profiles",
+  responses(
+    (status = 200, description = "Deleted profiles waiting in the trash, newest first", body = Vec<crate::profile::trash::TrashedProfileSummary>),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn list_trashed_profiles_api(
+) -> Result<Json<Vec<crate::profile::trash::TrashedProfileSummary>>, (StatusCode, String)> {
+  crate::profile::trash::list_trashed_profiles()
+    .map(Json)
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/trash/profiles/{id}/restore",
+  params(
+    ("id" = String, Path, description = "Profile ID in the trash")
+  ),
+  responses(
+    (status = 200, description = "The profile, back under its own id", body = ApiProfileResponse),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "No such profile in the trash"),
+    (status = 409, description = "Another browser or remote session holds the profile")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn restore_trashed_profile_api(
+  Path(id): Path<String>,
+  State(state): State<ApiServerState>,
+) -> Result<Json<ApiProfileResponse>, (StatusCode, String)> {
+  crate::profile::trash::restore_trashed_profile(state.app_handle.clone(), id)
+    .await
+    .map(|profile| {
+      Json(ApiProfileResponse {
+        profile: ApiProfile::from(&profile),
+      })
+    })
+    .map_err(manager_error_response)
+}
+
+#[utoipa::path(
+  delete,
+  path = "/v1/trash/profiles/{id}",
+  params(
+    ("id" = String, Path, description = "Profile ID in the trash")
+  ),
+  responses(
+    (status = 204, description = "The profile and its data are erased for good"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "No such profile in the trash")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn purge_trashed_profile_api(
+  Path(id): Path<String>,
+) -> Result<StatusCode, (StatusCode, String)> {
+  crate::profile::trash::purge_trashed_profile(id)
+    .await
+    .map(|_| StatusCode::NO_CONTENT)
+    .map_err(manager_error_response)
+}
+
+#[utoipa::path(
+  delete,
+  path = "/v1/trash",
+  responses(
+    (status = 200, description = "Every trashed entry was erased", body = TrashEmptiedResponse),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn empty_trash_api() -> Result<Json<TrashEmptiedResponse>, (StatusCode, String)> {
+  crate::profile::trash::empty_trash()
+    .await
+    .map(|removed| Json(TrashEmptiedResponse { removed }))
+    .map_err(manager_error_response)
+}
+
+#[utoipa::path(
+  get,
+  path = "/v1/trash/entities",
+  responses(
+    (status = 200, description = "Deleted proxies, VPNs, groups, extensions and templates, newest first", body = Vec<crate::entity_trash::TrashedEntitySummary>),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn list_trashed_entities_api(
+) -> Result<Json<Vec<crate::entity_trash::TrashedEntitySummary>>, (StatusCode, String)> {
+  crate::entity_trash::list_trashed_entities()
+    .map(Json)
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/trash/entities",
+  request_body = TrashEntityRequest,
+  responses(
+    (status = 200, description = "The entity is in the trash, or was erased when the trash is off", body = crate::entity_trash::TrashOutcome),
+    (status = 400, description = "Unknown kind, or the entity cannot be trashed"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "No such entity")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn trash_entity_api(
+  State(state): State<ApiServerState>,
+  Json(request): Json<TrashEntityRequest>,
+) -> Result<Json<crate::entity_trash::TrashOutcome>, (StatusCode, String)> {
+  crate::entity_trash::trash_entity(state.app_handle.clone(), request.kind, request.id)
+    .await
+    .map(Json)
+    .map_err(manager_error_response)
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/trash/entities/{kind}/{id}/restore",
+  params(
+    ("kind" = String, Path, description = "proxy, vpn, group, extension, extension_group or template"),
+    ("id" = String, Path, description = "Entity ID in the trash")
+  ),
+  responses(
+    (status = 200, description = "The entity, back under its own id", body = crate::entity_trash::RestoredEntity),
+    (status = 400, description = "Unknown kind"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "No such entity in the trash")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn restore_trashed_entity_api(
+  Path((kind, id)): Path<(String, String)>,
+  State(state): State<ApiServerState>,
+) -> Result<Json<crate::entity_trash::RestoredEntity>, (StatusCode, String)> {
+  let kind = entity_kind_from_path(&kind)?;
+  crate::entity_trash::restore_trashed_entity(state.app_handle.clone(), kind, id)
+    .await
+    .map(Json)
+    .map_err(manager_error_response)
+}
+
+#[utoipa::path(
+  delete,
+  path = "/v1/trash/entities/{kind}/{id}",
+  params(
+    ("kind" = String, Path, description = "proxy, vpn, group, extension, extension_group or template"),
+    ("id" = String, Path, description = "Entity ID in the trash")
+  ),
+  responses(
+    (status = 204, description = "The entity is erased for good"),
+    (status = 400, description = "Unknown kind"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "No such entity in the trash")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "trash"
+)]
+async fn purge_trashed_entity_api(
+  Path((kind, id)): Path<(String, String)>,
+) -> Result<StatusCode, (StatusCode, String)> {
+  let kind = entity_kind_from_path(&kind)?;
+  crate::entity_trash::purge_trashed_entity(kind, id)
+    .await
+    .map(|_| StatusCode::NO_CONTENT)
+    .map_err(manager_error_response)
+}
+
+// API Handlers - Traffic
+
+#[utoipa::path(
+  get,
+  path = "/v1/traffic",
+  responses(
+    (status = 200, description = "Live traffic for every profile that has any recorded, with the last 60 seconds of bandwidth", body = Vec<crate::traffic_stats::TrafficSnapshot>),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "traffic"
+)]
+async fn list_traffic_api(
+) -> Result<Json<Vec<crate::traffic_stats::TrafficSnapshot>>, (StatusCode, String)> {
+  tauri::async_runtime::spawn_blocking(crate::traffic_stats::get_all_traffic_snapshots_realtime)
+    .await
+    .map(Json)
+    .map_err(|e| {
+      (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        format!("traffic read failed: {e}"),
+      )
+    })
+}
+
+#[utoipa::path(
+  get,
+  path = "/v1/profiles/{id}/traffic",
+  params(
+    ("id" = String, Path, description = "Profile ID")
+  ),
+  responses(
+    (status = 200, description = "This profile's traffic, or `null` when nothing was recorded", body = Option<crate::traffic_stats::TrafficSnapshot>),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "traffic"
+)]
+async fn get_profile_traffic_api(
+  Path(id): Path<String>,
+) -> Result<Json<Option<crate::traffic_stats::TrafficSnapshot>>, (StatusCode, String)> {
+  tauri::async_runtime::spawn_blocking(move || {
+    crate::traffic_stats::get_traffic_snapshot_for_profile(&id)
+  })
+  .await
+  .map(Json)
+  .map_err(|e| {
+    (
+      StatusCode::INTERNAL_SERVER_ERROR,
+      format!("traffic read failed: {e}"),
+    )
+  })
+}
+
+#[utoipa::path(
+  delete,
+  path = "/v1/traffic",
+  responses(
+    (status = 204, description = "Every traffic record is erased"),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "traffic"
+)]
+async fn clear_traffic_api() -> Result<StatusCode, (StatusCode, String)> {
+  crate::traffic_stats::clear_all_traffic_stats().map_err(|e| {
+    (
+      StatusCode::INTERNAL_SERVER_ERROR,
+      format!("Failed to clear traffic stats: {e}"),
+    )
+  })?;
+  let _ = events::emit_empty("traffic-stats-changed");
+  Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+  delete,
+  path = "/v1/profiles/{id}/traffic",
+  params(
+    ("id" = String, Path, description = "Profile ID")
+  ),
+  responses(
+    (status = 204, description = "This profile's traffic record is erased"),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "traffic"
+)]
+async fn clear_profile_traffic_api(
+  Path(id): Path<String>,
+) -> Result<StatusCode, (StatusCode, String)> {
+  crate::traffic_stats::delete_traffic_stats(&id);
+  let _ = events::emit_empty("traffic-stats-changed");
+  Ok(StatusCode::NO_CONTENT)
+}
+
 // API Handlers - Proxies
 #[utoipa::path(
   get,
@@ -3185,6 +3804,255 @@ async fn delete_vpn(
 }
 
 // Extension API endpoints
+
+// API Handlers - Route probes: proxy checks, VPN node pings and chain pings.
+//
+// The person has had a check button per route and the REST front door had no
+// way to press it, so a fleet driver could not tell a dead exit from a slow
+// one before moving profiles behind it. Each probe is the Tauri command's own
+// operation, reached through the same manager, so both faces measure the same
+// thing.
+
+#[derive(Debug, Deserialize, ToSchema)]
+struct CheckProxyRequest {
+  /// Stored settings to check instead of the stored proxy's own. A draft
+  /// proxy is checked before it is saved.
+  settings: Option<crate::browser::ProxySettings>,
+}
+
+/// The device an exit presented on its last check, or the reason it failed.
+///
+/// The reason is the manager's error text, which already carries its code
+/// (`PROXY_*`), so a client can switch on it without the body growing a second
+/// shape.
+#[derive(Debug, Serialize, ToSchema)]
+struct ApiProxyCheckResponse {
+  /// The check as it stands, when it finished.
+  result: Option<crate::proxy_manager::ProxyCheckResult>,
+  /// Why the check gave no answer, as a bare code.
+  error: Option<String>,
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/proxies/{id}",
+  params(
+    ("id" = String, Path, description = "Proxy ID, or `subnode-<id>` for a subscription node")
+  ),
+  request_body = CheckProxyRequest,
+  responses(
+    (status = 200, description = "The check ran. An exit that failed is still a 200; `result.is_valid` says which, and `error` carries the code when the check itself could not finish", body = ApiProxyCheckResponse),
+    (status = 400, description = "The settings are not a usable proxy, or the proxy stores none"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Proxy not found"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(("bearer_auth" = [])),
+  tag = "proxies"
+)]
+async fn check_proxy(
+  Path(id): Path<String>,
+  Json(request): Json<CheckProxyRequest>,
+) -> Result<Json<ApiProxyCheckResponse>, (StatusCode, String)> {
+  let settings = match request.settings {
+    Some(settings) => settings,
+    None => crate::proxy_manager::PROXY_MANAGER
+      .get_proxy_settings_by_id(&id)
+      .ok_or((
+        StatusCode::NOT_FOUND,
+        crate::backend_error("PROXY_NOT_FOUND"),
+      ))?,
+  };
+  match crate::proxy_manager::PROXY_MANAGER
+    .check_proxy_validity(&id, &settings)
+    .await
+  {
+    Ok(result) => Ok(Json(ApiProxyCheckResponse {
+      result: Some(result),
+      error: None,
+    })),
+    // A refused exit is an answer, not a fault of the front door: the check
+    // ran and reported. Only an unusable request is a status.
+    Err(e) if e.contains("PROXY_CONFIG_INVALID") || e.contains("VLESS_CONFIG_INVALID") => {
+      Err((StatusCode::BAD_REQUEST, e))
+    }
+    Err(e) => Ok(Json(ApiProxyCheckResponse {
+      result: None,
+      error: Some(crate::backend_error(e.trim_matches('"'))),
+    })),
+  }
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/vpns/{id}/check",
+  params(
+    ("id" = String, Path, description = "VPN configuration ID")
+  ),
+  responses(
+    (status = 200, description = "The exit the tunnel reaches: its IP, where it is, and how long the check took", body = crate::proxy_manager::ProxyCheckResult),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "VPN configuration not found"),
+    (status = 402, description = "The tunnel could not be raised or carried no request (VPN_* code in the body)"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "vpns"
+)]
+async fn check_vpn(
+  Path(id): Path<String>,
+) -> Result<Json<crate::proxy_manager::ProxyCheckResult>, (StatusCode, String)> {
+  let known = crate::vpn::VPN_STORAGE
+    .lock()
+    .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, String::new()))?
+    .list_configs()
+    .map_err(manager_error_response)?
+    .iter()
+    .any(|c| c.id == id);
+  if !known {
+    return Err((StatusCode::NOT_FOUND, crate::backend_error("VPN_NOT_FOUND")));
+  }
+  crate::check_vpn_validity_core(&id)
+    .await
+    .map(Json)
+    .map_err(|e| (StatusCode::BAD_GATEWAY, e))
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/vpn-subscriptions/{id}/check",
+  params(
+    ("id" = String, Path, description = "Subscription ID")
+  ),
+  responses(
+    (status = 200, description = "Every node of the subscription, each with its own latency and validity", body = Vec<crate::vpn::subscription::VpnSubscriptionNode>),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "The subscription has no nodes"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "vpns"
+)]
+async fn check_vpn_subscription(
+  Path(id): Path<String>,
+) -> Result<Json<Vec<crate::vpn::subscription::VpnSubscriptionNode>>, (StatusCode, String)> {
+  let nodes = {
+    let manager = crate::vpn::subscription::VPN_SUBSCRIPTION_MANAGER
+      .lock()
+      .await;
+    manager
+      .ping_subscription_nodes(&id)
+      .await
+      .map_err(manager_error_response)?
+  };
+  if nodes.is_empty() {
+    return Err((
+      StatusCode::NOT_FOUND,
+      crate::backend_error("VPN_SUBSCRIPTION_EMPTY"),
+    ));
+  }
+  Ok(Json(nodes))
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/vpn-subscriptions/nodes/{node_id}/check",
+  params(
+    ("node_id" = String, Path, description = "Node ID")
+  ),
+  responses(
+    (status = 200, description = "The node with its latency and validity refreshed", body = crate::vpn::subscription::VpnSubscriptionNode),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Node not found"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "vpns"
+)]
+async fn check_vpn_node(
+  Path(node_id): Path<String>,
+) -> Result<Json<crate::vpn::subscription::VpnSubscriptionNode>, (StatusCode, String)> {
+  let manager = crate::vpn::subscription::VPN_SUBSCRIPTION_MANAGER
+    .lock()
+    .await;
+  manager
+    .ping_single_node(&node_id)
+    .await
+    .map(Json)
+    .map_err(|e| {
+      (
+        StatusCode::NOT_FOUND,
+        crate::backend_error(e.trim_matches('"')),
+      )
+    })
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+struct ApiChainListResponse {
+  chains: Vec<crate::vpn::chain::ProxyChain>,
+}
+
+#[utoipa::path(
+  get,
+  path = "/v1/proxy-chains",
+  responses(
+    (status = 200, description = "Stored proxy chains, relay hop and exit hop", body = ApiChainListResponse),
+    (status = 401, description = "Unauthorized"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "proxies"
+)]
+async fn list_proxy_chains() -> Json<ApiChainListResponse> {
+  let manager = crate::vpn::chain::PROXY_CHAIN_MANAGER.lock().await;
+  Json(ApiChainListResponse {
+    chains: manager.list_chains(),
+  })
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/proxy-chains/{id}/check",
+  params(
+    ("id" = String, Path, description = "Chain ID")
+  ),
+  responses(
+    (status = 200, description = "The probe of both hops end to end: the route's latency, whether it carried a request, and the exit it reached"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Chain not found"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "proxies"
+)]
+async fn check_proxy_chain(
+  Path(id): Path<String>,
+  State(state): State<ApiServerState>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+  crate::ping_proxy_chain_inner(state.app_handle.clone(), id)
+    .await
+    .map(Json)
+    .map_err(|e| {
+      if e.contains("not found") {
+        (
+          StatusCode::NOT_FOUND,
+          crate::backend_error("CHAIN_NOT_FOUND"),
+        )
+      } else {
+        (StatusCode::INTERNAL_SERVER_ERROR, e)
+      }
+    })
+}
 
 /// Take the extension store once, in one place, so a poisoned lock answers 500
 /// instead of panicking the request thread, and every handler classifies the
@@ -3714,13 +4582,6 @@ async fn run_profile_remote(
   State(state): State<ApiServerState>,
   Json(request): Json<RunRemoteRequest>,
 ) -> Result<Json<RunRemoteResponse>, (StatusCode, String)> {
-  if !crate::cloud_auth::CLOUD_AUTH
-    .can_use_browser_automation()
-    .await
-  {
-    return Err((StatusCode::PAYMENT_REQUIRED, String::new()));
-  }
-
   let profile_manager = ProfileManager::instance();
   let profiles = profile_manager
     .list_profiles()
@@ -4134,13 +4995,6 @@ async fn remote_session_cdp(
   Path(id): Path<String>,
   upgrade: WebSocketUpgrade,
 ) -> Result<Response, (StatusCode, String)> {
-  if !crate::cloud_auth::CLOUD_AUTH
-    .can_use_browser_automation()
-    .await
-  {
-    return Err((StatusCode::PAYMENT_REQUIRED, String::new()));
-  }
-
   // Dialled BEFORE the upgrade is accepted, so a session that is not attachable
   // is an HTTP status the client can read. Accepting the upgrade first would
   // turn every such failure into a socket that opens and immediately closes,
@@ -4640,10 +5494,6 @@ async fn list_cookie_bot_runs(
 async fn start_cookie_bot_run(
   Json(request): Json<StartCookieBotRunRequest>,
 ) -> Result<(StatusCode, Json<crate::cookie_bot::CookieBotRunStarted>), (StatusCode, String)> {
-  if !crate::cloud_auth::CLOUD_AUTH.can_use_cookie_bot().await {
-    return Err((StatusCode::PAYMENT_REQUIRED, String::new()));
-  }
-
   cookie_bot_eligible_profile(&request.profile_id)?;
 
   let started = crate::cookie_bot::run_now(&request.profile_id, request.max_minutes)
@@ -5443,6 +6293,304 @@ async fn check_browser_downloaded(
   Ok(Json(is_downloaded))
 }
 
+// API Handlers - Tabs and launch state.
+//
+// The MCP surface has listed, opened, selected and closed tabs since the
+// person's own browsers became agent-drivable, and the REST front door did
+// not, so a Playwright driver had to guess which tab it was on. These mirror
+// the four MCP tools over the same `browser_tabs` calls and the target the
+// tools drive (`cdp_target`), so both front doors act on the same tab.
+
+/// The profile `id`, or the 404 an automation client can act on.
+fn api_profile(id: &str) -> Result<crate::profile::BrowserProfile, (StatusCode, String)> {
+  let profiles = ProfileManager::instance()
+    .list_profiles()
+    .map_err(manager_error_response)?;
+  profiles
+    .into_iter()
+    .find(|p| p.id.to_string() == id)
+    .ok_or((StatusCode::NOT_FOUND, "profile not found".to_string()))
+}
+
+/// What the tab tools need: a Wayfern profile with its own browser up here.
+/// A remote session has no local DevTools port to list tabs from.
+async fn tab_profile(id: &str) -> Result<crate::profile::BrowserProfile, (StatusCode, String)> {
+  let profile = api_profile(id)?;
+  if profile.browser != "wayfern" {
+    return Err((
+      StatusCode::BAD_REQUEST,
+      "the tab endpoints drive Wayfern profiles only".to_string(),
+    ));
+  }
+  if crate::browser_tabs::local_port(&profile).await.is_none() {
+    return Err((
+      StatusCode::CONFLICT,
+      crate::backend_error("BROWSER_TABS_UNAVAILABLE"),
+    ));
+  }
+  Ok(profile)
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+struct ApiTabsResponse {
+  tabs: Vec<crate::browser_tabs::BrowserTab>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+struct OpenTabRequest {
+  /// An absolute `http:`, `https:`, `about:` or `file:` URL.
+  url: String,
+}
+
+/// `tab_id` from the path, 404 when no open tab has it.
+async fn tab_id(
+  profile: &crate::profile::BrowserProfile,
+  tab_id: &str,
+) -> Result<(), (StatusCode, String)> {
+  let tabs = crate::browser_tabs::list(profile)
+    .await
+    .map_err(manager_error_response)?;
+  if tabs.iter().any(|tab| tab.id == tab_id) {
+    Ok(())
+  } else {
+    Err((StatusCode::NOT_FOUND, "tab not found".to_string()))
+  }
+}
+
+#[utoipa::path(
+  get,
+  path = "/v1/profiles/{id}/tabs",
+  params(
+    ("id" = String, Path, description = "Profile ID")
+  ),
+  responses(
+    (status = 200, description = "Every tab of the running browser, marked with the one the agent tools act on", body = ApiTabsResponse),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Profile not found"),
+    (status = 409, description = "The profile is not running"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "tabs"
+)]
+async fn list_tabs(Path(id): Path<String>) -> Result<Json<ApiTabsResponse>, (StatusCode, String)> {
+  let profile = tab_profile(&id).await?;
+  let tabs = crate::browser_tabs::list(&profile)
+    .await
+    .map_err(manager_error_response)?;
+  Ok(Json(ApiTabsResponse { tabs }))
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/profiles/{id}/tabs",
+  params(
+    ("id" = String, Path, description = "Profile ID")
+  ),
+  request_body = OpenTabRequest,
+  responses(
+    (status = 200, description = "The new tab, already the one the agent tools act on", body = crate::browser_tabs::BrowserTab),
+    (status = 400, description = "The URL scheme is not allowed"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Profile not found"),
+    (status = 409, description = "The profile is not running"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "tabs"
+)]
+async fn open_tab(
+  Path(id): Path<String>,
+  Json(request): Json<OpenTabRequest>,
+) -> Result<Json<crate::browser_tabs::BrowserTab>, (StatusCode, String)> {
+  // The same allowlist as `/run` and the MCP tool.
+  if !crate::mcp_server::is_navigable_url(&request.url) {
+    return Err((
+      StatusCode::BAD_REQUEST,
+      crate::backend_error("URL_SCHEME_NOT_ALLOWED"),
+    ));
+  }
+  let profile = tab_profile(&id).await?;
+  let tab = crate::browser_tabs::open(&profile, &request.url)
+    .await
+    .map_err(manager_error_response)?;
+  Ok(Json(tab))
+}
+
+#[utoipa::path(
+  post,
+  path = "/v1/profiles/{id}/tabs/{tab_id}/select",
+  params(
+    ("id" = String, Path, description = "Profile ID"),
+    ("tab_id" = String, Path, description = "Tab ID from the tab list")
+  ),
+  responses(
+    (status = 200, description = "The tab is now the one the agent tools act on", body = crate::browser_tabs::BrowserTab),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Profile or tab not found"),
+    (status = 409, description = "The profile is not running"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "tabs"
+)]
+async fn select_tab(
+  Path((id, tab)): Path<(String, String)>,
+) -> Result<Json<crate::browser_tabs::BrowserTab>, (StatusCode, String)> {
+  let profile = tab_profile(&id).await?;
+  tab_id(&profile, &tab).await?;
+  let selected = crate::browser_tabs::switch(&profile, &tab)
+    .await
+    .map_err(manager_error_response)?;
+  Ok(Json(selected))
+}
+
+#[utoipa::path(
+  delete,
+  path = "/v1/profiles/{id}/tabs/{tab_id}",
+  params(
+    ("id" = String, Path, description = "Profile ID"),
+    ("tab_id" = String, Path, description = "Tab ID from the tab list")
+  ),
+  responses(
+    (status = 204, description = "Tab closed"),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Profile or tab not found"),
+    (status = 409, description = "The profile is not running"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "tabs"
+)]
+async fn close_tab(
+  Path((id, tab)): Path<(String, String)>,
+) -> Result<StatusCode, (StatusCode, String)> {
+  let profile = tab_profile(&id).await?;
+  tab_id(&profile, &tab).await?;
+  crate::browser_tabs::close(&profile, &tab)
+    .await
+    .map_err(manager_error_response)?;
+  Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+struct ApiProfileStateResponse {
+  profile_id: String,
+  /// The profile's own browser runs on this machine right now.
+  running: bool,
+  /// The DevTools port to dial, once `running`.
+  remote_debugging_port: Option<u16>,
+  /// The DevTools port a cloud session runs this profile on, while one
+  /// holds it here-or-there.
+  remote_session_port: Option<u16>,
+}
+
+/// Cheap enough for a polling client: a process table read, no DevTools.
+#[utoipa::path(
+  get,
+  path = "/v1/profiles/{id}/state",
+  params(
+    ("id" = String, Path, description = "Profile ID")
+  ),
+  responses(
+    (status = 200, description = "Whether the profile is up, and on which port", body = ApiProfileStateResponse),
+    (status = 401, description = "Unauthorized"),
+    (status = 404, description = "Profile not found"),
+    (status = 500, description = "Internal server error")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "profiles"
+)]
+async fn get_profile_state(
+  Path(id): Path<String>,
+  State(_state): State<ApiServerState>,
+) -> Result<Json<ApiProfileStateResponse>, (StatusCode, String)> {
+  let profile = api_profile(&id)?;
+  let running = profile
+    .process_id
+    .is_some_and(crate::proxy_storage::is_process_running);
+  let remote_debugging_port = if running {
+    crate::browser_tabs::local_port(&profile).await
+  } else {
+    None
+  };
+  // The port a cloud session's relay listens on, while one drives this
+  // profile here-or-there.
+  let remote_session_port =
+    match crate::remote_session::live_session_for_profile(&profile.id.to_string()).await {
+      Some(session) => crate::remote_session::cdp_endpoint(&session.session_id)
+        .await
+        .ok()
+        .and_then(|endpoint| endpoint.port),
+      None => None,
+    };
+  Ok(Json(ApiProfileStateResponse {
+    profile_id: profile.id.to_string(),
+    running,
+    remote_debugging_port,
+    remote_session_port,
+  }))
+}
+
+/// Mint the device for a draft and hand the finished profile back.
+///
+/// Idempotent: a profile that already carries a device comes back unchanged
+/// with 200, so a retry after a partly-failed client loop never mints a
+/// second one or burns a second slot.
+#[utoipa::path(
+  post,
+  path = "/v1/profiles/{id}/device",
+  params(
+    ("id" = String, Path, description = "Profile ID")
+  ),
+  responses(
+    (status = 200, description = "The profile now carries a device", body = ApiProfileResponse),
+    (status = 400, description = "The profile is not a Wayfern profile, or the generation failed"),
+    (status = 401, description = "Unauthorized"),
+    (status = 402, description = "The claim needs a plan"),
+    (status = 404, description = "Profile not found"),
+    (status = 502, description = "The browser could not mint the device"),
+    (status = 503, description = "The generation limit is reached; `Retry-After` and `params.retryAfterSeconds` carry the wait")
+  ),
+  security(
+    ("bearer_auth" = [])
+  ),
+  tag = "profiles"
+)]
+#[allow(clippy::result_large_err)]
+async fn generate_profile_device(
+  Path(id): Path<String>,
+  State(state): State<ApiServerState>,
+) -> Result<Json<ApiProfileResponse>, (StatusCode, HeaderMap, String)> {
+  let profile_id = uuid::Uuid::parse_str(&id)
+    .map_err(|_| (StatusCode::NOT_FOUND, "profile not found".to_string()))
+    .map_err(draft_failure_response)?;
+  ProfileManager::instance()
+    .generate_profile_device(&state.app_handle, &profile_id)
+    .await
+    .map(|profile| {
+      Json(ApiProfileResponse {
+        profile: ApiProfile::from(&profile),
+      })
+    })
+    .map_err(|e| {
+      draft_failure_response(draft_failure(
+        StatusCode::BAD_REQUEST,
+        manager_error_response(e).1,
+      ))
+    })
+}
+
 // API Handlers - Agent surface: perception, locators, extraction, the picker
 // and humanized input.
 //
@@ -6176,6 +7324,11 @@ mod tests {
   #[test]
   fn openapi_documents_launch_args_and_their_plan_requirement() {
     let spec = serde_json::to_value(ApiDoc::openapi()).unwrap();
+    std::fs::write(
+      "/tmp/spec.json",
+      serde_json::to_string_pretty(&spec).unwrap(),
+    )
+    .unwrap();
     let operation = &spec["paths"]["/v1/profiles"]["post"];
     assert!(operation["description"]
       .as_str()
@@ -6185,6 +7338,18 @@ mod tests {
       .as_str()
       .unwrap()
       .contains("launch arguments"));
+    // A draft create answers 429 only when nothing was saved; a saved draft
+    // hands back a 503 with the wait in the body.
+    assert!(operation["responses"]["429"]["description"]
+      .as_str()
+      .unwrap()
+      .contains("retryAfterSeconds"));
+    assert!(operation["description"]
+      .as_str()
+      .unwrap()
+      .contains("prepare_only"));
+    assert!(spec["paths"]["/v1/profiles/{id}/device"]["post"].is_object());
+    assert!(spec["paths"]["/v1/profiles/capabilities"]["post"].is_object());
     for (code, expected) in [
       (
         "WAYFERN_LAUNCH_ARGS_REQUIRES_PRO",

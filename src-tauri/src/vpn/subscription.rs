@@ -42,7 +42,7 @@ fn default_interval() -> u32 {
 }
 
 /// A single proxy/VPN node parsed from a subscription.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, utoipa::ToSchema)]
 pub struct VpnSubscriptionNode {
   pub id: String,
   pub subscription_id: String,

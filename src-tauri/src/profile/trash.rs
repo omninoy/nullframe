@@ -69,7 +69,7 @@ pub struct TrashManifest {
 }
 
 /// What the Trash page shows for one entry.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct TrashedProfileSummary {
   pub id: String,
   pub name: String,

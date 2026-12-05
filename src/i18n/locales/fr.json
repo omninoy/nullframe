@@ -1016,6 +1016,7 @@
       "plan": "Forfait",
       "profiles": "Profils",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "illimité",
       "manageAccount": "Gérer le compte",
       "logout": "Se déconnecter",
       "logoutConfirm": "Êtes-vous sûr de vouloir vous déconnecter ? La synchronisation cloud sera arrêtée.",

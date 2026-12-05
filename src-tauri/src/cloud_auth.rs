@@ -1326,7 +1326,8 @@ impl CloudAuthManager {
   /// Account is in a paid/active state. Used for the "any active plan" gates
   /// (sync token); per-feature access uses the capability helpers.
   pub async fn has_active_paid_subscription(&self) -> bool {
-    // Local build: subscription state is not plan-gated.
+    // Local build: every feature is served here, so no launch or command is
+    // refused for want of a paid plan.
     true
   }
 
@@ -1334,19 +1335,14 @@ impl CloudAuthManager {
   /// `can_use_browser_automation`, whose e2e override would send the browser
   /// suite off to the live API for a token it already has as a test value.
   pub async fn is_entitled_to_wayfern_token(&self) -> bool {
-    // Local build: the Wayfern token mint is not plan-gated.
+    // Local build: every sign-in mints a token; a plan check never refuses one.
     true
   }
 
   /// Non-async version that uses try_lock, defaults to false if lock can't be acquired.
   pub fn has_active_paid_subscription_sync(&self) -> bool {
-    match self.state.try_lock() {
-      Ok(state) => state
-        .as_ref()
-        .map(|auth| auth.user.entitlements().active)
-        .unwrap_or(false),
-      Err(_) => false,
-    }
+    // Local build: always true, so a sync is never turned away for a plan.
+    true
   }
 
   /// Launch/drive profiles programmatically (local API + MCP automation).
@@ -1358,7 +1354,7 @@ impl CloudAuthManager {
   /// their plan is sold on, and answered 402 while their scheduled runs kept
   /// working server-side.
   pub async fn can_use_cookie_bot(&self) -> bool {
-    // Local build: the cookie bot is not plan-gated.
+    // Local build: the bot runs on every account, signed in or not.
     true
   }
 
@@ -1383,25 +1379,20 @@ impl CloudAuthManager {
   }
 
   /// Identity and positive per-hour cap for the shared REST/MCP automation
-  /// limiter. No active automation entitlement means no limiter entry; the
-  /// capability gates still reject paid operations independently.
+  /// limiter. `None` means no cap at all, which is what this build runs with:
+  /// an agent may make as many automation calls as its task needs.
   pub async fn automation_rate_limit(&self) -> Option<(String, u64)> {
-    #[cfg(feature = "e2e")]
-    if crate::e2e_automation_enabled() {
-      if let Ok(limit) = std::env::var("NULLFRAME_E2E_REQUESTS_PER_HOUR") {
-        if let Ok(limit) = limit.parse::<u64>() {
-          if limit > 0 {
-            return Some(("e2e-automation".to_string(), limit));
-          }
-        }
-      }
-    }
-
     // Local build: never rate-limit local REST/MCP automation.
     None
   }
 
-  pub async fn is_fingerprint_os_allowed(&self, _fingerprint_os: Option<&str>) -> bool {
+  /// Whether a fingerprint may claim `_fingerprint_os`.
+  ///
+  /// Only the OS this machine runs is free on any plan; any other OS is a
+  /// cross-OS claim the paid plans carry. `None` means the machine's own OS.
+  pub async fn is_fingerprint_os_allowed(&self, fingerprint_os: Option<&str>) -> bool {
+    // Local build: cross-OS is served here, so every OS is allowed.
+    let _ = fingerprint_os;
     true
   }
 
@@ -1725,7 +1716,7 @@ impl CloudAuthManager {
   /// feature this plan includes. The server drops a token on a plan change
   /// and after a day; the cached copy does not know.
   pub async fn wayfern_token_after_refusal(&self, refused: Option<&str>) -> Option<String> {
-    if !self.can_use_cross_os_fingerprints().await {
+    if !self.can_use_cross_os_fingerprints().await && self.get_wayfern_token().await.is_some() {
       return None;
     }
     if let Err(e) = self.request_wayfern_token().await {

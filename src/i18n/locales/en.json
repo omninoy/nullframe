@@ -1011,6 +1011,7 @@
       "plan": "Plan",
       "profiles": "Profiles",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "unlimited",
       "manageAccount": "Manage account",
       "logout": "Log out",
       "logoutConfirm": "Are you sure you want to log out? Cloud sync will stop.",

@@ -846,3 +846,171 @@ export interface AgentDialogAnswer {
   /** A dialog the page opened in answer. It holds the page now. */
   next?: OpenDialog;
 }
+
+/** One deleted profile waiting in the trash. */
+export interface TrashedProfileSummary {
+  id: string;
+  name: string;
+  browser: string;
+  version: string;
+  /** Epoch seconds. */
+  deleted_at: number;
+  /** Epoch seconds; the entry is purged once this has passed. */
+  expires_at: number;
+  size_bytes: number;
+  /** Absent when the profile had no group. */
+  group_id?: string;
+  password_protected: boolean;
+  /** Whether the profile synced when it was deleted. */
+  sync_enabled: boolean;
+}
+
+/** One deleted proxy, VPN, group, extension or template. */
+export interface TrashedEntitySummary {
+  /** `proxy`, `vpn`, `group`, `extension`, `extension_group` or `template`. */
+  kind: string;
+  id: string;
+  name: string;
+  /** Epoch seconds. */
+  deleted_at: number;
+  /** Epoch seconds; the entry is purged once this has passed. */
+  expires_at: number;
+  size_bytes: number;
+  sync_enabled: boolean;
+  /**
+   * A short technical fact the Trash page shows: a proxy's protocol, a VPN's
+   * type, an extension's version.
+   */
+  detail?: string;
+}
+
+/** What moving an entity to the trash did. */
+export interface TrashOutcome {
+  /** False when the trash is off and the entity was erased at once. */
+  trashed: boolean;
+}
+
+/** An entity brought back out of the trash. */
+export interface RestoredEntity {
+  kind: string;
+  id: string;
+  name: string;
+  /**
+   * It synced before, but its tombstone could not be removed (offline, signed
+   * out), so it is on this device only.
+   */
+  sync_stayed_off: boolean;
+}
+
+/** How many profiles and entities "empty trash" erased. */
+export interface TrashEmptiedResponse {
+  removed: number;
+}
+
+/** One interval of a profile's bandwidth chart. */
+export interface BandwidthDataPoint {
+  /** Unix timestamp in seconds. */
+  timestamp: number;
+  bytes_sent: number;
+  bytes_received: number;
+}
+
+/** Live traffic for one profile. */
+export interface TrafficSnapshot {
+  profile_id: string | null;
+  /** Session start, epoch seconds. */
+  session_start: number;
+  /** Last update, epoch seconds. */
+  last_update: number;
+  total_bytes_sent: number;
+  total_bytes_received: number;
+  total_requests: number;
+  /** Rate over the last interval. */
+  current_bytes_sent: number;
+  current_bytes_received: number;
+  /** The last 60 seconds, for a mini chart. */
+  recent_bandwidth: BandwidthDataPoint[];
+  /** Dials to the upstream proxy that failed this session. */
+  upstream_failures: number;
+  /** Dials to the upstream proxy that timed out this session. */
+  upstream_timeouts: number;
+}
+
+
+/** Whether a profile is up, and on which port to reach it. */
+export interface ApiProfileStateResponse {
+  profile_id: string;
+  /** The profile's own browser runs on this machine right now. */
+  running: boolean;
+  /** The DevTools port to dial, once `running`. */
+  remote_debugging_port?: number;
+  /**
+   * The DevTools port a cloud session drives this profile on, while one holds
+   * it here-or-there.
+   */
+  remote_session_port?: number;
+}
+
+/** One tab of a running browser. */
+export interface BrowserTab {
+  id: string;
+  title: string;
+  url: string;
+  /** The tab the agent tools act on. */
+  selected: boolean;
+}
+
+/** Every tab of a running browser. */
+export interface ApiTabsResponse {
+  tabs: BrowserTab[];
+}
+
+/** The exit a proxy or VPN presented on its last check. */
+export interface ProxyCheckResult {
+  ip: string;
+  /** Epoch seconds. */
+  timestamp: number;
+  is_valid: boolean;
+  /**
+   * Whether the proxy carries UDP (`yes`, `no` or `unknown`), which decides
+   * whether WebRTC can be routed through it.
+   */
+  udp: string;
+  city?: string;
+  country?: string;
+  country_code?: string;
+  /** The exit's ISP or registered organisation. */
+  isp?: string;
+  /** The exit's own timezone, the value a fingerprint is matched against. */
+  timezone?: string;
+  /** The whole check, end to end, in milliseconds. */
+  latency_ms?: number;
+}
+
+/**
+ * A proxy check that ran, or the code saying why it could not finish.
+ *
+ * An exit that failed is still a response: `result.is_valid` says which.
+ * `error` is a bare `PROXY_*` code and is only set when the check itself gave
+ * no answer, so exactly one of the two is populated.
+ */
+export interface ApiProxyCheckResponse {
+  result: ProxyCheckResult | null;
+  error: string | null;
+}
+
+/** One node parsed from a subscription. */
+export interface VpnSubscriptionNode {
+  id: string;
+  subscription_id: string;
+  name: string;
+  /** `vless`, `vmess`, `trojan`, `hysteria2`, `shadowsocks` or `wireguard`. */
+  protocol: string;
+  raw_uri: string;
+  server: string;
+  port: number;
+  country_code?: string;
+  latency_ms?: number;
+  is_valid?: boolean;
+  last_checked_at?: number;
+}

@@ -18,14 +18,18 @@ import type {
   ApiGroupResponse,
   ApiProfileFingerprintResponse,
   ApiProfileResponse,
+  ApiProfileStateResponse,
   ApiProfilesResponse,
+  ApiProxyCheckResponse,
   ApiProxyResponse,
   ApiRemoteSessionsResponse,
   ApiStatusResponse,
+  ApiTabsResponse,
   ApiVpnExportResponse,
   ApiVpnResponse,
   BatchRunResponse,
   BatchStopResponse,
+  BrowserTab,
   BulkEditResponse,
   CookieBotConflictCheck,
   CookieBotPresetList,
@@ -55,6 +59,7 @@ import type {
   ProfileImportBatchResult,
   ProfilePatch,
   ProfileTemplate,
+  ProxyCheckResult,
   ProxyPair,
   ProxySettings,
   RemoteHoursQuota,
@@ -64,9 +69,16 @@ import type {
   RunRemoteResponse,
   SetCloudSyncResponse,
   StopRemoteResponse,
+  RestoredEntity,
   StorageState,
   StorageStateImport,
   TemplateSettings,
+  TrafficSnapshot,
+  TrashEmptiedResponse,
+  TrashOutcome,
+  TrashedEntitySummary,
+  TrashedProfileSummary,
+  VpnSubscriptionNode,
   WayfernConfig,
 } from "./types.mts";
 
@@ -288,6 +300,94 @@ export class NullFrameClient {
     return this.#request(
       "GET",
       `/v1/profiles/${segment(profileId)}/fingerprint`,
+    );
+  }
+
+  /**
+   * GET /v1/profiles/capabilities
+   *
+   * What a creation would cost right now without spending it: the hourly
+   * allowance, how much of it the local limiter has used, how long a refusal
+   * would ask you to wait, and the last refusal the engine gave.
+   */
+  getProfileCapabilities(): Promise<Record<string, unknown>> {
+    return this.#request("GET", "/v1/profiles/capabilities");
+  }
+
+  /**
+   * POST /v1/profiles/capabilities
+   *
+   * The real answer, from a headless browser, so it spends one slot of the
+   * allowance. A refusal is a 503 whose `Retry-After` header carries the wait.
+   */
+  checkProfileCapabilities(request: {
+    /** Stored proxy id the device would be generated against. */
+    proxy_id?: string;
+    /** Only `os` changes the probe. */
+    wayfern_config?: WayfernConfig;
+  }): Promise<Record<string, unknown>> {
+    return this.#request(
+      "POST",
+      "/v1/profiles/capabilities",
+      body({ ...request }),
+    );
+  }
+
+  /** POST /v1/profiles/{id}/device. Draws the profile's next device. */
+  generateProfileDevice(profileId: string): Promise<ApiProfileResponse> {
+    return this.#request(
+      "POST",
+      `/v1/profiles/${segment(profileId)}/device`,
+    );
+  }
+
+  /**
+   * GET /v1/profiles/{id}/state
+   *
+   * Whether the profile is up, and the DevTools port to dial. A process table
+   * read, cheap enough to poll.
+   */
+  getProfileState(profileId: string): Promise<ApiProfileStateResponse> {
+    return this.#request("GET", `/v1/profiles/${segment(profileId)}/state`);
+  }
+
+  /**
+   * GET /v1/profiles/{id}/tabs
+   *
+   * Every tab of the running browser, marked with the one the agent tools act
+   * on.
+   */
+  listTabs(profileId: string): Promise<ApiTabsResponse> {
+    return this.#request("GET", `/v1/profiles/${segment(profileId)}/tabs`);
+  }
+
+  /**
+   * POST /v1/profiles/{id}/tabs
+   *
+   * Opens `url` and selects the new tab. The same allowlist as a run: `http:`,
+   * `https:`, `about:` or `file:`.
+   */
+  openTab(profileId: string, url: string): Promise<BrowserTab> {
+    return this.#request(
+      "POST",
+      `/v1/profiles/${segment(profileId)}/tabs`,
+      { url },
+    );
+  }
+
+  /** POST /v1/profiles/{id}/tabs/{tabId}/select */
+  selectTab(profileId: string, tabId: string): Promise<BrowserTab> {
+    return this.#request(
+      "POST",
+      `/v1/profiles/${segment(profileId)}/tabs/${segment(tabId)}/select`,
+    );
+  }
+
+  /** DELETE /v1/profiles/{id}/tabs/{tabId} */
+  closeTab(profileId: string, tabId: string): Promise<void> {
+    return this.#request(
+      "DELETE",
+      `/v1/profiles/${segment(profileId)}/tabs/${segment(tabId)}`,
     );
   }
 
@@ -920,6 +1020,129 @@ export class NullFrameClient {
   }
 
   // ------------------------------------------------------------------
+  // Trash
+  // ------------------------------------------------------------------
+
+  /**
+   * GET /v1/trash/profiles
+   *
+   * Newest deletion first. An entry leaves the list when its retention window
+   * runs out, so one kept past `expires_at` may already be gone.
+   */
+  listTrashedProfiles(): Promise<TrashedProfileSummary[]> {
+    return this.#request("GET", "/v1/trash/profiles");
+  }
+
+  /**
+   * POST /v1/trash/profiles/{id}/restore
+   *
+   * The profile comes back under its own id, with its data. Sync turns back on
+   * unless its cloud tombstone could not be removed.
+   */
+  restoreTrashedProfile(profileId: string): Promise<ApiProfileResponse> {
+    return this.#request(
+      "POST",
+      `/v1/trash/profiles/${segment(profileId)}/restore`,
+    );
+  }
+
+  /**
+   * DELETE /v1/trash/profiles/{id}
+   *
+   * Erases the profile and its data for good, without waiting for the
+   * retention window to run out.
+   */
+  purgeTrashedProfile(profileId: string): Promise<void> {
+    return this.#request(
+      "DELETE",
+      `/v1/trash/profiles/${segment(profileId)}`,
+    );
+  }
+
+  /**
+   * DELETE /v1/trash
+   *
+   * Erases every trashed profile and entity, expired or not, and reports how
+   * many went.
+   */
+  emptyTrash(): Promise<TrashEmptiedResponse> {
+    return this.#request("DELETE", "/v1/trash");
+  }
+
+  /** GET /v1/trash/entities */
+  listTrashedEntities(): Promise<TrashedEntitySummary[]> {
+    return this.#request("GET", "/v1/trash/entities");
+  }
+
+  /**
+   * POST /v1/trash/entities
+   *
+   * `kind` is `proxy`, `vpn`, `group`, `extension`, `extension_group` or
+   * `template`. A proxy or VPN a profile still uses is refused with a 400
+   * `ENTITY_IN_USE`.
+   */
+  trashEntity(kind: string, entityId: string): Promise<TrashOutcome> {
+    return this.#request("POST", "/v1/trash/entities", {
+      kind,
+      id: entityId,
+    });
+  }
+
+  /** POST /v1/trash/entities/{kind}/{id}/restore */
+  restoreTrashedEntity(
+    kind: string,
+    entityId: string,
+  ): Promise<RestoredEntity> {
+    return this.#request(
+      "POST",
+      `/v1/trash/entities/${segment(kind)}/${segment(entityId)}/restore`,
+    );
+  }
+
+  /** DELETE /v1/trash/entities/{kind}/{id} */
+  purgeTrashedEntity(kind: string, entityId: string): Promise<void> {
+    return this.#request(
+      "DELETE",
+      `/v1/trash/entities/${segment(kind)}/${segment(entityId)}`,
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // Traffic
+  // ------------------------------------------------------------------
+
+  /**
+   * GET /v1/traffic
+   *
+   * Every profile with recorded traffic, including a running one whose numbers
+   * are still in its worker.
+   */
+  listTraffic(): Promise<TrafficSnapshot[]> {
+    return this.#request("GET", "/v1/traffic");
+  }
+
+  /** GET /v1/profiles/{id}/traffic. `null` when nothing was recorded. */
+  getProfileTraffic(profileId: string): Promise<TrafficSnapshot | null> {
+    return this.#request(
+      "GET",
+      `/v1/profiles/${segment(profileId)}/traffic`,
+    );
+  }
+
+  /** DELETE /v1/traffic */
+  clearTraffic(): Promise<void> {
+    return this.#request("DELETE", "/v1/traffic");
+  }
+
+  /** DELETE /v1/profiles/{id}/traffic */
+  clearProfileTraffic(profileId: string): Promise<void> {
+    return this.#request(
+      "DELETE",
+      `/v1/profiles/${segment(profileId)}/traffic`,
+    );
+  }
+
+  // ------------------------------------------------------------------
   // Statuses
   // ------------------------------------------------------------------
 
@@ -1065,6 +1288,43 @@ export class NullFrameClient {
   }
 
   /**
+   * POST /v1/proxies/{id}
+   *
+   * Dials the proxy and reports the exit it presented. `settings` checks a
+   * draft instead of the stored proxy's own. An exit that failed is still a
+   * 200: `result.is_valid` says which, and `error` carries the code when the
+   * check itself could not finish.
+   */
+  checkProxy(
+    proxyId: string,
+    request: { settings?: ProxySettings } = {},
+  ): Promise<ApiProxyCheckResponse> {
+    return this.#request(
+      "POST",
+      `/v1/proxies/${segment(proxyId)}`,
+      body({ ...request }),
+    );
+  }
+
+  /** GET /v1/proxy-chains. Stored chains, each a relay hop and an exit hop. */
+  listProxyChains(): Promise<Record<string, unknown>> {
+    return this.#request("GET", "/v1/proxy-chains");
+  }
+
+  /**
+   * POST /v1/proxy-chains/{id}/check
+   *
+   * Probes both hops end to end: the route's latency, whether it carried a
+   * request, and the exit it reached.
+   */
+  checkProxyChain(chainId: string): Promise<Record<string, unknown>> {
+    return this.#request(
+      "POST",
+      `/v1/proxy-chains/${segment(chainId)}/check`,
+    );
+  }
+
+  /**
    * POST /v1/proxies/import
    *
    * `format` is `"txt"` (one proxy per line) or `"json"` (a NullFrame proxy
@@ -1112,6 +1372,38 @@ export class NullFrameClient {
   }
 
   /** POST /v1/vpns. `vpn_type` must be `"WireGuard"`. */
+  /**
+   * POST /v1/vpns/{id}/check
+   *
+   * Raises the tunnel and reports the exit it reaches: its IP, where it is,
+   * and how long the check took.
+   */
+  checkVpn(vpnId: string): Promise<ProxyCheckResult> {
+    return this.#request("POST", `/v1/vpns/${segment(vpnId)}/check`);
+  }
+
+  /**
+   * POST /v1/vpn-subscriptions/{id}/check
+   *
+   * Every node of the subscription, each with its own latency and validity.
+   */
+  checkVpnSubscription(
+    subscriptionId: string,
+  ): Promise<VpnSubscriptionNode[]> {
+    return this.#request(
+      "POST",
+      `/v1/vpn-subscriptions/${segment(subscriptionId)}/check`,
+    );
+  }
+
+  /** POST /v1/vpn-subscriptions/nodes/{nodeId}/check */
+  checkVpnNode(nodeId: string): Promise<VpnSubscriptionNode> {
+    return this.#request(
+      "POST",
+      `/v1/vpn-subscriptions/nodes/${segment(nodeId)}/check`,
+    );
+  }
+
   createVpn(request: {
     name: string;
     vpn_type: string;

@@ -61,7 +61,7 @@ static MUTATION: Mutex<()> = Mutex::new(());
 static CLOUD_DELETES: LazyLock<Mutex<HashMap<String, tauri::async_runtime::JoinHandle<()>>>> =
   LazyLock::new(Default::default);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum EntityKind {
   Proxy,
@@ -81,6 +81,11 @@ impl EntityKind {
     EntityKind::ExtensionGroup,
     EntityKind::Template,
   ];
+
+  /// The kind a path segment names, in the spellings `key` returns.
+  pub fn from_key(key: &str) -> Option<EntityKind> {
+    EntityKind::ALL.into_iter().find(|kind| kind.key() == key)
+  }
 
   /// The folder of this kind in the trash, and its name in log lines.
   pub fn key(self) -> &'static str {
@@ -171,7 +176,7 @@ struct TrashEntry {
 }
 
 /// What the Trash page shows for one entry.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct TrashedEntitySummary {
   pub kind: EntityKind,
   pub id: String,
@@ -185,13 +190,13 @@ pub struct TrashedEntitySummary {
   pub detail: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct TrashOutcome {
   /// `false` when the trash is off and the entity was erased at once.
   pub trashed: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct RestoredEntity {
   pub kind: EntityKind,
   pub id: String,

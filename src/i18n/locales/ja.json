@@ -1011,6 +1011,7 @@
       "plan": "プラン",
       "profiles": "プロファイル",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "無制限",
       "manageAccount": "アカウント管理",
       "logout": "ログアウト",
       "logoutConfirm": "ログアウトしてもよろしいですか？クラウド同期が停止します。",

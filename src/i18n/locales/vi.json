@@ -1011,6 +1011,7 @@
       "plan": "Gói",
       "profiles": "Profile",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "không giới hạn",
       "manageAccount": "Quản lý tài khoản",
       "logout": "Đăng xuất",
       "logoutConfirm": "Bạn có chắc muốn đăng xuất? Đồng bộ đám mây sẽ dừng lại.",

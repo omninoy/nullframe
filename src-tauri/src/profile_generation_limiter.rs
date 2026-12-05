@@ -1,34 +1,21 @@
-//! How many profiles with a freshly generated fingerprint an account creates
-//! per hour.
+//! How many profiles the account has generated fingerprint by fingerprint.
 //!
-//! Paid plans are capped and a creation past the cap is refused: Solo at 10 an
-//! hour, Pro, Team and every other paid plan at 100. The free allowance shrinks
-//! as the profile count grows and only warns; going past it is what gets
-//! generation blocked upstream, so the desktop says so before that happens.
+//! Upstream, a paid plan caps this and a creation past the cap is refused, so
+//! the desktop keeps the hourly window on disk to know before the engine says
+//! no. This build removes every local cap: no profile allowance, no payment
+//! tier, and no seat limit on how many browsers may run. The window is still
+//! counted and handed to the UI, so a renewal of the upstream cap (or a plan
+//! that lowers it) shows up in the figures the person sees.
 //!
-//! The window is kept on disk, so relaunching the app does not reset it.
+//! The file keeps the shape a stock build writes, so going back to one does
+//! not throw the counts away.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
-use crate::cloud_auth::CLOUD_AUTH;
-
 const WINDOW_SECS: u64 = 60 * 60;
-#[cfg(test)]
-const PRO_PER_HOUR: u64 = 100;
-#[cfg(test)]
-const SOLO_PER_HOUR: u64 = 10;
-/// The free allowance per hour while the profile count is below each bound.
-const FREE_TIERS: [(usize, u64); 3] = [(40, 8), (80, 6), (120, 4)];
-const FREE_FLOOR_PER_HOUR: u64 = 2;
-/// How many browsers may run while a headless one starts beside them; the
-/// headless browser takes a seat of its own. Plans not named have no limit.
-#[cfg(test)]
-const FREE_RUNNING_BROWSERS: usize = 3;
-#[cfg(test)]
-const SOLO_RUNNING_BROWSERS: usize = 9;
 /// The identity generations are counted under while nobody is signed in.
 const SIGNED_OUT: &str = "local";
 
@@ -39,19 +26,21 @@ pub enum Enforcement {
   #[allow(dead_code)]
   Hard,
   /// Past the allowance, the user is warned.
+  #[allow(dead_code)]
   Soft,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Allowance {
+  /// Kept for the UI's wording; this build enforces nothing.
   pub enforcement: Enforcement,
+  /// Zero means no hourly cap at all.
   pub per_hour: u64,
   /// Generations in the last hour.
   pub used: u64,
-  /// Seconds until enough of them leave the window to allow one more, once
-  /// `used` has reached `per_hour`.
+  /// Set only when a cap is declared and `used` has reached it.
   pub retry_after_secs: Option<u64>,
-  /// How many profiles one batch makes before it stops at the allowance.
+  /// How many profiles one batch may still make; `u64::MAX` without a cap.
   pub remaining: u64,
   /// No fingerprint can be generated until a running browser is closed.
   pub close_a_browser: bool,
@@ -60,6 +49,8 @@ pub struct Allowance {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GenerationOutcome {
   Allowed(Recorded),
+  /// Only produced while a cap is declared; nothing raises one here.
+  #[allow(dead_code)]
   Limited {
     per_hour: u64,
     retry_after_secs: u64,
@@ -73,22 +64,6 @@ pub struct Recorded {
   at: u64,
 }
 
-fn free_per_hour(profiles: usize) -> u64 {
-  FREE_TIERS
-    .iter()
-    .find(|(below, _)| profiles < *below)
-    .map_or(FREE_FLOOR_PER_HOUR, |(_, per_hour)| *per_hour)
-}
-
-/// How many profiles a free batch makes: each one it makes counts as a
-/// generation and joins the profile count, which can lower the allowance
-/// before the batch is done.
-fn free_batch_room(profiles: usize, used: u64) -> u64 {
-  (0..)
-    .take_while(|made: &u64| used + made < free_per_hour(profiles + *made as usize))
-    .count() as u64
-}
-
 #[derive(Default, Serialize, Deserialize)]
 struct GenerationLog {
   /// Unix seconds of each generation in the last hour, per identity.
@@ -96,13 +71,14 @@ struct GenerationLog {
 }
 
 impl GenerationLog {
-  fn allowance(
-    &mut self,
-    identity: &str,
-    enforcement: Enforcement,
-    per_hour: u64,
-    now: u64,
-  ) -> Allowance {
+  /// Seconds left until `at` leaves the window, or `None` once it has.
+  fn window_left(at: u64, now: u64) -> Option<u64> {
+    WINDOW_SECS
+      .checked_sub(now.saturating_sub(at))
+      .filter(|left| *left > 0)
+  }
+
+  fn allowance(&mut self, identity: &str, per_hour: u64, now: u64) -> Allowance {
     self.generations.retain(|_, seen| {
       seen.retain(|at| now.saturating_sub(*at) < WINDOW_SECS);
       !seen.is_empty()
@@ -110,18 +86,22 @@ impl GenerationLog {
     let mut seen = self.generations.get(identity).cloned().unwrap_or_default();
     seen.sort_unstable();
     let used = seen.len() as u64;
-    // Past a soft allowance, or after a move to a smaller plan, more than one
-    // generation has to leave before the next creation fits.
-    let retry_after_secs = (used >= per_hour).then(|| {
+    // Fractions of a second apart collapse under `now`; the escape of whole
+    // seconds is what `.max(1)` guarantees.
+    let retry_after_secs = (per_hour > 0 && used >= per_hour).then(|| {
       let freeing = seen[(used - per_hour) as usize];
-      (freeing + WINDOW_SECS).saturating_sub(now).max(1)
+      Self::window_left(freeing, now).unwrap_or(1).max(1)
     });
     Allowance {
-      enforcement,
+      enforcement: Enforcement::Soft,
       per_hour,
       used,
       retry_after_secs,
-      remaining: per_hour.saturating_sub(used),
+      remaining: if per_hour == 0 {
+        u64::MAX
+      } else {
+        per_hour.saturating_sub(used)
+      },
       close_a_browser: false,
     }
   }
@@ -141,53 +121,6 @@ impl GenerationLog {
       }
     }
   }
-}
-
-struct Policy {
-  identity: String,
-  enforcement: Enforcement,
-  per_hour: u64,
-  /// The profile count a free allowance was read at.
-  profiles: Option<usize>,
-  running_browsers: Option<usize>,
-}
-
-async fn policy() -> Policy {
-  // Local build: never block profile creation or cap running browsers by plan.
-  let identity = CLOUD_AUTH
-    .get_user()
-    .await
-    .map_or_else(|| SIGNED_OUT.to_string(), |state| state.user.id);
-  Policy {
-    identity,
-    enforcement: Enforcement::Soft,
-    per_hour: 10_000,
-    profiles: None,
-    running_browsers: None,
-  }
-}
-
-fn running_wayfern_browsers() -> usize {
-  crate::profile::ProfileManager::instance()
-    .list_profiles()
-    .unwrap_or_default()
-    .iter()
-    .filter(|profile| {
-      profile.browser == "wayfern"
-        && profile
-          .process_id
-          .is_some_and(crate::proxy_storage::is_process_running)
-    })
-    .count()
-}
-
-fn no_seat_left(running_browsers: Option<usize>, running: usize) -> bool {
-  running_browsers.is_some_and(|allowed| running > allowed)
-}
-
-/// Whether the browsers running now leave no seat for a headless one.
-pub async fn headless_browser_refused() -> bool {
-  no_seat_left(policy().await.running_browsers, running_wayfern_browsers())
 }
 
 fn log_path() -> PathBuf {
@@ -220,25 +153,27 @@ fn save(log: &GenerationLog) {
 
 static GENERATION_LOG: LazyLock<Mutex<GenerationLog>> = LazyLock::new(|| Mutex::new(load()));
 
+/// An hourly cap of zero: this build never refuses a generation.
+const NO_CAP: u64 = 0;
+
+/// Count a fingerprint generation. Always `Allowed` here; the stub is kept so
+/// the caller's refusal branch still compiles when a cap comes back.
 pub async fn record_profile_generation() -> GenerationOutcome {
-  let policy = policy().await;
   let now = crate::proxy_manager::now_secs();
   let mut log = GENERATION_LOG
     .lock()
     .unwrap_or_else(|poisoned| poisoned.into_inner());
-  let allowance = log.allowance(&policy.identity, policy.enforcement, policy.per_hour, now);
-  if let (Enforcement::Hard, Some(retry_after_secs)) =
-    (policy.enforcement, allowance.retry_after_secs)
-  {
+  let allowance = log.allowance(SIGNED_OUT, NO_CAP, now);
+  if let Some(retry_after_secs) = allowance.retry_after_secs {
     return GenerationOutcome::Limited {
-      per_hour: policy.per_hour,
+      per_hour: allowance.per_hour,
       retry_after_secs,
     };
   }
-  log.record(&policy.identity, now);
+  log.record(SIGNED_OUT, now);
   save(&log);
   GenerationOutcome::Allowed(Recorded {
-    identity: policy.identity,
+    identity: SIGNED_OUT.to_string(),
     at: now,
   })
 }
@@ -252,23 +187,49 @@ pub fn forget_profile_generation(recorded: Recorded) {
   save(&log);
 }
 
-#[tauri::command]
-pub async fn get_profile_creation_allowance() -> Allowance {
-  let policy = policy().await;
-  let mut allowance = GENERATION_LOG
+/// Whether a headless browser is turned away for want of a seat. No, here.
+pub async fn headless_browser_refused() -> bool {
+  false
+}
+
+/// The most recent refusal, for anything that asks before trying.
+pub fn refusal_log() -> Option<serde_json::Value> {
+  REFUSAL_LOG
     .lock()
     .unwrap_or_else(|poisoned| poisoned.into_inner())
-    .allowance(
-      &policy.identity,
-      policy.enforcement,
-      policy.per_hour,
-      crate::proxy_manager::now_secs(),
-    );
-  if let Some(profiles) = policy.profiles {
-    allowance.remaining = free_batch_room(profiles, allowance.used);
-  }
-  allowance.close_a_browser = no_seat_left(policy.running_browsers, running_wayfern_browsers());
-  allowance
+    .clone()
+}
+
+/// Keep the latest refusal from the engine, as it came, for [`refusal_log`].
+///
+/// Only the limit and the unavailable state are kept: they are what a client
+/// needs to know about before it tries again. The file keeps the plain
+/// numbers a person can read; this is for the API.
+pub fn remember_refusal(coded: &str) {
+  let Some(refusal) = crate::wayfern_manager::generation_refusal(coded) else {
+    return;
+  };
+  let at = crate::proxy_manager::now_secs();
+  let entry = serde_json::json!({
+    "at": at,
+    "code": refusal.code,
+    "retryAfterSeconds": refusal.retry_after_secs,
+    "blockedUntil": refusal.blocked_until,
+    "blockKind": refusal.block_kind,
+  });
+  *REFUSAL_LOG
+    .lock()
+    .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(entry);
+}
+
+static REFUSAL_LOG: LazyLock<Mutex<Option<serde_json::Value>>> = LazyLock::new(|| Mutex::new(None));
+
+#[tauri::command]
+pub async fn get_profile_creation_allowance() -> Allowance {
+  GENERATION_LOG
+    .lock()
+    .unwrap_or_else(|poisoned| poisoned.into_inner())
+    .allowance(SIGNED_OUT, NO_CAP, crate::proxy_manager::now_secs())
 }
 
 #[cfg(test)]
@@ -278,50 +239,39 @@ mod tests {
   const NOW: u64 = 1_800_000_000;
 
   #[test]
-  fn the_hundred_and_first_generation_in_an_hour_is_refused() {
+  fn no_cap_never_asks_for_a_wait() {
     let mut log = GenerationLog::default();
-    for i in 0..PRO_PER_HOUR {
-      let allowance = log.allowance("user-a", Enforcement::Hard, PRO_PER_HOUR, NOW + i);
-      assert_eq!(allowance.used, i);
-      assert_eq!(allowance.retry_after_secs, None);
-      log.record("user-a", NOW + i);
+    for at in 0..200 {
+      log.record("user-a", NOW + at);
     }
-
-    let full = log.allowance(
-      "user-a",
-      Enforcement::Hard,
-      PRO_PER_HOUR,
-      NOW + PRO_PER_HOUR,
-    );
-    assert_eq!(full.used, PRO_PER_HOUR);
-    assert_eq!(full.retry_after_secs, Some(WINDOW_SECS - PRO_PER_HOUR));
+    let allowance = log.allowance("user-a", NO_CAP, NOW + 200);
+    assert_eq!(allowance.used, 200);
+    assert_eq!(allowance.retry_after_secs, None);
+    assert_eq!(allowance.remaining, u64::MAX);
+    assert_eq!(allowance.per_hour, 0);
   }
 
   #[test]
-  fn the_window_rolls_so_the_oldest_slot_comes_back() {
+  fn a_cap_still_reports_when_a_slot_frees() {
     let mut log = GenerationLog::default();
     log.record("user-a", NOW);
     log.record("user-a", NOW + 10);
     assert_eq!(
-      log
-        .allowance("user-a", Enforcement::Hard, 2, NOW + 20)
-        .retry_after_secs,
+      log.allowance("user-a", 2, NOW + 20).retry_after_secs,
       Some(3580)
     );
-    let rolled = log.allowance("user-a", Enforcement::Hard, 2, NOW + WINDOW_SECS);
+    let rolled = log.allowance("user-a", 2, NOW + WINDOW_SECS);
     assert_eq!(rolled.used, 1);
     assert_eq!(rolled.retry_after_secs, None);
   }
 
   #[test]
-  fn past_the_allowance_the_wait_covers_every_generation_over_it() {
+  fn past_a_cap_the_wait_covers_every_generation_over_it() {
     let mut log = GenerationLog::default();
     for i in 0..10 {
       log.record("local", NOW + i * 60);
     }
-    // Ten in the window against an allowance of eight: the third oldest has to
-    // leave before an eleventh fits under it.
-    let allowance = log.allowance("local", Enforcement::Soft, 8, NOW + 600);
+    let allowance = log.allowance("local", 8, NOW + 600);
     assert_eq!(allowance.used, 10);
     assert_eq!(allowance.retry_after_secs, Some(WINDOW_SECS - 480));
   }
@@ -331,67 +281,10 @@ mod tests {
     let mut log = GenerationLog::default();
     log.record("user-a", NOW);
     assert!(log
-      .allowance("user-a", Enforcement::Hard, 1, NOW + 1)
+      .allowance("user-a", 1, NOW + 1)
       .retry_after_secs
       .is_some());
-    assert_eq!(
-      log
-        .allowance("user-b", Enforcement::Hard, 1, NOW + 1)
-        .retry_after_secs,
-      None
-    );
-  }
-
-  #[test]
-  fn the_free_allowance_shrinks_as_the_profile_count_grows() {
-    for (profiles, per_hour) in [
-      (0, 8),
-      (39, 8),
-      (40, 6),
-      (79, 6),
-      (80, 4),
-      (119, 4),
-      (120, 2),
-      (5_000, 2),
-    ] {
-      assert_eq!(free_per_hour(profiles), per_hour, "{profiles} profiles");
-    }
-  }
-
-  #[test]
-  fn a_free_batch_stops_where_its_allowance_shrinks() {
-    assert_eq!(free_batch_room(0, 0), 8);
-    assert_eq!(free_batch_room(0, 3), 5);
-    // 38 profiles allow eight an hour, but two profiles into the batch there
-    // are 40, which allow six.
-    assert_eq!(free_batch_room(38, 0), 6);
-    assert_eq!(free_batch_room(38, 6), 2);
-    assert_eq!(free_batch_room(40, 6), 0);
-    assert_eq!(free_batch_room(500, 1), 1);
-    assert_eq!(free_batch_room(500, 9), 0);
-  }
-
-  #[test]
-  fn a_capped_plan_has_its_allowance_left_for_a_batch() {
-    let mut log = GenerationLog::default();
-    for i in 0..3 {
-      log.record("user-a", NOW + i);
-    }
-    assert_eq!(
-      log
-        .allowance("user-a", Enforcement::Hard, SOLO_PER_HOUR, NOW + 10)
-        .remaining,
-      7
-    );
-    for i in 3..12 {
-      log.record("user-a", NOW + i);
-    }
-    assert_eq!(
-      log
-        .allowance("user-a", Enforcement::Hard, SOLO_PER_HOUR, NOW + 20)
-        .remaining,
-      0
-    );
+    assert_eq!(log.allowance("user-b", 1, NOW + 1).retry_after_secs, None);
   }
 
   #[test]
@@ -401,32 +294,7 @@ mod tests {
     log.record("user-a", NOW + 5);
     log.forget("user-a", NOW + 5);
     log.forget("user-b", NOW);
-    assert_eq!(
-      log.allowance("user-a", Enforcement::Soft, 8, NOW + 10).used,
-      1
-    );
-  }
-
-  #[test]
-  fn a_headless_browser_needs_a_seat_of_its_own() {
-    assert!(!no_seat_left(Some(FREE_RUNNING_BROWSERS), 0));
-    assert!(!no_seat_left(
-      Some(FREE_RUNNING_BROWSERS),
-      FREE_RUNNING_BROWSERS
-    ));
-    assert!(no_seat_left(
-      Some(FREE_RUNNING_BROWSERS),
-      FREE_RUNNING_BROWSERS + 1
-    ));
-    assert!(!no_seat_left(
-      Some(SOLO_RUNNING_BROWSERS),
-      SOLO_RUNNING_BROWSERS
-    ));
-    assert!(no_seat_left(
-      Some(SOLO_RUNNING_BROWSERS),
-      SOLO_RUNNING_BROWSERS + 1
-    ));
-    assert!(!no_seat_left(None, 500));
+    assert_eq!(log.allowance("user-a", NO_CAP, NOW + 10).used, 1);
   }
 
   #[test]
@@ -435,11 +303,35 @@ mod tests {
     log.record("user-a", NOW);
     let mut restored: GenerationLog =
       serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
-    assert_eq!(
-      restored
-        .allowance("user-a", Enforcement::Hard, 1, NOW + 1)
-        .used,
-      1
-    );
+    assert_eq!(restored.allowance("user-a", NO_CAP, NOW + 1).used, 1);
+  }
+
+  #[test]
+  fn a_generation_counts_under_the_shared_log() {
+    assert_eq!(SIGNED_OUT, "local");
+  }
+
+  /// The window keeps a refused slot: the server counted the attempt even
+  /// though no device came back, so forgetting it would advertise a free
+  /// slot the server will refuse again.
+  #[test]
+  fn only_a_refusal_that_never_reached_the_device_gives_its_slot_back() {
+    assert!(crate::wayfern_manager::refused_without_device(
+      &crate::backend_error("WAYFERN_GENERATION_LIMIT_REACHED")
+    ));
+    assert!(crate::wayfern_manager::refused_without_device(
+      &crate::backend_error("WAYFERN_GENERATION_UNAVAILABLE")
+    ));
+    for kept in [
+      "WAYFERN_FINGERPRINT_GENERATION_FAILED",
+      "WAYFERN_BROWSER_EXITED",
+      "WAYFERN_BROWSER_BUSY",
+      "WAYFERN_CROSS_OS_REQUIRES_PLAN",
+    ] {
+      assert!(
+        !crate::wayfern_manager::refused_without_device(&crate::backend_error(kept)),
+        "{kept} may have burned the slot upstream"
+      );
+    }
   }
 }

@@ -160,7 +160,7 @@ fn embed_windows_manifest() {
 }
 
 fn generate_tray_icons() {
-  use resvg::tiny_skia::{Pixmap, Transform};
+  use resvg::tiny_skia::{Color, Pixmap, Transform};
   use resvg::usvg::{Options, Tree};
   use std::fs;
   use std::path::PathBuf;
@@ -179,52 +179,91 @@ fn generate_tray_icons() {
   let svg_data = fs::read(&svg_path).expect("Failed to read tray-icon.svg");
   let tree = Tree::from_data(&svg_data, &Options::default()).expect("Failed to parse SVG");
 
-  // Generate template icons at different sizes for macOS menu bar
-  // 22x22 is standard, 44x44 is retina (@2x)
-  let sizes = [(22, "tray-icon-22.png"), (44, "tray-icon-44.png")];
-
-  for (size, filename) in sizes {
+  let render = |size: u32| {
     let mut pixmap = Pixmap::new(size, size).expect("Failed to create pixmap");
-
     let svg_size = tree.size();
     let scale = size as f32 / svg_size.width().max(svg_size.height());
-    let transform = Transform::from_scale(scale, scale);
-
-    resvg::render(&tree, transform, &mut pixmap.as_mut());
-
-    // Convert to template icon format: black silhouette with alpha channel
-    // macOS will automatically handle light/dark mode by inverting the icon
-    // For template icons: RGB should be 0,0,0 (black) and alpha controls visibility
-    let data = pixmap.data_mut();
-    for pixel in data.as_chunks_mut::<4>().0 {
-      // Keep the original alpha (shows where icon content is)
-      // but make the color black for template icon format
-      pixel[0] = 0; // R
-      pixel[1] = 0; // G
-      pixel[2] = 0; // B
-                    // pixel[3] (alpha) stays as-is
-    }
-
-    let output_path = icons_dir.join(filename);
+    resvg::render(
+      &tree,
+      Transform::from_scale(scale, scale),
+      &mut pixmap.as_mut(),
+    );
     pixmap
-      .save_png(&output_path)
+  };
+
+  // 22x22 is the standard macOS menu bar size, 44x44 its retina (@2x).
+  for (size, filename) in [(22u32, "tray-icon-22.png"), (44, "tray-icon-44.png")] {
+    let mut pixmap = render(size);
+    // A template icon: black with the alpha the strokes have, so macOS can
+    // invert it for a light or a dark menu bar.
+    for pixel in pixmap.data_mut().as_chunks_mut::<4>().0 {
+      pixel[0] = 0;
+      pixel[1] = 0;
+      pixel[2] = 0;
+    }
+    pixmap
+      .save_png(icons_dir.join(filename))
       .expect("Failed to save tray icon PNG");
   }
 
-  // Generate a full-color icon for Windows tray (no template conversion)
-  {
-    let size = 44u32;
-    let mut pixmap = Pixmap::new(size, size).expect("Failed to create pixmap");
+  // Windows only fills by alpha, so it wants the plain glyph.
+  render(44)
+    .save_png(icons_dir.join("tray-icon-win-44.png"))
+    .expect("Failed to save Windows tray icon PNG");
 
-    let svg_size = tree.size();
-    let scale = size as f32 / svg_size.width().max(svg_size.height());
-    let transform = Transform::from_scale(scale, scale);
+  // Linux panels draw the pixmap as it is, so the plain black glyph vanishes on
+  // a dark bar. Draw the glyph once more in light grey, a couple of pixels off
+  // in every direction, under the dark original: the strokes get a light halo
+  // on a dark panel and keep a dark core on a light one.
+  let mut halo = render(44);
+  let glyph = halo.clone();
+  halo.fill(Color::TRANSPARENT);
+  for (x, y) in [
+    (-1, -1),
+    (1, -1),
+    (-1, 1),
+    (1, 1),
+    (-2, 0),
+    (2, 0),
+    (0, -2),
+    (0, 2),
+  ] {
+    blit(&mut halo, &glyph, x, y);
+  }
+  for pixel in halo.data_mut().as_chunks_mut::<4>().0 {
+    pixel.fill(200);
+  }
+  blit(&mut halo, &glyph, 0, 0);
+  halo
+    .save_png(icons_dir.join("tray-icon-linux-44.png"))
+    .expect("Failed to save Linux tray icon PNG");
+}
 
-    resvg::render(&tree, transform, &mut pixmap.as_mut());
-
-    let output_path = icons_dir.join("tray-icon-win-44.png");
-    pixmap
-      .save_png(&output_path)
-      .expect("Failed to save Windows tray icon PNG");
+/// Draws `src` over `dst` at an offset, source-over.
+fn blit(dst: &mut resvg::tiny_skia::Pixmap, src: &resvg::tiny_skia::Pixmap, dx: i32, dy: i32) {
+  let width = dst.width() as i32;
+  let height = dst.height() as i32;
+  let src_data = src.data().to_vec();
+  for y in 0..height {
+    for x in 0..width {
+      let (sx, sy) = (x - dx, y - dy);
+      if sx < 0 || sy < 0 || sx >= width || sy >= height {
+        continue;
+      }
+      let s = ((sy * width + sx) * 4) as usize;
+      let d = ((y * width + x) * 4) as usize;
+      let alpha = src_data[s + 3] as u32;
+      if alpha == 0 {
+        continue;
+      }
+      let out = dst.data_mut();
+      for channel in 0..3 {
+        let under = out[d + channel] as u32 * (255 - alpha) / 255;
+        let over = src_data[s + channel] as u32 * alpha / 255;
+        out[d + channel] = (under + over).min(255) as u8;
+      }
+      let keep = out[d + 3] as u32 * (255 - alpha) / 255;
+      out[d + 3] = (alpha + keep).min(255) as u8;
+    }
   }
 }

@@ -26,6 +26,8 @@ const LOCAL_ONLY: Entitlements = {
   remoteControl: true,
   scheduledAutomation: true,
   agent: true,
+  // 0 means no profile cap at all: the backend sends a number and the
+  // desktop stopped refusing past it.
   profileLimit: 0,
   requestsPerHour: DEFAULT_REQUESTS_PER_HOUR,
   remoteBrowserHours: 9999,
@@ -44,6 +46,7 @@ function withLocalCapabilities(entitlements: Entitlements): Entitlements {
     remoteControl: true,
     scheduledAutomation: true,
     agent: true,
+    profileLimit: 0,
     requestsPerHour: Math.max(
       entitlements.requestsPerHour,
       DEFAULT_REQUESTS_PER_HOUR,

@@ -29,13 +29,17 @@ from .models import (
     ApiProfileFingerprintResponse,
     ApiProfileResponse,
     ApiProfilesResponse,
+    ApiProfileStateResponse,
+    ApiProxyCheckResponse,
     ApiProxyResponse,
     ApiRemoteSessionsResponse,
     ApiStatusResponse,
+    ApiTabsResponse,
     ApiVpnExportResponse,
     ApiVpnResponse,
     BatchRunResponse,
     BatchStopResponse,
+    BrowserTab,
     BulkEditResponse,
     CookieBotConflictCheck,
     CookieBotPresetList,
@@ -65,6 +69,7 @@ from .models import (
     ProfileImportBatchResult,
     ProfilePatch,
     ProfileTemplate,
+    ProxyCheckResult,
     ProxyPair,
     ProxySettings,
     RemoteHoursQuota,
@@ -74,9 +79,16 @@ from .models import (
     RunRemoteResponse,
     SetCloudSyncResponse,
     StopRemoteResponse,
+    RestoredEntity,
     StorageState,
     StorageStateImport,
     TemplateSettings,
+    TrafficSnapshot,
+    TrashEmptiedResponse,
+    TrashOutcome,
+    TrashedEntitySummary,
+    TrashedProfileSummary,
+    VpnSubscriptionNode,
     WayfernConfig,
 )
 
@@ -293,6 +305,88 @@ class NullFrameClient:
         version headless for a moment.
         """
         return self._request("GET", f"/v1/profiles/{_segment(profile_id)}/fingerprint")
+
+    def get_profile_capabilities(self) -> Dict[str, Any]:
+        """GET /v1/profiles/capabilities
+
+        What a creation would cost right now without spending it: the hourly
+        allowance, how much of it the local limiter has used, how long a
+        refusal would ask you to wait, and the last refusal the engine gave.
+        """
+        return self._request("GET", "/v1/profiles/capabilities")
+
+    def check_profile_capabilities(
+        self,
+        *,
+        proxy_id: Optional[str] = None,
+        wayfern_config: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """POST /v1/profiles/capabilities
+
+        The real answer, from a headless browser, so it spends one slot of the
+        allowance. A refusal is a 503 whose ``Retry-After`` header carries the
+        wait.
+        """
+        return self._request(
+            "POST",
+            "/v1/profiles/capabilities",
+            body=_body(proxy_id=proxy_id, wayfern_config=wayfern_config),
+        )
+
+    def generate_profile_device(self, profile_id: str) -> ApiProfileResponse:
+        """POST /v1/profiles/{id}/device
+
+        Draws a fresh device for the profile's next launch.
+        """
+        return self._request(
+            "POST", f"/v1/profiles/{_segment(profile_id)}/device"
+        )
+
+    def get_profile_state(self, profile_id: str) -> ApiProfileStateResponse:
+        """GET /v1/profiles/{id}/state
+
+        Whether the profile is up, and the DevTools port to dial. A process
+        table read, cheap enough to poll.
+        """
+        return self._request(
+            "GET", f"/v1/profiles/{_segment(profile_id)}/state"
+        )
+
+    def list_tabs(self, profile_id: str) -> ApiTabsResponse:
+        """GET /v1/profiles/{id}/tabs
+
+        Every tab of the running browser, marked with the one the agent tools
+        act on.
+        """
+        return self._request(
+            "GET", f"/v1/profiles/{_segment(profile_id)}/tabs"
+        )
+
+    def open_tab(self, profile_id: str, url: str) -> BrowserTab:
+        """POST /v1/profiles/{id}/tabs
+
+        Opens ``url`` and selects the new tab. The same allowlist as a run:
+        ``http:``, ``https:``, ``about:`` or ``file:``.
+        """
+        return self._request(
+            "POST",
+            f"/v1/profiles/{_segment(profile_id)}/tabs",
+            body={"url": url},
+        )
+
+    def select_tab(self, profile_id: str, tab_id: str) -> BrowserTab:
+        """POST /v1/profiles/{id}/tabs/{tab_id}/select"""
+        return self._request(
+            "POST",
+            f"/v1/profiles/{_segment(profile_id)}/tabs/{_segment(tab_id)}/select",
+        )
+
+    def close_tab(self, profile_id: str, tab_id: str) -> None:
+        """DELETE /v1/profiles/{id}/tabs/{tab_id}"""
+        self._request(
+            "DELETE",
+            f"/v1/profiles/{_segment(profile_id)}/tabs/{_segment(tab_id)}",
+        )
 
     def create_profile(
         self,
@@ -991,6 +1085,99 @@ class NullFrameClient:
         return self._request("GET", "/v1/tags")
 
     # ------------------------------------------------------------------
+    # Trash
+    # ------------------------------------------------------------------
+
+    def list_trashed_profiles(self) -> List[TrashedProfileSummary]:
+        """GET /v1/trash/profiles
+
+        Newest deletion first. An entry leaves the list when its retention
+        window runs out, so one kept past ``expires_at`` may already be gone.
+        """
+        return self._request("GET", "/v1/trash/profiles")
+
+    def restore_trashed_profile(self, profile_id: str) -> ApiProfileResponse:
+        """POST /v1/trash/profiles/{id}/restore
+
+        The profile comes back under its own id, with its data. Sync turns
+        back on unless its cloud tombstone could not be removed.
+        """
+        return self._request(
+            "POST", f"/v1/trash/profiles/{_segment(profile_id)}/restore"
+        )
+
+    def purge_trashed_profile(self, profile_id: str) -> None:
+        """DELETE /v1/trash/profiles/{id}
+
+        Erases the profile and its data for good, without waiting for the
+        retention window to run out.
+        """
+        self._request("DELETE", f"/v1/trash/profiles/{_segment(profile_id)}")
+
+    def empty_trash(self) -> TrashEmptiedResponse:
+        """DELETE /v1/trash
+
+        Erases every trashed profile and entity, expired or not, and reports
+        how many went.
+        """
+        return self._request("DELETE", "/v1/trash")
+
+    def list_trashed_entities(self) -> List[TrashedEntitySummary]:
+        """GET /v1/trash/entities"""
+        return self._request("GET", "/v1/trash/entities")
+
+    def trash_entity(self, kind: str, entity_id: str) -> TrashOutcome:
+        """POST /v1/trash/entities
+
+        ``kind`` is ``proxy``, ``vpn``, ``group``, ``extension``,
+        ``extension_group`` or ``template``. A proxy or VPN a profile still
+        uses is refused with a 400 ``ENTITY_IN_USE``.
+        """
+        return self._request(
+            "POST", "/v1/trash/entities", body={"kind": kind, "id": entity_id}
+        )
+
+    def restore_trashed_entity(self, kind: str, entity_id: str) -> RestoredEntity:
+        """POST /v1/trash/entities/{kind}/{id}/restore"""
+        return self._request(
+            "POST",
+            f"/v1/trash/entities/{_segment(kind)}/{_segment(entity_id)}/restore",
+        )
+
+    def purge_trashed_entity(self, kind: str, entity_id: str) -> None:
+        """DELETE /v1/trash/entities/{kind}/{id}"""
+        self._request(
+            "DELETE", f"/v1/trash/entities/{_segment(kind)}/{_segment(entity_id)}"
+        )
+
+    # ------------------------------------------------------------------
+    # Traffic
+    # ------------------------------------------------------------------
+
+    def list_traffic(self) -> List[TrafficSnapshot]:
+        """GET /v1/traffic
+
+        Every profile with recorded traffic, including a running one whose
+        numbers are still in its worker.
+        """
+        return self._request("GET", "/v1/traffic")
+
+    def get_profile_traffic(self, profile_id: str) -> Optional[TrafficSnapshot]:
+        """GET /v1/profiles/{id}/traffic
+
+        ``None`` when the profile has recorded nothing yet.
+        """
+        return self._request("GET", f"/v1/profiles/{_segment(profile_id)}/traffic")
+
+    def clear_traffic(self) -> None:
+        """DELETE /v1/traffic"""
+        self._request("DELETE", "/v1/traffic")
+
+    def clear_profile_traffic(self, profile_id: str) -> None:
+        """DELETE /v1/profiles/{id}/traffic"""
+        self._request("DELETE", f"/v1/profiles/{_segment(profile_id)}/traffic")
+
+    # ------------------------------------------------------------------
     # Statuses
     # ------------------------------------------------------------------
 
@@ -1153,6 +1340,39 @@ class NullFrameClient:
         """
         return self._request("POST", f"/v1/proxies/{_segment(proxy_id)}/rotate")
 
+    def check_proxy(
+        self, proxy_id: str, *, settings: Optional[ProxySettings] = None
+    ) -> ApiProxyCheckResponse:
+        """POST /v1/proxies/{id}
+
+        Dials the proxy and reports the exit it presented. ``settings`` checks
+        a draft instead of the stored proxy's own. An exit that failed is
+        still a 200: ``result.is_valid`` says which, and ``error`` carries the
+        code when the check itself could not finish.
+        """
+        return self._request(
+            "POST",
+            f"/v1/proxies/{_segment(proxy_id)}",
+            body=_body(settings=settings),
+        )
+
+    def list_proxy_chains(self) -> Dict[str, Any]:
+        """GET /v1/proxy-chains
+
+        Stored chains, each a relay hop and an exit hop.
+        """
+        return self._request("GET", "/v1/proxy-chains")
+
+    def check_proxy_chain(self, chain_id: str) -> Dict[str, Any]:
+        """POST /v1/proxy-chains/{id}/check
+
+        Probes both hops end to end: the route's latency, whether it carried a
+        request, and the exit it reached.
+        """
+        return self._request(
+            "POST", f"/v1/proxy-chains/{_segment(chain_id)}/check"
+        )
+
     def import_proxies(
         self,
         *,
@@ -1198,6 +1418,32 @@ class NullFrameClient:
             "POST",
             "/v1/vpns/import",
             body=_body(content=content, filename=filename, name=name),
+        )
+
+    def check_vpn(self, vpn_id: str) -> ProxyCheckResult:
+        """POST /v1/vpns/{id}/check
+
+        Raises the tunnel and reports the exit it reaches: its IP, where it
+        is, and how long the check took.
+        """
+        return self._request("POST", f"/v1/vpns/{_segment(vpn_id)}/check")
+
+    def check_vpn_subscription(
+        self, subscription_id: str
+    ) -> List[VpnSubscriptionNode]:
+        """POST /v1/vpn-subscriptions/{id}/check
+
+        Every node of the subscription, each with its own latency and validity.
+        """
+        return self._request(
+            "POST",
+            f"/v1/vpn-subscriptions/{_segment(subscription_id)}/check",
+        )
+
+    def check_vpn_node(self, node_id: str) -> VpnSubscriptionNode:
+        """POST /v1/vpn-subscriptions/nodes/{node_id}/check"""
+        return self._request(
+            "POST", f"/v1/vpn-subscriptions/nodes/{_segment(node_id)}/check"
         )
 
     def create_vpn(self, *, name: str, vpn_type: str, config_data: str) -> ApiVpnResponse:

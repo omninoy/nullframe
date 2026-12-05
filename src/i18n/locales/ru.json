@@ -1021,6 +1021,7 @@
       "plan": "Тариф",
       "profiles": "Профили",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "без лимита",
       "manageAccount": "Управление аккаунтом",
       "logout": "Выйти",
       "logoutConfirm": "Вы уверены, что хотите выйти? Облачная синхронизация будет остановлена.",

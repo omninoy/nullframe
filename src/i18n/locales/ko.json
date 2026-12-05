@@ -1011,6 +1011,7 @@
       "plan": "플랜",
       "profiles": "프로필",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "무제한",
       "manageAccount": "계정 관리",
       "logout": "로그아웃",
       "logoutConfirm": "정말 로그아웃하시겠습니까? 클라우드 동기화가 중지됩니다.",

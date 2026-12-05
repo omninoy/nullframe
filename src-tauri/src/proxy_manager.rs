@@ -122,7 +122,7 @@ pub struct ProxyInfo {
 }
 
 // Proxy check result cache
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ProxyCheckResult {
   pub ip: String,
   pub city: Option<String>,

@@ -155,6 +155,7 @@ const PROTOCOL_VERSION: &str = "2025-11-25";
 
 const INITIALIZE_INSTRUCTIONS: &str = "NullFrame MCP server. Use tools/list to discover the browser tools. A person watches your work in NullFrame: call get_human_updates when you start and between steps, report_progress during longer jobs, ask_human when you are unsure, and request_human_help when a page needs a person. When a NullFrame tool fails in a way you cannot explain, or you need something it cannot do, tell the NullFrame team with send_feedback. A call refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN means the person is in control; do not retry it until get_human_updates shows the pause or hold is gone.";
 
+#[allow(dead_code)]
 const PLAN_WITHOUT_AUTOMATION: &str = " This account's plan does not include browser automation: tools that launch, drive or read a browser are refused with PLAN_REQUIRED. Managing profiles, groups, proxies, VPNs and extensions works.";
 
 /// Every MCP protocol revision this engine can speak, newest first.
@@ -7550,9 +7551,6 @@ impl McpServer {
     }
 
     let mut instructions = INITIALIZE_INSTRUCTIONS.to_string();
-    if !CLOUD_AUTH.can_use_browser_automation().await {
-      instructions.push_str(PLAN_WITHOUT_AUTOMATION);
-    }
     if let Some(selection) = toolsets {
       let missing = selection.missing();
       if !missing.is_empty() {

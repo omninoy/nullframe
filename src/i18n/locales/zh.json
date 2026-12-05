@@ -1011,6 +1011,7 @@
       "plan": "套餐",
       "profiles": "配置文件",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "不限",
       "manageAccount": "管理账户",
       "logout": "退出登录",
       "logoutConfirm": "您确定要退出登录吗？云同步将会停止。",

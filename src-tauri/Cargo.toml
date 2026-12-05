@@ -1,6 +1,6 @@
 [package]
 name = "nullframe"
-version = "0.36.2"
+version = "0.37.0"
 description = "NullFrame - local-first anti-detect browser"
 authors = ["omninoy@github"]
 edition = "2021"

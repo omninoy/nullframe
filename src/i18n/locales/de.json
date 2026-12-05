@@ -1011,6 +1011,7 @@
       "plan": "Tarif",
       "profiles": "Profile",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "unbegrenzt",
       "manageAccount": "Konto verwalten",
       "logout": "Abmelden",
       "logoutConfirm": "Möchten Sie sich wirklich abmelden? Die Cloud-Synchronisierung wird beendet.",

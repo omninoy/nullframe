@@ -1016,6 +1016,7 @@
       "plan": "Plano",
       "profiles": "Perfis",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "ilimitado",
       "manageAccount": "Gerenciar conta",
       "logout": "Sair",
       "logoutConfirm": "Tem certeza de que deseja sair? A sincronização na nuvem será interrompida.",

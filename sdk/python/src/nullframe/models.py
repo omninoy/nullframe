@@ -99,6 +99,19 @@ __all__ = [
     "OpenDialog",
     "PageDialog",
     "AgentDialogAnswer",
+    "TrashedProfileSummary",
+    "TrashedEntitySummary",
+    "TrashOutcome",
+    "RestoredEntity",
+    "TrashEmptiedResponse",
+    "BandwidthDataPoint",
+    "TrafficSnapshot",
+    "ApiProfileStateResponse",
+    "BrowserTab",
+    "ApiTabsResponse",
+    "ProxyCheckResult",
+    "ApiProxyCheckResponse",
+    "VpnSubscriptionNode",
 ]
 
 # The app's own JSON for a proxy's settings. Declared `Object` in the OpenAPI
@@ -996,3 +1009,197 @@ class AgentDialogAnswer(_AgentDialogAnswerRequired, total=False):
     answer, which holds the page now."""
 
     next: OpenDialog
+
+
+class _TrashedProfileSummaryRequired(TypedDict):
+    id: str
+    name: str
+    browser: str
+    version: str
+    deleted_at: int
+    expires_at: int
+    size_bytes: int
+    password_protected: bool
+    sync_enabled: bool
+
+
+class TrashedProfileSummary(_TrashedProfileSummaryRequired, total=False):
+    """One deleted profile waiting in the trash.
+
+    ``deleted_at`` and ``expires_at`` are epoch seconds; the entry is purged
+    once ``expires_at`` has passed. ``group_id`` is absent when the profile had
+    no group.
+    """
+
+    group_id: str
+
+
+class _TrashedEntitySummaryRequired(TypedDict):
+    kind: str
+    id: str
+    name: str
+    deleted_at: int
+    expires_at: int
+    size_bytes: int
+    sync_enabled: bool
+
+
+class TrashedEntitySummary(_TrashedEntitySummaryRequired, total=False):
+    """One deleted proxy, VPN, group, extension or template.
+
+    ``kind`` is ``proxy``, ``vpn``, ``group``, ``extension``,
+    ``extension_group`` or ``template``. ``detail`` is a short technical fact
+    the Trash page shows: a proxy's protocol, a VPN's type, an extension's
+    version.
+    """
+
+    detail: str
+
+
+class TrashOutcome(TypedDict):
+    """What moving an entity to the trash did.
+
+    ``trashed`` is false when the trash is off (a retention of 0 days) and the
+    entity was erased at once.
+    """
+
+    trashed: bool
+
+
+class RestoredEntity(TypedDict):
+    """An entity brought back out of the trash.
+
+    ``sync_stayed_off`` is true when it synced before but its tombstone could
+    not be removed (offline, signed out), so it is on this device only.
+    """
+
+    kind: str
+    id: str
+    name: str
+    sync_stayed_off: bool
+
+
+class TrashEmptiedResponse(TypedDict):
+    """How many profiles and entities "empty trash" erased."""
+
+    removed: int
+
+
+class BandwidthDataPoint(TypedDict):
+    """One interval of a profile's bandwidth chart."""
+
+    timestamp: int
+    bytes_sent: int
+    bytes_received: int
+
+
+class TrafficSnapshot(TypedDict):
+    """Live traffic for one profile.
+
+    The totals are for the session; ``current_bytes_*`` is the rate over the
+    last interval, and ``recent_bandwidth`` is the last 60 seconds, for a mini
+    chart. ``upstream_failures`` and ``upstream_timeouts`` count dials to the
+    upstream proxy that did not go through, this session.
+    """
+
+    profile_id: Optional[str]
+    session_start: int
+    last_update: int
+    total_bytes_sent: int
+    total_bytes_received: int
+    total_requests: int
+    current_bytes_sent: int
+    current_bytes_received: int
+    recent_bandwidth: List[BandwidthDataPoint]
+    upstream_failures: int
+    upstream_timeouts: int
+
+
+class _ApiProfileStateRequired(TypedDict):
+    profile_id: str
+    running: bool
+
+
+class ApiProfileStateResponse(_ApiProfileStateRequired, total=False):
+    """Whether a profile is up, and on which port to reach it.
+
+    ``remote_debugging_port`` is set once ``running``; ``remote_session_port``
+    is the port a cloud session drives this profile on, while one holds it
+    here-or-there.
+    """
+
+    remote_debugging_port: int
+    remote_session_port: int
+
+
+class BrowserTab(TypedDict):
+    """One tab of a running browser."""
+
+    id: str
+    title: str
+    url: str
+    selected: bool
+
+
+class ApiTabsResponse(TypedDict):
+    """Every tab of a running browser, and the one the agent tools act on."""
+
+    tabs: List[BrowserTab]
+
+
+class _ProxyCheckResultRequired(TypedDict):
+    ip: str
+    timestamp: int
+    is_valid: bool
+    udp: str
+
+
+class ProxyCheckResult(_ProxyCheckResultRequired, total=False):
+    """The exit a proxy or VPN presented on its last check.
+
+    ``udp`` is ``yes``, ``no`` or ``unknown``: whether the proxy carries UDP,
+    which decides whether WebRTC can be routed through it. ``latency_ms`` is
+    the whole check, end to end.
+    """
+
+    city: str
+    country: str
+    country_code: str
+    isp: str
+    timezone: str
+    latency_ms: int
+
+
+class ApiProxyCheckResponse(TypedDict):
+    """A proxy check that ran, or the code saying why it could not finish.
+
+    An exit that failed is still a response: ``result.is_valid`` says which.
+    ``error`` is a bare ``PROXY_*`` code and is only set when the check itself
+    gave no answer, so exactly one of the two is populated.
+    """
+
+    result: Optional[ProxyCheckResult]
+    error: Optional[str]
+
+
+class _VpnSubscriptionNodeRequired(TypedDict):
+    id: str
+    subscription_id: str
+    name: str
+    protocol: str
+    raw_uri: str
+    server: str
+    port: int
+
+
+class VpnSubscriptionNode(_VpnSubscriptionNodeRequired, total=False):
+    """One node parsed from a subscription.
+
+    ``latency_ms``, ``is_valid`` and ``last_checked_at`` are set once the node
+    has been checked.
+    """
+
+    country_code: str
+    latency_ms: int
+    is_valid: bool
+    last_checked_at: int

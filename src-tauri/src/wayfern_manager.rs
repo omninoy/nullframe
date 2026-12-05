@@ -721,6 +721,35 @@ pub fn entitlement_cache_switch(version: &str, cache_root: &Path) -> Option<Stri
   Some(format!("--wayfern-entitlement-cache-dir={}", dir.display()))
 }
 
+/// An error exactly as the engine sent it, byte for byte.
+///
+/// `Box<dyn Error>` carries a string alone, and the classifiers read `data`
+/// first; holding the original JSON rather than a re-formatted summary is
+/// what lets them reach it. `Display` still yields the engine's own
+/// `{"code": ..., "message": ..., "data": ...}` — any layer that only reads
+/// the text sees the same words it always saw.
+#[derive(Debug)]
+pub struct EngineRefusal(pub String);
+
+impl std::fmt::Display for EngineRefusal {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.write_str(&self.0)
+  }
+}
+
+impl std::error::Error for EngineRefusal {}
+
+/// The refusal body, whichever way it reached us: the `EngineRefusal` above,
+/// or a `CDP error: {...}` string from an older path. `None` when it is not
+/// JSON at all.
+pub fn cdp_error_body(detail: &str) -> Option<serde_json::Value> {
+  let rest = match detail.split_once("CDP error: ") {
+    Some((_, rest)) => rest.trim(),
+    None => detail.trim(),
+  };
+  serde_json::from_str::<serde_json::Value>(rest).ok()
+}
+
 pub fn cdp_error_message(detail: &str) -> String {
   if let Some((_, rest)) = detail.split_once("CDP error: ") {
     if let Ok(error) = serde_json::from_str::<serde_json::Value>(rest.trim()) {
@@ -748,9 +777,184 @@ pub fn cdp_error_is_unknown_method(detail: &str) -> bool {
   cdp_error_code(detail) == Some(-32601)
 }
 
+/// The edit for when the engine itself answers with a bare code and wording
+/// but no `data`. A structured refusal is already whole on its own; only an
+/// engine that leaves the facts out needs one.
+pub fn generation_refusal_hint(refusal: &GenerationRefusal) -> String {
+  match refusal.block_kind.as_deref() {
+    Some(kind) => format!(
+      "The server counts this as a \"{kind}\" limit; wait and retry — the same profile keeps its place."
+    ),
+    None => "Wait and retry; the same profile keeps its place, and a new one burns another slot."
+      .to_string(),
+  }
+}
+
+/// What the engine said about a refused generation, beside the message.
+///
+/// The newer engine answers `code: -32029` with
+/// `data: {code, remaining, retryAfterSeconds, blockKind, blockedUntil}`
+/// behind it; the shipped one only says `Temporary fingerprint generation
+/// limit reached.` under a bare `-32000`, which is why the wording counts
+/// too. Every field is optional: whichever one is missing, the wait falls
+/// back to a constant rather than to `None`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GenerationRefusal {
+  /// The server's own code, when it named one. A refusal without it is still
+  /// a refusal — only the facts wrong beside it carry.
+  pub code: Option<String>,
+  pub remaining: Option<u64>,
+  /// Seconds until the limit lifts, as the server counts them.
+  pub retry_after_secs: Option<u64>,
+  /// Unix seconds the block ends at, when it is a scheduled one.
+  pub blocked_until: Option<u64>,
+  /// `hourly`, `daily` or the server's own word for it.
+  pub block_kind: Option<String>,
+}
+
+impl GenerationRefusal {
+  /// The wait to hand the caller: the server's countdown, or the end of a
+  /// scheduled block, or the constant waiting blind cost.
+  pub fn wait_secs(&self, now: u64) -> u64 {
+    self
+      .retry_after_secs
+      .or_else(|| {
+        self
+          .blocked_until
+          .map(|until| until.saturating_sub(now).max(1))
+      })
+      .unwrap_or(BLIND_GENERATION_WAIT_SECS)
+      .max(1)
+  }
+}
+
+/// The wait when the server sent no countdown at all.
+pub const BLIND_GENERATION_WAIT_SECS: u64 = 900;
+
+fn number_at(value: &serde_json::Value, path: &[&str]) -> Option<u64> {
+  let mut at = value;
+  for key in path {
+    at = at.get(*key)?;
+  }
+  at.as_u64()
+    .or_else(|| at.as_str().and_then(|text| text.parse().ok()))
+}
+
+/// The generation refusal in `detail`, read from `data` first.
+///
+/// Read by shape, not by message: the code sits in `data.code` (or, on a
+/// newer engine, `code`), and the numbers sit in `data`. An error with
+/// `code: -32029` is also taken as generation whatever its wording says.
+pub fn generation_refusal(detail: &str) -> Option<GenerationRefusal> {
+  let body = cdp_error_body(detail)?;
+  let numeric_code = body.get("code").and_then(|code| code.as_i64());
+  let data = body
+    .get("data")
+    .filter(|data| data.is_object())
+    .cloned()
+    .unwrap_or_else(|| json!({}));
+  let code = data
+    .get("code")
+    .and_then(|code| code.as_str())
+    .map(str::to_string);
+  let limit_code = |code: &str| code.contains("GENERATION_LIMIT_REACHED");
+  // `-32029` alone is the limit; with another numeric code the word has to
+  // say so, or a busy browser would be counted as a refused slot. The word
+  // is looked for in the text too, since the shipped engine sends the
+  // sentence and nothing else.
+  let limit_message = |message: &str| {
+    let message = message.to_lowercase();
+    message.contains("generation limit") || message.contains("too many profiles")
+  };
+  let says_limit = || {
+    code.as_deref().is_some_and(limit_code)
+      || body
+        .get("message")
+        .and_then(|message| message.as_str())
+        .is_some_and(limit_message)
+  };
+  if numeric_code != Some(-32029)
+    && !says_limit()
+    && !(code
+      .as_deref()
+      .is_some_and(|code| code == "WAYFERN_GENERATION_UNAVAILABLE"))
+  {
+    return None;
+  }
+  Some(GenerationRefusal {
+    code,
+    remaining: number_at(&data, &["remaining"]),
+    retry_after_secs: number_at(&data, &["retryAfterSeconds"]),
+    blocked_until: number_at(&data, &["blockedUntil"]),
+    block_kind: data
+      .get("blockKind")
+      .and_then(|kind| kind.as_str())
+      .map(str::to_string),
+  })
+}
+
+/// Whether the engine refused before it minted anything, so the generation
+/// slot was not spent.
+///
+/// A limit refusal and an unavailable state are decided before a device
+/// exists; a plan refusal, a dead browser or a lost target may have burned
+/// the slot server-side, so those keep the record.
+pub fn refused_without_device(coded: &str) -> bool {
+  [
+    "WAYFERN_GENERATION_LIMIT_REACHED",
+    "WAYFERN_GENERATION_UNAVAILABLE",
+  ]
+  .iter()
+  .any(|code| coded.contains(&format!("\"{code}\"")))
+}
+
+/// Local build: a profile gets its device from the engine at launch, so
+/// creating one never asks the fingerprint service and never spends its
+/// hourly allowance.
+///
+/// The engine draws its own device from the datasets it ships with — the same
+/// generator the stored identities come from, with the exit IP's timezone —
+/// every time a profile starts without one. Nothing is charged for that, so
+/// the hourly cap only ever covered "keep this device for later", which a
+/// profile used for one run does not need. Set this back to `true` to mint a
+/// stored device at create time again.
+pub const MINT_DEVICE_ON_CREATE: bool = false;
+
+/// The refusal above as the body the front door returns: the code, and the
+/// facts the server gave with their spelled-out names.
+pub fn generation_refusal_error(refusal: &GenerationRefusal, wait_secs: u64) -> String {
+  let mut params = serde_json::Map::new();
+  if let Some(remaining) = refusal.remaining {
+    params.insert("remaining".into(), json!(remaining));
+  }
+  params.insert("retryAfterSeconds".into(), json!(wait_secs));
+  if let Some(kind) = &refusal.block_kind {
+    params.insert("blockKind".into(), json!(kind));
+  }
+  if let Some(until) = refusal.blocked_until {
+    params.insert("blockedUntil".into(), json!(until));
+  }
+  json!({ "code": "WAYFERN_GENERATION_LIMIT_REACHED", "params": params }).to_string()
+}
+
 pub fn known_wayfern_failure(detail: &str, claimed_os: Option<&str>) -> Option<String> {
   let message = cdp_error_message(detail);
   let says = |needle: &str| detail.contains(needle) || message.contains(needle);
+  // The structured refusal outranks the wording: a server that renamed its
+  // message still says what it means in `data`.
+  if let Some(refusal) = generation_refusal(detail) {
+    let mut coded: serde_json::Value = serde_json::from_str(&generation_refusal_error(
+      &refusal,
+      refusal.wait_secs(crate::proxy_manager::now_secs()),
+    ))
+    .unwrap_or_else(|_| json!({ "code": "WAYFERN_GENERATION_LIMIT_REACHED" }));
+    if refusal.remaining.is_none() && refusal.retry_after_secs.is_none() {
+      if let Some(params) = coded.get_mut("params").and_then(|p| p.as_object_mut()) {
+        params.insert("hint".into(), json!(generation_refusal_hint(&refusal)));
+      }
+    }
+    return Some(coded.to_string());
+  }
   if says("Wayfern instance limit reached") {
     return Some(crate::backend_error("WAYFERN_INSTANCE_LIMIT_REACHED"));
   }
@@ -798,11 +1002,34 @@ pub fn known_wayfern_failure(detail: &str, claimed_os: Option<&str>) -> Option<S
 }
 
 pub fn wayfern_failure(detail: &str, fallback_code: &str, claimed_os: Option<&str>) -> String {
+  // The engine's own body says the most — its message is in `message`, and
+  // the reason only becomes a code here. Already-coded IPC faults are the
+  // other JSON, recognised by the worded `code`; a bare `{"code": -32000}`
+  // sent back as-is left callers unable to branch on it at all.
+  let detail = match cdp_error_body(detail) {
+    Some(body) if !looks_coded(detail) => cdp_unwrapped(detail, &body),
+    _ => detail.to_string(),
+  };
   if detail.trim_start().starts_with('{') {
-    return detail.to_string();
+    return detail;
   }
-  known_wayfern_failure(detail, claimed_os)
-    .unwrap_or_else(|| crate::backend_error_with_detail(fallback_code, cdp_error_message(detail)))
+  known_wayfern_failure(&detail, claimed_os)
+    .unwrap_or_else(|| crate::backend_error_with_detail(fallback_code, cdp_error_message(&detail)))
+}
+
+/// `{"code": "SOME_CODE", ...}` rather than an engine body, whose `code` is a
+/// JSON-RPC number.
+fn looks_coded(detail: &str) -> bool {
+  cdp_error_body(detail).is_some_and(|body| body.get("code").is_some_and(|c| c.is_string()))
+}
+
+/// The engine body's message as a `CDP error: …` string, so the classifiers
+/// read it the way they always did. Empty when the body carries no words.
+fn cdp_unwrapped(detail: &str, body: &serde_json::Value) -> String {
+  match body.get("message").and_then(|m| m.as_str()) {
+    Some(message) if !message.is_empty() => format!("CDP error: {body}"),
+    _ => detail.to_string(),
+  }
 }
 
 /// A cross-OS refusal as the user must read it. The server gives a Wayfern
@@ -813,6 +1040,14 @@ pub fn explain_cross_os_refusal(error: String) -> String {
   let device_refused = crate::cloud_auth::CLOUD_AUTH
     .wayfern_device_refusal()
     .is_some();
+  log::info!(
+    "Cross-OS refusal explained device_refused={device_refused} err={}",
+    crate::log_redaction::Plain(&error)
+  );
+  log::info!(
+    "Cross-OS refusal kept as err={}",
+    crate::log_redaction::Plain(&error)
+  );
   primary_device_refusal(&error, device_refused).unwrap_or(error)
 }
 
@@ -2384,8 +2619,11 @@ impl WayfernManager {
         Message::Text(text) => {
           let response: serde_json::Value = serde_json::from_str(text.as_str())?;
           if response.get("id") == Some(&json!(1)) {
+            // The whole error travels, `data` included: a refusal carries its
+            // own facts beside the message (how much is left, when the block
+            // lifts), and a caller that only sees `message` waits blind.
             if let Some(error) = response.get("error") {
-              return Err(format!("CDP error: {}", error).into());
+              return Err(EngineRefusal(serde_json::to_string(error)?).into());
             }
             return Ok(response.get("result").cloned().unwrap_or(json!({})));
           }
@@ -2790,6 +3028,10 @@ impl WayfernManager {
 
   /// Ask the engine for a device: the identity API returns it from one call,
   /// the legacy pair mints it with refresh and reads it back with get.
+  /// A refused `createIdentity` comes back already as the IPC-coded error
+  /// (code plus the server's facts), so the caller can act on it without
+  /// re-reading the text. Every other failure stays a plain `CDP error: …`
+  /// and keeps its old classification downstream.
   async fn generate_device(
     &self,
     ws_url: &str,
@@ -2797,15 +3039,93 @@ impl WayfernManager {
     params: serde_json::Value,
   ) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
     if use_identity_api {
-      return self
+      let generated = self
         .send_cdp_command(ws_url, "Wayfern.createIdentity", params)
-        .await;
+        .await?;
+      return Ok(generated);
     }
     self
       .send_cdp_command(ws_url, "Wayfern.refreshFingerprint", params)
       .await?;
     self
       .send_cdp_command(ws_url, "Wayfern.getFingerprint", json!({}))
+      .await
+  }
+
+  /// A draft shaped like the profile about to be created, for the identity
+  /// probe: only the fields the headless browser reads (version, claim,
+  /// routing) matter, and building the real one would need the id and a
+  /// directory neither is settled yet.
+  fn probe_profile(version: &str, config: &WayfernConfig) -> crate::profile::BrowserProfile {
+    crate::profile::BrowserProfile {
+      version: version.to_string(),
+      browser: "wayfern".to_string(),
+      id: uuid::Uuid::new_v4(),
+      ephemeral: true,
+      wayfern_config: Some(config.clone()),
+      ..Default::default()
+    }
+  }
+
+  /// Mint a device for `config` on a headless Wayfern and throw it away, to
+  /// learn whether the engine will mint one at all.
+  ///
+  /// A draft is what a profile whose creation failed burned: the slot, the
+  /// guess at the location, the five seconds. The probe burns a slot too, so
+  /// it is meant for a client that has a profile to make next, not for a
+  /// health check on a loop.
+  pub async fn check_generation(
+    &self,
+    app_handle: &AppHandle,
+    version: &str,
+    config: &WayfernConfig,
+  ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let profile = Self::probe_profile(version, config);
+    let mut config = config.clone();
+    config.proxy = profile
+      .proxy_id
+      .as_ref()
+      .and_then(|id| crate::proxy_manager::PROXY_MANAGER.get_proxy_settings_by_id(id))
+      .map(|settings| crate::proxy_manager::ProxyManager::build_proxy_url(&settings));
+    // The refusal is the answer, and only this layer knows it was a settled
+    // state rather than a fluke: a structured refusal is what the engine
+    // says about itself, a wording one can be a passing hiccup. Either way
+    // the door is handed the coded refusal, and a structured one leaves a
+    // marker so the create behind drops the browser instead of inheriting it.
+    match self
+      .generate_fingerprint_config_probed(app_handle, &profile, &config, true)
+      .await
+    {
+      Ok(_) => Ok(()),
+      Err(e) => {
+        let coded = wayfern_failure(
+          &e.to_string(),
+          "WAYFERN_FINGERPRINT_GENERATION_FAILED",
+          config.os.as_deref(),
+        );
+        if generation_refusal(&e.to_string()).is_some_and(|r| r.code.is_some()) {
+          SCREEN_CHOICE.lock().await.mark_probe_raised();
+        }
+        Err(coded.into())
+      }
+    }
+  }
+
+  /// The generation half of [`Self::generate_fingerprint_config`], shared
+  /// with the probe: generated device, geolocation stamp, proxy cleared.
+  pub async fn generate_fingerprint_config_draft(
+    &self,
+    app_handle: &AppHandle,
+    profile: &crate::profile::BrowserProfile,
+  ) -> Result<GeneratedFingerprint, Box<dyn std::error::Error + Send + Sync>> {
+    let mut config = profile.wayfern_config.clone().unwrap_or_default();
+    config.proxy = profile
+      .proxy_id
+      .as_ref()
+      .and_then(|id| crate::proxy_manager::PROXY_MANAGER.get_proxy_settings_by_id(id))
+      .map(|settings| crate::proxy_manager::ProxyManager::build_proxy_url(&settings));
+    self
+      .generate_fingerprint_config(app_handle, profile, &config)
       .await
   }
 
@@ -3398,11 +3718,40 @@ impl WayfernManager {
 
   pub async fn generate_fingerprint_config(
     &self,
-    _app_handle: &AppHandle,
+    app_handle: &AppHandle,
     profile: &BrowserProfile,
     config: &WayfernConfig,
   ) -> Result<GeneratedFingerprint, Box<dyn std::error::Error + Send + Sync>> {
+    self
+      .generate_fingerprint_config_probed(app_handle, profile, config, false)
+      .await
+  }
+
+  /// [`Self::generate_fingerprint_config`]; `probed` marks the throwaway
+  /// probe, which hands its browser back to the helper on a refusal instead
+  /// of stopping it, so the create behind it is not a cold start.
+  async fn generate_fingerprint_config_probed(
+    &self,
+    _app_handle: &AppHandle,
+    profile: &BrowserProfile,
+    config: &WayfernConfig,
+    probed: bool,
+  ) -> Result<GeneratedFingerprint, Box<dyn std::error::Error + Send + Sync>> {
     let wayfern_token = crate::cloud_auth::CLOUD_AUTH.get_wayfern_token().await;
+    let probe_started = format!("{}", crate::proxy_manager::now_secs());
+    // A creation after a probe that was refused drops the browser instead of
+    // taking it: it carries the engine's own refusal state, and its keep-alive
+    // runs `shutdownIdentity`, the one household an atomic call leaves undone.
+    if let Some(browser) = SCREEN_CHOICE.lock().await.drop_probe_raised() {
+      log::info!(
+        "Probe browser dropped for profile={} purpose=generation",
+        profile.id
+      );
+      // Off the create's path: the create starts its own browser meanwhile.
+      tauri::async_runtime::spawn(async move {
+        wayfern_shutdown_identity(browser.page_ws_url()).await;
+      });
+    }
     let session = match take_screen_helper(&profile.version).await {
       Some(mut helper) => {
         helper.label = format!("purpose=generation profile={}", profile.id);
@@ -3565,7 +3914,16 @@ impl WayfernManager {
         (normalized, identity_id, geolocation_applied)
       }
       Err(e) => {
-        session.stop().await;
+        let version = profile.version.clone();
+        if probed {
+          let mut choice = SCREEN_CHOICE.lock().await;
+          if let Some(previous) = choice.park_probe_raised(&version, session, probe_started.clone())
+          {
+            previous.stop().await;
+          }
+        } else {
+          session.stop().await;
+        }
         let what = if use_identity_api {
           "create identity"
         } else {
@@ -5137,16 +5495,52 @@ struct ScreenHelper {
   version: String,
   id: u64,
   session: HeadlessWayfern,
+  /// `Some` when the browser was raised by a generation probe whose atomic
+  /// `createIdentity` only the engine knows how to undo. Such a browser is
+  /// not handed to a creation as it is; see [`WayfernManager::dropped_refusal`].
+  probe_raised_at: Option<String>,
 }
 
 impl ScreenChoice {
-  /// Keep `session` as the helper and stop it after `SCREEN_HELPER_IDLE`
-  /// unless a creation takes it first. Returns the helper it replaces.
+  /// Keep `session` as the helper and stop it after `idle` unless a creation
+  /// takes it first. Returns the helper it replaces.
+  ///
+  /// Two loops rather than a third copy of the same bookkeeping: both calls
+  /// follow the same rule (start the clock, park, hand back what was parked
+  /// on), and a caller that arrives at the same state after a minute instead
+  /// of five could not be served by `keep` alone.
   fn keep(&mut self, version: &str, session: HeadlessWayfern) -> Option<HeadlessWayfern> {
+    self.park(version, session, SCREEN_HELPER_IDLE)
+  }
+
+  /// Mark the helper as a probe's that left a refusal behind. The next
+  /// creation drops it instead of inheriting the state.
+  fn mark_probe_raised(&mut self) {
+    if let Some(helper) = self.helper.as_mut() {
+      helper.probe_raised_at = Some(format!("{}", crate::proxy_manager::now_secs()));
+    }
+  }
+
+  /// Take a marked helper and forget where it is, so the creation that
+  /// follows raises its own browser.
+  fn drop_probe_raised(&mut self) -> Option<HeadlessWayfern> {
+    self.helper.as_ref()?.probe_raised_at.as_ref()?;
+    self.helper.take().map(|helper| helper.session)
+  }
+
+  /// [`Self::keep`] with the idle clock set by the caller: a probe hands its
+  /// browser back at its own pace, a few minutes, so the create behind it
+  /// skips the cold start it was going to pay anyway.
+  fn park(
+    &mut self,
+    version: &str,
+    session: HeadlessWayfern,
+    idle: Duration,
+  ) -> Option<HeadlessWayfern> {
     self.kept += 1;
     let id = self.kept;
     tauri::async_runtime::spawn(async move {
-      tokio::time::sleep(SCREEN_HELPER_IDLE).await;
+      tokio::time::sleep(idle).await;
       release_screen_helper(Some(id)).await;
     });
     self
@@ -5155,10 +5549,48 @@ impl ScreenChoice {
         version: version.to_string(),
         id,
         session,
+        probe_raised_at: None,
       })
       .map(|helper| helper.session)
   }
+
+  /// Park a browser a probe raised, remembering when and why, so a creation
+  /// that takes it knows what it inherited.
+  fn park_probe_raised(
+    &mut self,
+    version: &str,
+    session: HeadlessWayfern,
+    since: String,
+  ) -> Option<HeadlessWayfern> {
+    let replaced = self.park(version, session, PROBE_HELPER_IDLE);
+    if let Some(helper) = self.helper.as_mut() {
+      helper.probe_raised_at = Some(since);
+    }
+    replaced
+  }
 }
+
+/// Let a probe's browser hand its identity back and stop, best effort.
+///
+/// `createIdentity` is atomic, and what it leaves behind is the identity in
+/// the browser rather than on any disk a fresh one would read. Only the
+/// engine's `shutdownIdentity` unsets it; the page socket the probe already
+/// opened is enough to ask, and the browser goes whatever the answer.
+async fn wayfern_shutdown_identity(ws_url: &str) {
+  let _ = tokio::time::timeout(
+    Duration::from_secs(5),
+    WayfernManager::send_cdp_command_raw(ws_url, "Wayfern.shutdownIdentity", json!({})),
+  )
+  .await;
+  let _ = tokio::time::timeout(
+    Duration::from_secs(3),
+    WayfernManager::send_cdp_command_raw(ws_url, "Browser.close", json!({})),
+  )
+  .await;
+}
+
+/// How long a refused probe leaves its browser for the create behind it.
+const PROBE_HELPER_IDLE: Duration = Duration::from_secs(3 * 60);
 
 static SCREEN_CHOICE: std::sync::LazyLock<AsyncMutex<ScreenChoice>> =
   std::sync::LazyLock::new(|| AsyncMutex::new(ScreenChoice::default()));
@@ -5239,7 +5671,7 @@ pub async fn release_wayfern_screen_helper() {
   release_screen_helper(None).await;
 }
 
-static WAYFERN_MANAGER: std::sync::LazyLock<WayfernManager> =
+pub static WAYFERN_MANAGER: std::sync::LazyLock<WayfernManager> =
   std::sync::LazyLock::new(WayfernManager::new);
 
 /// Deterministically derive a pleasant, distinct window frame color from a
@@ -6986,7 +7418,84 @@ mod tests {
     assert_eq!(code_of(&generic), "WAYFERN_FINGERPRINT_GENERATION_FAILED");
     assert!(generic.contains("Some new refusal."));
     assert!(!generic.contains("-32000"));
+  }
 
+  /// The 429 shape the server sends: the facts ride in `data` beside the
+  /// message, and the text alone names nothing but the limit.
+  fn generation_refusal_body(retry: &str) -> String {
+    format!(
+      r#"{{"code":-32029,"message":"Too many profiles created.","data":{{"code":"WAYFERN_GENERATION_LIMIT_REACHED","remaining":0,"retryAfterSeconds":{retry},"blockKind":"hourly"}}}}"#
+    )
+  }
+
+  #[test]
+  fn a_refusal_carries_its_numbers_instead_of_a_bare_message() {
+    let coded = wayfern_failure(
+      &format!("CDP error: {}", generation_refusal_body("42")),
+      "WAYFERN_FINGERPRINT_GENERATION_FAILED",
+      None,
+    );
+    let value: serde_json::Value = serde_json::from_str(&coded).unwrap();
+    assert_eq!(value["code"], "WAYFERN_GENERATION_LIMIT_REACHED");
+    assert_eq!(value["params"]["retryAfterSeconds"], 42);
+    assert_eq!(value["params"]["remaining"], 0);
+    assert_eq!(value["params"]["blockKind"], "hourly");
+  }
+
+  #[test]
+  fn a_refusal_without_a_countdown_falls_back_to_the_constant() {
+    let bare = r#"{"code":-32029,"message":"Too many profiles created.","data":{"code":"WAYFERN_GENERATION_LIMIT_REACHED"}}"#;
+    assert_eq!(
+      generation_refusal(bare).unwrap().wait_secs(1_000),
+      BLIND_GENERATION_WAIT_SECS
+    );
+    // A block with an end time counts down to it rather than to the constant.
+    let until = GenerationRefusal {
+      blocked_until: Some(1_600),
+      ..GenerationRefusal::default()
+    };
+    assert_eq!(until.wait_secs(1_000), 600);
+  }
+
+  #[test]
+  fn the_numeric_code_or_the_wording_is_enough_and_other_errors_are_not() {
+    // Re-wording the message must not lose the refusal.
+    assert!(generation_refusal(r#"{"code":-32029,"message":"Slow down.","data":{}}"#).is_some());
+    assert!(generation_refusal(r#"{"code":-32029,"message":"Slow down."}"#).is_some());
+    // The shipped engine sends the sentence under a bare `-32000`.
+    let wording = cdp(-32000, "Temporary fingerprint generation limit reached.");
+    assert!(generation_refusal(&wording).is_some());
+    assert!(cdp_error_body(&wording).is_some());
+    let other = r#"{"code":-32000,"message":"Busy","data":{"code":"WAYFERN_BROWSER_BUSY"}}"#;
+    assert!(generation_refusal(other).is_none());
+    // A plain string is not one either.
+    assert!(
+      generation_refusal("CDP error: Temporary fingerprint generation limit reached.").is_none()
+    );
+  }
+
+  #[test]
+  fn a_wording_only_refusal_still_carries_a_wait_and_a_hint() {
+    let coded = wayfern_failure(
+      &cdp(-32000, "Temporary fingerprint generation limit reached."),
+      "WAYFERN_FINGERPRINT_GENERATION_FAILED",
+      None,
+    );
+    let value: serde_json::Value = serde_json::from_str(&coded).unwrap();
+    assert_eq!(value["code"], "WAYFERN_GENERATION_LIMIT_REACHED");
+    assert_eq!(
+      value["params"]["retryAfterSeconds"],
+      BLIND_GENERATION_WAIT_SECS
+    );
+    assert!(value["params"]["hint"]
+      .as_str()
+      .unwrap()
+      .contains("keeps its place"));
+    assert!(refused_without_device(&coded));
+  }
+
+  #[test]
+  fn a_refusal_that_is_already_coded_is_returned_as_it_is() {
     let already_coded = crate::backend_error("WAYFERN_INSTANCE_LIMIT_REACHED");
     assert_eq!(
       wayfern_failure(&already_coded, "WAYFERN_FINGERPRINT_APPLY_FAILED", None),

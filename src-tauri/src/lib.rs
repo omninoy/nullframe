@@ -2153,11 +2153,19 @@ async fn get_proxy_chains() -> Result<Vec<vpn::chain::ProxyChain>, String> {
   Ok(mgr.list_chains())
 }
 
+#[tauri::command]
+async fn ping_proxy_chain(
+  app: tauri::AppHandle,
+  chain_id: String,
+) -> Result<serde_json::Value, String> {
+  ping_proxy_chain_inner(app, chain_id).await
+}
+
 /// End-to-end chain probe: raises both hops exactly as a launch would, sends
 /// one real request through the full route and measures it. The stored
 /// latency is the route's, so a dead exit behind a live relay reports invalid.
-#[tauri::command]
-async fn ping_proxy_chain(
+/// Shared with the REST front door, hence the name apart from the command.
+pub async fn ping_proxy_chain_inner(
   app: tauri::AppHandle,
   chain_id: String,
 ) -> Result<serde_json::Value, String> {

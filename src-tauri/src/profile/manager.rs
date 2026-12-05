@@ -276,6 +276,15 @@ impl ProfileManager {
     &PROFILE_MANAGER
   }
 
+  /// Downloaded Wayfern versions, newest first. The probe needs the same
+  /// version a create would pick; this is that pick, without a create.
+  pub fn list_downloaded_wayfern_versions(&self) -> Vec<String> {
+    let registry = crate::downloaded_browsers_registry::DownloadedBrowsersRegistry::instance();
+    let mut versions = registry.get_downloaded_versions("wayfern");
+    versions.sort_by(|a, b| crate::api_client::compare_versions(b, a));
+    versions
+  }
+
   pub fn get_profiles_dir(&self) -> PathBuf {
     crate::app_dirs::profiles_dir()
   }
@@ -313,12 +322,56 @@ impl ProfileManager {
     release_type: &str,
     proxy_id: Option<String>,
     vpn_id: Option<String>,
+    wayfern_config: Option<WayfernConfig>,
+    group_id: Option<String>,
+    ephemeral: bool,
+    dns_blocklist: Option<String>,
+    dns_server: Option<String>,
+    launch_hook: Option<String>,
+  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
+    self
+      .create_profile_prepared(
+        app_handle,
+        name,
+        browser,
+        version,
+        release_type,
+        proxy_id,
+        vpn_id,
+        wayfern_config,
+        group_id,
+        ephemeral,
+        dns_blocklist,
+        dns_server,
+        launch_hook,
+        false,
+      )
+      .await
+  }
+
+  /// [`Self::create_profile_with_group`], optionally without a device.
+  ///
+  /// `prepare_only` writes the profile and its directory and leaves the
+  /// device to [`Self::generate_profile_device`]. Nothing of the generation
+  /// window is spent until that call, so a draft that is never made live
+  /// costs no slot.
+  #[allow(clippy::too_many_arguments)]
+  pub async fn create_profile_prepared(
+    &self,
+    app_handle: &tauri::AppHandle,
+    name: &str,
+    browser: &str,
+    version: &str,
+    release_type: &str,
+    proxy_id: Option<String>,
+    vpn_id: Option<String>,
     mut wayfern_config: Option<WayfernConfig>,
     group_id: Option<String>,
     ephemeral: bool,
     dns_blocklist: Option<String>,
     dns_server: Option<String>,
     launch_hook: Option<String>,
+    prepare_only: bool,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
     if name.trim().is_empty() {
       return Err(
@@ -423,29 +476,46 @@ impl ProfileManager {
       };
 
       // Generate a device if the profile has neither a legacy payload nor an
-      // identity.
-      if config.fingerprint.is_none() && config.identity_id.is_none() {
+      // identity, and a device is wanted at all: a draft waits for its own
+      // call and spends no slot on the way.
+      //
+      // Local build: never. The engine draws the device itself at launch
+      // (`MINT_DEVICE_ON_CREATE`), which costs nothing and cannot be refused,
+      // so a create answers at once and no hourly allowance is involved.
+      if crate::wayfern_manager::MINT_DEVICE_ON_CREATE
+        && !prepare_only
+        && config.fingerprint.is_none()
+        && config.identity_id.is_none()
+      {
+        let refusal_code = |per_hour: u64, retry_after_secs: u64| {
+          serde_json::json!({
+            "code": "PROFILE_GENERATION_LIMIT_REACHED",
+            "params": {
+              "limit": per_hour.to_string(),
+              "retryAfterSeconds": retry_after_secs.to_string(),
+            }
+          })
+          .to_string()
+        };
         let recorded = match crate::profile_generation_limiter::record_profile_generation().await {
           crate::profile_generation_limiter::GenerationOutcome::Allowed(recorded) => recorded,
           crate::profile_generation_limiter::GenerationOutcome::Limited {
             per_hour,
             retry_after_secs,
           } => {
-            let _ = std::fs::remove_dir_all(&profile_uuid_dir);
             log::warn!(
-              "Profile creation refused: fingerprint generation limit reached per_hour={per_hour} retry_after_s={retry_after_secs}"
+              "Profile creation refused: fingerprint generation limit reached profile={profile_id} per_hour={per_hour} retry_after_s={retry_after_secs}"
             );
-            return Err(
-              serde_json::json!({
-                "code": "PROFILE_GENERATION_LIMIT_REACHED",
-                "params": {
-                  "limit": per_hour.to_string(),
-                  "retryAfterSeconds": retry_after_secs.to_string(),
-                }
-              })
-              .to_string()
-              .into(),
-            );
+            // The directory stays. The client that passed `prepare_only` takes
+            // the profile as it was saved and asks for the device again once
+            // the limit lifts; removing the tree under that id left nothing to
+            // retry into and the record kept pointing at a gone path.
+            let refusal = refusal_code(per_hour, retry_after_secs);
+            self.save_draft(
+              profile_id, name, browser, version, &proxy_id, &vpn_id, &group_id, ephemeral,
+              &refusal, &config,
+            )?;
+            return Err(refusal.into());
           }
         };
 
@@ -533,12 +603,24 @@ impl ProfileManager {
               "WAYFERN_FINGERPRINT_GENERATION_FAILED",
               config.os.as_deref(),
             );
-            let _ = std::fs::remove_dir_all(&profile_uuid_dir);
-            crate::profile_generation_limiter::forget_profile_generation(recorded);
+            crate::profile_generation_limiter::remember_refusal(&coded);
+            // The slot was spent only if the engine actually minted and then
+            // failed, or if the server counted the refusal anyway. A failure
+            // that never reached the device leaves the window as it was.
+            if !crate::wayfern_manager::refused_without_device(&coded) {
+              crate::profile_generation_limiter::forget_profile_generation(recorded);
+            }
             log::error!(
               "Profile creation failed step=fingerprint profile={profile_id} elapsed_ms={} err=\"{coded}\"",
               started.elapsed().as_millis()
             );
+            // The saved draft stays for the same reason as a refusal: the
+            // client retries the device into it rather than discarding a
+            // profile the person may already see in a list.
+            self.save_draft(
+              profile_id, name, browser, version, &proxy_id, &vpn_id, &group_id, ephemeral, &coded,
+              &config,
+            )?;
             return Err(coded.into());
           }
         }
@@ -659,6 +741,172 @@ impl ProfileManager {
     }
 
     Ok(profile)
+  }
+
+  /// Save the profile a failed generation was meant for, device-less.
+  ///
+  /// Same fields [`Self::create_profile_with_group`] stores, with the location
+  /// side of the proxy and the claim left in the config so a retry mints the
+  /// same device, and the failure kept under `status` so a client that polls
+  /// the profile sees why it is a draft.
+  #[allow(clippy::too_many_arguments)]
+  fn save_draft(
+    &self,
+    profile_id: uuid::Uuid,
+    name: &str,
+    browser: &str,
+    version: &str,
+    proxy_id: &Option<String>,
+    vpn_id: &Option<String>,
+    group_id: &Option<String>,
+    ephemeral: bool,
+    refusal: &str,
+    config: &WayfernConfig,
+  ) -> Result<(), Box<dyn std::error::Error>> {
+    let now = crate::proxy_manager::now_secs();
+    let profile = BrowserProfile {
+      id: profile_id,
+      name: name.to_string(),
+      browser: browser.to_string(),
+      version: version.to_string(),
+      proxy_id: proxy_id.clone(),
+      vpn_id: vpn_id.clone(),
+      group_id: group_id.clone(),
+      ephemeral,
+      host_os: Some(get_host_os()),
+      window_color: Some(crate::wayfern_manager::derive_profile_color(&profile_id)),
+      wayfern_config: Some(config.clone()),
+      status_id: Some(refusal.to_string()),
+      created_at: Some(now),
+      updated_at: Some(now),
+      ..BrowserProfile::default()
+    };
+    self.save_profile(&profile)?;
+    crate::profile::origin::record(&profile.id, crate::profile::origin::Origin::Created);
+    if let Err(e) = events::emit_empty("profiles-changed") {
+      log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+    }
+    Ok(())
+  }
+
+  /// Mint the device for a saved draft and store it.
+  ///
+  /// This is the generation half of creation on its own, so a client can
+  /// retry it into the same profile (no second name, no second directory, no
+  /// second slot while the server is only counting successes) instead of
+  /// leaving a corpse behind and starting over.
+  pub async fn generate_profile_device(
+    &self,
+    app_handle: &tauri::AppHandle,
+    profile_id: &uuid::Uuid,
+  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
+    let profile = self
+      .list_profiles()?
+      .into_iter()
+      .find(|profile| profile.id == *profile_id)
+      .ok_or_else(|| crate::backend_error("PROFILE_NOT_FOUND"))?;
+    if !profile.browser.eq_ignore_ascii_case("wayfern") {
+      return Err(crate::backend_error("WAYFERN_PROFILE_REQUIRED").into());
+    }
+    let config = profile.wayfern_config.clone().unwrap_or_default();
+    if config.fingerprint.is_some() || config.identity_id.is_some() {
+      return Ok(profile);
+    }
+    // Local build: nothing to mint. The engine draws the device itself when
+    // the profile starts (`MINT_DEVICE_ON_CREATE`), so a client that asks for
+    // one right after creating the draft gets the draft back and the profile
+    // is complete. Answering with a refusal here would send that client to
+    // sleep on an allowance that no longer exists.
+    if !crate::wayfern_manager::MINT_DEVICE_ON_CREATE {
+      return Ok(profile);
+    }
+
+    let recorded = match crate::profile_generation_limiter::record_profile_generation().await {
+      crate::profile_generation_limiter::GenerationOutcome::Allowed(recorded) => recorded,
+      crate::profile_generation_limiter::GenerationOutcome::Limited {
+        per_hour,
+        retry_after_secs,
+      } => {
+        return Err(
+          serde_json::json!({
+            "code": "PROFILE_GENERATION_LIMIT_REACHED",
+            "params": {
+              "limit": per_hour.to_string(),
+              "retryAfterSeconds": retry_after_secs.to_string(),
+            }
+          })
+          .to_string()
+          .into(),
+        );
+      }
+    };
+
+    let generated = match self
+      .wayfern_manager
+      .generate_fingerprint_config_draft(app_handle, &profile)
+      .await
+    {
+      Ok(generated) => generated,
+      Err(e) => {
+        let coded = crate::wayfern_manager::wayfern_failure(
+          &e.to_string(),
+          "WAYFERN_FINGERPRINT_GENERATION_FAILED",
+          config.os.as_deref(),
+        );
+        crate::profile_generation_limiter::remember_refusal(&coded);
+        if !crate::wayfern_manager::refused_without_device(&coded) {
+          crate::profile_generation_limiter::forget_profile_generation(recorded);
+        }
+        log::error!("Draft generation failed profile={profile_id} err=\"{coded}\"");
+        let _ = self.update_stored(profile_id, |stored| {
+          stored.status_id = Some(coded.clone());
+          true
+        });
+        return Err(coded.into());
+      }
+    };
+
+    let mut stored = self.update_stored(profile_id, |stored| {
+      let mut config = stored.wayfern_config.clone().unwrap_or_default();
+      config.identity_id = generated.identity_id.clone();
+      config.location = generated.location.clone();
+      config.identity_baseline = None;
+      config.fingerprint = if config.identity_id.is_some() {
+        None
+      } else {
+        Some(generated.fingerprint.clone())
+      };
+      if let Some(suggested) = &generated.suggested_overrides {
+        config.identity_overrides = Some(
+          crate::wayfern_manager::WayfernManager::merge_identity_overrides(
+            config.identity_overrides.as_deref(),
+            suggested,
+          ),
+        );
+      }
+      config.geo_proxy_signature = generated.geolocation_applied.then(|| {
+        crate::wayfern_manager::WayfernManager::geo_signature(
+          stored
+            .proxy_id
+            .as_ref()
+            .and_then(|id| PROXY_MANAGER.get_proxy_settings_by_id(id))
+            .as_ref(),
+          None,
+          config.geoip.as_ref(),
+        )
+      });
+      // The proxy was only there for the headless probe.
+      config.proxy = None;
+      stored.wayfern_config = Some(config);
+      stored.status_id = None;
+      true
+    })?;
+    if let Err(e) = events::emit_empty("profiles-changed") {
+      log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+    }
+    log::info!("Device generated for draft profile={profile_id}");
+    stored.updated_at = Some(crate::proxy_manager::now_secs());
+    Ok(stored)
   }
 
   pub fn save_profile_unchanged(

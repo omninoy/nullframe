@@ -962,6 +962,7 @@ impl BrowserRunner {
       let needs_device = crate::wayfern_identity_storage::stored_shape(&wayfern_config)
         == crate::wayfern_identity_storage::StoredShape::Empty;
       let fingerprint_generated = randomize_requested || needs_device;
+      let mut generated_device = None;
       if fingerprint_generated {
         // Create a config copy without the existing fingerprint to force generation of a new one
         let mut config_for_generation = wayfern_config.clone();
@@ -977,18 +978,38 @@ impl BrowserRunner {
         // browser refusing a generation outright. That has to reach the user as
         // an explanation; a raw CDP string is not one, and the frontend only
         // translates a coded error.
-        let generated = self
+        //
+        // Local build: a refusal that minted nothing — the hourly allowance of
+        // the fingerprint service — is not a reason to refuse the launch. The
+        // engine draws an equally coherent device from its own datasets on
+        // every start of a profile that has none, and that costs nothing, so
+        // the launch carries on with that instead of dying on a quota that the
+        // user cannot move from here.
+        match self
           .wayfern_manager
           .generate_fingerprint_config(&app_handle, profile, &config_for_generation)
           .await
-          .map_err(|e| {
-            crate::wayfern_manager::wayfern_failure(
+        {
+          Ok(generated) => generated_device = Some(generated),
+          Err(e) => {
+            let coded = crate::wayfern_manager::wayfern_failure(
               &e.to_string(),
               "WAYFERN_FINGERPRINT_GENERATION_FAILED",
               config_for_generation.os.as_deref(),
-            )
-          })?;
-
+            );
+            if crate::wayfern_manager::refused_without_device(&coded) {
+              log::warn!(
+                "Launching on the engine's own device, no stored one was minted profile={} err=\"{}\"",
+                profile.id,
+                crate::log_redaction::Plain(&coded)
+              );
+            } else {
+              return Err(coded.into());
+            }
+          }
+        }
+      }
+      if let Some(generated) = generated_device {
         let geolocation_applied = generated.geolocation_applied;
 
         // Update the config with the new device for launching. An identity

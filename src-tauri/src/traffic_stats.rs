@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, RwLock};
 
 /// Individual bandwidth data point for time-series tracking
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct BandwidthDataPoint {
   /// Unix timestamp in seconds
   pub timestamp: u64,
@@ -60,7 +60,7 @@ pub struct DomainAccess {
 
 /// Lightweight snapshot for real-time updates (sent via events)
 /// Contains only the data needed for the mini chart and summary display
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct TrafficSnapshot {
   /// Profile ID (for matching)
   pub profile_id: Option<String>,

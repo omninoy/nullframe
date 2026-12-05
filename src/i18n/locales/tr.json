@@ -1011,6 +1011,7 @@
       "plan": "Plan",
       "profiles": "Profiller",
       "profileUsage": "{{used}} / {{limit}}",
+      "profileLimitUnlimited": "sınırsız",
       "manageAccount": "Hesabı yönet",
       "logout": "Çıkış yap",
       "logoutConfirm": "Çıkış yapmak istediğinizden emin misiniz? Bulut eşitlemesi duracak.",

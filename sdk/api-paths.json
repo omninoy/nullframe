@@ -2,7 +2,7 @@
   "source": "src-tauri/src/api_server.rs",
   "regenerate_with": "python3 sdk/tools/extract-api-paths.py",
   "description": "Every operation the desktop app publishes in its /openapi.json. The SDK test suites assert this list and their own coverage tables match exactly, so an endpoint added to the app fails the SDK tests until it is either wrapped or deliberately listed as omitted.",
-  "operation_count": 88,
+  "operation_count": 114,
   "operations": [
     {
       "operation_id": "download_browser_api",
@@ -180,6 +180,16 @@
       "path": "/v1/profiles/bulk-edit"
     },
     {
+      "operation_id": "profile_capabilities",
+      "method": "GET",
+      "path": "/v1/profiles/capabilities"
+    },
+    {
+      "operation_id": "check_profile_capabilities",
+      "method": "POST",
+      "path": "/v1/profiles/capabilities"
+    },
+    {
       "operation_id": "distribute_proxies",
       "method": "POST",
       "path": "/v1/profiles/distribute-proxies"
@@ -265,6 +275,11 @@
       "path": "/v1/profiles/{id}/cookies/import"
     },
     {
+      "operation_id": "generate_profile_device",
+      "method": "POST",
+      "path": "/v1/profiles/{id}/device"
+    },
+    {
       "operation_id": "get_profile_fingerprint_api",
       "method": "GET",
       "path": "/v1/profiles/{id}/fingerprint"
@@ -290,6 +305,11 @@
       "path": "/v1/profiles/{id}/run-remote"
     },
     {
+      "operation_id": "get_profile_state",
+      "method": "GET",
+      "path": "/v1/profiles/{id}/state"
+    },
+    {
       "operation_id": "export_storage_state",
       "method": "GET",
       "path": "/v1/profiles/{id}/storage-state"
@@ -298,6 +318,36 @@
       "operation_id": "import_storage_state",
       "method": "POST",
       "path": "/v1/profiles/{id}/storage-state"
+    },
+    {
+      "operation_id": "list_tabs",
+      "method": "GET",
+      "path": "/v1/profiles/{id}/tabs"
+    },
+    {
+      "operation_id": "open_tab",
+      "method": "POST",
+      "path": "/v1/profiles/{id}/tabs"
+    },
+    {
+      "operation_id": "close_tab",
+      "method": "DELETE",
+      "path": "/v1/profiles/{id}/tabs/{tab_id}"
+    },
+    {
+      "operation_id": "select_tab",
+      "method": "POST",
+      "path": "/v1/profiles/{id}/tabs/{tab_id}/select"
+    },
+    {
+      "operation_id": "clear_profile_traffic_api",
+      "method": "DELETE",
+      "path": "/v1/profiles/{id}/traffic"
+    },
+    {
+      "operation_id": "get_profile_traffic_api",
+      "method": "GET",
+      "path": "/v1/profiles/{id}/traffic"
     },
     {
       "operation_id": "get_proxies",
@@ -325,6 +375,11 @@
       "path": "/v1/proxies/{id}"
     },
     {
+      "operation_id": "check_proxy",
+      "method": "POST",
+      "path": "/v1/proxies/{id}"
+    },
+    {
       "operation_id": "update_proxy",
       "method": "PUT",
       "path": "/v1/proxies/{id}"
@@ -333,6 +388,16 @@
       "operation_id": "rotate_proxy",
       "method": "POST",
       "path": "/v1/proxies/{id}/rotate"
+    },
+    {
+      "operation_id": "list_proxy_chains",
+      "method": "GET",
+      "path": "/v1/proxy-chains"
+    },
+    {
+      "operation_id": "check_proxy_chain",
+      "method": "POST",
+      "path": "/v1/proxy-chains/{id}/check"
     },
     {
       "operation_id": "get_remote_hours",
@@ -410,6 +475,66 @@
       "path": "/v1/templates/{id}/profiles"
     },
     {
+      "operation_id": "clear_traffic_api",
+      "method": "DELETE",
+      "path": "/v1/traffic"
+    },
+    {
+      "operation_id": "list_traffic_api",
+      "method": "GET",
+      "path": "/v1/traffic"
+    },
+    {
+      "operation_id": "empty_trash_api",
+      "method": "DELETE",
+      "path": "/v1/trash"
+    },
+    {
+      "operation_id": "list_trashed_entities_api",
+      "method": "GET",
+      "path": "/v1/trash/entities"
+    },
+    {
+      "operation_id": "trash_entity_api",
+      "method": "POST",
+      "path": "/v1/trash/entities"
+    },
+    {
+      "operation_id": "purge_trashed_entity_api",
+      "method": "DELETE",
+      "path": "/v1/trash/entities/{kind}/{id}"
+    },
+    {
+      "operation_id": "restore_trashed_entity_api",
+      "method": "POST",
+      "path": "/v1/trash/entities/{kind}/{id}/restore"
+    },
+    {
+      "operation_id": "list_trashed_profiles_api",
+      "method": "GET",
+      "path": "/v1/trash/profiles"
+    },
+    {
+      "operation_id": "purge_trashed_profile_api",
+      "method": "DELETE",
+      "path": "/v1/trash/profiles/{id}"
+    },
+    {
+      "operation_id": "restore_trashed_profile_api",
+      "method": "POST",
+      "path": "/v1/trash/profiles/{id}/restore"
+    },
+    {
+      "operation_id": "check_vpn_node",
+      "method": "POST",
+      "path": "/v1/vpn-subscriptions/nodes/{node_id}/check"
+    },
+    {
+      "operation_id": "check_vpn_subscription",
+      "method": "POST",
+      "path": "/v1/vpn-subscriptions/{id}/check"
+    },
+    {
       "operation_id": "get_vpns",
       "method": "GET",
       "path": "/v1/vpns"
@@ -438,6 +563,11 @@
       "operation_id": "update_vpn",
       "method": "PUT",
       "path": "/v1/vpns/{id}"
+    },
+    {
+      "operation_id": "check_vpn",
+      "method": "POST",
+      "path": "/v1/vpns/{id}/check"
     },
     {
       "operation_id": "export_vpn",
