@@ -97,6 +97,11 @@ export function repack(appImage) {
   const work = mkdtempSync(join(tmpdir(), "nullframe-appimage-"));
   try {
     const appDir = extract(appImage, work);
+    // Extraction leaves the AppDir root and its payload directories at 0700,
+    // and appimagetool refuses to package a 0700 root. Restore world
+    // readability the way appimagetool's own error message prescribes.
+    run("chmod", ["-R", "a+rX", appDir]);
+    run("chmod", ["a+rx", join(appDir, "AppRun")]);
     const removed = systemLibraries(appDir);
     if (removed.length === 0) {
       console.log(`${basename(appImage)}: no Wayland libraries bundled`);
