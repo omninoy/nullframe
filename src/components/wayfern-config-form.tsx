@@ -423,7 +423,12 @@ export function WayfernConfigForm({
         if (!cancelled) {
           setDeviceStatus({
             identityId,
-            error: null,
+            error:
+              typeof error === "string"
+                ? error
+                : error instanceof Error
+                  ? error.message
+                  : String(error),
           });
         }
       });
