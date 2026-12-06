@@ -146,7 +146,11 @@ pub(crate) fn find_sidecar_executable(
       .and_then(|parent| parent.parent())
       .map(|parent| parent.join("binaries")),
   );
-  push_candidate_dir(&mut search_dirs, Some(manifest_dir.join("binaries")));
+  // The manifest's target directories ahead of the bundled `binaries/`
+  // directory: a debug run must spawn a debug sidecar. The two flavors store
+  // worker configs under different app names (NullFrameDev vs NullFrame), so
+  // a release sidecar copied into `binaries/` reports config_not_found to a
+  // debug parent that writes the config beside it.
   push_candidate_dir(
     &mut search_dirs,
     Some(manifest_dir.join("target").join("debug")),
@@ -155,6 +159,7 @@ pub(crate) fn find_sidecar_executable(
     &mut search_dirs,
     Some(manifest_dir.join("target").join("release")),
   );
+  push_candidate_dir(&mut search_dirs, Some(manifest_dir.join("binaries")));
 
   let exact_names = [
     unsuffixed_binary_name(base_name),
