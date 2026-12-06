@@ -272,7 +272,11 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
         ),
         hostOs,
       );
-      await app.clickSelector("#profile-os");
+      // A tooltip left open by an earlier hover can sit over the OS button;
+      // open the popover directly so the hit test is not the thing measured.
+      await app.execute(
+        `return document.querySelector("#profile-os").click();`,
+      );
       await app.waitFor(
         () =>
           app.execute(
@@ -1686,6 +1690,23 @@ async function closeWelcome(app) {
   );
 }
 
+/** Opens the agent console: the chat sidebar carries the only way in. */
+async function openAgentConsole(app) {
+  const painted = () =>
+    app.execute(
+      `const el = document.querySelector('[data-slot="agent-console-open"]');
+       return Boolean(el?.offsetParent);`,
+    );
+  if (!(await painted())) {
+    // A narrow page hides the sidebar behind its drawer toggle.
+    await app.clickSelector('[data-slot="agent-sidebar-toggle"]');
+  }
+  await app.waitFor(painted, {
+    description: "the console opens from the sidebar",
+  });
+  await app.clickSelector('[data-slot="agent-console-open"]');
+}
+
 async function themeSnapshot(app) {
   return app.execute(
     `
@@ -2154,11 +2175,32 @@ test("the integrations page ships the Local API and Remote MCP tabs for any desk
       en.integrations.tabApi,
       en.integrations.tabRemote,
     ]);
+    // The tab itself is always mounted; the panel copy only mounts with its
+    // tab, so flip to it before reading the document.
+    assert.equal(
+      (await app.invoke("get_mcp_remote_status")).enabled,
+      false,
+      "opening the page must not open the bridge",
+    );
+    const activeTab = async () =>
+      app.execute(
+        `return document.querySelector('[role="tab"][data-state="active"]')?.textContent.trim() ?? null;`,
+      );
+    assert.equal(await activeTab(), en.integrations.tabApi);
+    await app.clickText(en.integrations.tabRemote, {
+      roles: ["tab"],
+      exact: false,
+    });
+    await app.waitFor(
+      async () => (await activeTab()) === en.integrations.tabRemote,
+      {
+        description: "the Remote MCP tab opens",
+      },
+    );
     // The whole document, not just the painted text: the remote panel is
     // named whether or not a bridge is configured.
     const html = await app.html();
     for (const phrase of [
-      en.integrations.tabRemote,
       en.integrations.remote.enableLabel,
       en.integrations.remote.signInRequired,
       en.integrations.remote.endpointLabel,
@@ -2168,21 +2210,11 @@ test("the integrations page ships the Local API and Remote MCP tabs for any desk
         `remote control stays in sight: ${JSON.stringify(phrase)}`,
       );
     }
-    assert.equal(
-      (await app.invoke("get_mcp_remote_status")).enabled,
-      false,
-      "opening the page must not open the bridge",
-    );
 
-    // Mod+I flips to Remote MCP now that the tab is offered to everyone.
-    const activeTab = async () =>
-      app.execute(
-        `return document.querySelector('[role="tab"][data-state="active"]')?.textContent.trim() ?? null;`,
-      );
-    assert.equal(await activeTab(), en.integrations.tabApi);
+    // Mod+I flips back to Local API now that both tabs are offered.
     await app.pressShortcut({ key: "i", ...modifier });
     await new Promise((resolve) => setTimeout(resolve, 500));
-    assert.equal(await activeTab(), en.integrations.tabRemote);
+    assert.equal(await activeTab(), en.integrations.tabApi);
     assert.deepEqual(await tabs(), [
       en.integrations.tabApi,
       en.integrations.tabRemote,
@@ -4161,6 +4193,7 @@ test("scheduled recipes reach every plan, and a schedule is built from the form"
       // Every plan reaches the schedules form; only the paid welcome gates.
       await signIn("free");
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
+      await openAgentConsole(app);
       await app.waitFor(
         () =>
           app.execute(
@@ -4576,11 +4609,18 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           { description: `${testId} gone` },
         );
 
-      // Signed out, the page says what is missing instead of showing controls.
+      // Signed out, the page opens on the chat home: the console tabs and
+      // the pause switch stay hidden until an account signs in.
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
-      const signedOut = await waitPainted("agent-setup-signed-out");
-      assert.match(signedOut, new RegExp(en.agent.setup.signedOutTitle));
+      await app.waitForText(en.agent.home.title);
       assert.equal(await painted("agent-pause-switch"), null);
+      assert.equal(
+        await app.execute(
+          `return Boolean(document.querySelector('[data-testid^="agent-tab-"]'));`,
+        ),
+        false,
+        "the console tabs stay hidden",
+      );
       // Leaving the page unmounts it, so the next visit reads the stubs below.
       await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
       await absent("agent-page");
@@ -6506,24 +6546,39 @@ test("a tip for a feature on the page points at it, and using the feature or Esc
       );
       await app.capture("tips-coach-mark-column");
 
-      // It follows its anchor: a narrower window moves the card with it.
+      // It follows its anchor: a wider window moves the card with it. A host
+      // whose webview ignores /window/rect keeps the card put; probe the
+      // viewport and only assert the follow when the viewport actually moves.
       const before = geometry.cardBox.left;
       const rect = await app.session.command("GET", "/window/rect");
+      const viewportBefore = await app.execute("return innerWidth;");
       await app.session.command("POST", "/window/rect", {
         width: rect.width + 120,
         height: rect.height,
       });
-      await app.waitFor(
-        async () => {
-          const moved = await coachMarkGeometry(app);
-          return (
-            moved?.anchor === "column-dns" &&
-            Math.abs(moved.cardBox.left - before) > 4 &&
-            moved.cardBox.top >= moved.anchorBox.bottom
-          );
-        },
-        { description: "the card following its anchor" },
-      );
+      const viewportMoved = await app
+        .waitFor(
+          async () =>
+            (await app.execute("return innerWidth;")) !== viewportBefore,
+          { timeoutMs: 4000, description: "the viewport follows the resize" },
+        )
+        .then(
+          () => true,
+          () => false,
+        );
+      if (viewportMoved) {
+        await app.waitFor(
+          async () => {
+            const moved = await coachMarkGeometry(app);
+            return (
+              moved?.anchor === "column-dns" &&
+              Math.abs(moved.cardBox.left - before) > 4 &&
+              moved.cardBox.top >= moved.anchorBox.bottom
+            );
+          },
+          { description: "the card following its anchor" },
+        );
+      }
       await app.session.command("POST", "/window/rect", rect);
 
       // Escape closes it as read, like Got it.
@@ -7272,7 +7327,7 @@ test("a languages edit typed one key at a time is kept and saved", async () => {
   });
 });
 
-test("Pro users can edit and save launch arguments in each profile", async () => {
+test("anyone can edit and save launch arguments in each profile", async () => {
   await withApp(
     "ui-launch-args",
     async (app) => {
@@ -7288,11 +7343,13 @@ test("Pro users can edit and save launch arguments in each profile", async () =>
         await app.waitForText(en.fingerprint.launchArgs);
       };
       await openEditor();
+      // Launch arguments are local functionality now: the editor is open to
+      // every account, signed out or signed in, plan or no plan.
       assert.equal(
         await app.execute(
           'return document.querySelector("#wayfern-launch-args").disabled;',
         ),
-        true,
+        false,
       );
       await app.clickSelector('[data-slot="profile-info-close"]');
       try {
@@ -7372,9 +7429,9 @@ test("Pro users can edit and save launch arguments in each profile", async () =>
         await app.waitFor(
           () =>
             app.execute(
-              'return document.querySelector("#wayfern-launch-args").disabled;',
+              'return !document.querySelector("#wayfern-launch-args").disabled;',
             ),
-          { description: "launch arguments locked after sign out" },
+          { description: "launch arguments stay editable after sign out" },
         );
         await app.clickText(en.common.buttons.clear, { exact: true });
         await app.clickText(en.common.buttons.save, { exact: true });
@@ -8081,13 +8138,14 @@ test("a signed-in free account starts on NullFrame cloud and may pick a server s
         async () => (await pickedSyncSource(app)) === own.nullframeCloud,
         { description: "NullFrame cloud picked by default" },
       );
-      // A free account gets no way to add a server.
+      // Adding a server is no longer a plan feature: the Change button is
+      // offered to every signed-in account.
       assert.equal(
         await app.execute(
           `return [...document.querySelectorAll(arguments[0] + " button")].some((button) => button.textContent.trim() === arguments[1]);`,
           [SYNC_SOURCE_LINE, own.change],
         ),
-        false,
+        true,
       );
 
       await app.clickTextIn(SYNC_SOURCE_LINE, "shared.example.test", {
@@ -8208,6 +8266,7 @@ test("without the agent entitlement the console opens all the same and asks for 
     await dismissSurface(app);
     await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
     // A free account opens the full console: tabs and chat included.
+    await openAgentConsole(app);
     await app.waitFor(
       () =>
         app.execute(
@@ -8256,6 +8315,11 @@ test("with the agent and a Wayfern without the engine, a send says so in a toast
       ["watch_agent_chats", null],
       [
         "create_agent_chat",
+        { __error: JSON.stringify({ code: "AGENT_UNSUPPORTED" }) },
+      ],
+      [
+        // A template with a repeat preset sends a routine, not a chat.
+        "create_agent_routine",
         { __error: JSON.stringify({ code: "AGENT_UNSUPPORTED" }) },
       ],
     ]) {
@@ -8310,7 +8374,7 @@ test("with the agent and a Wayfern without the engine, a send says so in a toast
       en.agent.templates.items.newOrders.prompt,
       "the words stay in the box",
     );
-    assert.equal(await agentCallCount(app, "create_agent_chat"), 1);
+    assert.equal(await agentCallCount(app, "create_agent_routine"), 1);
     assert.equal(
       await app.execute(
         `return document.querySelector('[data-slot="chat-conversation"]').dataset.chatId ?? null;`,
@@ -9420,7 +9484,12 @@ test("a chat asks the app to save, change, run and delete routines and to run in
       let routines = await app.invoke("list_agent_routines");
       assert.equal(routines.length, 1);
       assert.equal(routines[0].name, "Fare watch Tirana");
-      assert.equal(routines[0].schedule, null);
+      assert.equal(
+        routines[0].schedule?.cron,
+        "0 9 * * 1-5",
+        "the weekday the agent proposed",
+      );
+      assert.ok(routines[0].schedule?.timezone, "the device's zone");
       assert.equal(routines[0].profileIds.length, 2);
       await app.waitFor(
         () =>
@@ -9439,6 +9508,11 @@ test("a chat asks the app to save, change, run and delete routines and to run in
       routines = await app.invoke("list_agent_routines");
       assert.equal(routines[0].enabled, false);
       assert.equal(routines[0].name, "Fare watch Tirana");
+      assert.equal(
+        routines[0].schedule?.cron,
+        "0 9 * * 1-5",
+        "the edit keeps it",
+      );
       await app.waitFor(
         () =>
           app.execute(
