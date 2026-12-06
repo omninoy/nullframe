@@ -3963,7 +3963,7 @@ export function ProfilesDataTable({
                     className={cn(
                       "shrink-0 font-mono text-[11px] px-1.5 py-0.5 rounded bg-muted/50 border border-border/40",
                       effectiveSubNode.is_valid
-                        ? "text-emerald-500 font-medium"
+                        ? "text-success-text font-medium"
                         : "text-destructive",
                     )}
                   >

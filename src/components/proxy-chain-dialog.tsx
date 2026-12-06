@@ -69,36 +69,19 @@ export function ProxyChainDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError(
-        t("proxyChains.dialog.errors.nameRequired", "Укажите название цепочки"),
-      );
+      setError(t("proxyChains.dialog.errors.nameRequired"));
       return;
     }
     if (!hop1Id) {
-      setError(
-        t(
-          "proxyChains.dialog.errors.hop1Required",
-          "Выберите входной прокси (Хоп 1 / Relay)",
-        ),
-      );
+      setError(t("proxyChains.dialog.errors.hop1Required"));
       return;
     }
     if (!hop2Id) {
-      setError(
-        t(
-          "proxyChains.dialog.errors.hop2Required",
-          "Выберите выходной прокси (Хоп 2 / Exit)",
-        ),
-      );
+      setError(t("proxyChains.dialog.errors.hop2Required"));
       return;
     }
     if (hop1Id === hop2Id) {
-      setError(
-        t(
-          "proxyChains.dialog.errors.sameHop",
-          "Входной и выходной прокси должны различаться",
-        ),
-      );
+      setError(t("proxyChains.dialog.errors.sameHop"));
       return;
     }
     try {
@@ -179,14 +162,11 @@ export function ProxyChainDialog({
           <DialogTitle className="flex items-center gap-2">
             <LuLink className="size-5 text-primary" />
             {isEdit
-              ? t("proxyChains.dialog.titleEdit", "Редактировать цепочку")
-              : t("proxyChains.dialog.titleAdd", "Создать цепочку прокси")}
+              ? t("proxyChains.dialog.titleEdit")
+              : t("proxyChains.dialog.titleAdd")}
           </DialogTitle>
           <DialogDescription>
-            {t(
-              "proxyChains.dialog.description",
-              "Трафик сначала отправляется на промежуточный прокси (Relay), а затем выходит в интернет через конечный узел (Exit).",
-            )}
+            {t("proxyChains.dialog.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -199,7 +179,7 @@ export function ProxyChainDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="chain-name">
-              {t("proxyChains.dialog.nameLabel", "Название цепочки")}
+              {t("proxyChains.dialog.nameLabel")}
             </Label>
             <Input
               id="chain-name"
@@ -212,10 +192,7 @@ export function ProxyChainDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="chain-hop1">
-              {t(
-                "proxyChains.dialog.hop1Label",
-                "Хоп 1: Входной узел (Entry / Relay)",
-              )}
+              {t("proxyChains.dialog.hop1Label")}
             </Label>
             <ProxyVpnSelector
               value={hop1Id}
@@ -224,10 +201,7 @@ export function ProxyChainDialog({
               allowChains={false}
               excludeId={hop2Id}
               disabled={isSubmitting}
-              placeholder={t(
-                "proxyChains.dialog.selectHop1Placeholder",
-                "Выберите промежуточный прокси / узел...",
-              )}
+              placeholder={t("proxyChains.dialog.selectHop1Placeholder")}
             />
           </div>
 
@@ -241,10 +215,7 @@ export function ProxyChainDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="chain-hop2">
-              {t(
-                "proxyChains.dialog.hop2Label",
-                "Хоп 2: Конечный узел (Exit Node)",
-              )}
+              {t("proxyChains.dialog.hop2Label")}
             </Label>
             <ProxyVpnSelector
               value={hop2Id}
@@ -253,10 +224,7 @@ export function ProxyChainDialog({
               allowChains={false}
               excludeId={hop1Id}
               disabled={isSubmitting}
-              placeholder={t(
-                "proxyChains.dialog.selectHop2Placeholder",
-                "Выберите конечный прокси / узел...",
-              )}
+              placeholder={t("proxyChains.dialog.selectHop2Placeholder")}
             />
           </div>
 
@@ -303,18 +271,18 @@ export function ProxyChainDialog({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              {t("common.buttons.cancel", "Отмена")}
+              {t("common.buttons.cancel")}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <LuLoaderCircle className="size-4 mr-2 animate-spin" />
-                  {t("common.buttons.saving", "Сохранение...")}
+                  {t("common.buttons.saving")}
                 </>
               ) : isEdit ? (
-                t("common.buttons.save", "Сохранить")
+                t("common.buttons.save")
               ) : (
-                t("common.buttons.create", "Создать")
+                t("common.buttons.create")
               )}
             </Button>
           </DialogFooter>

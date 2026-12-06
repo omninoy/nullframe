@@ -1124,7 +1124,7 @@ export function CreateProfileDialog({
                     )}
                     onClick={() => setProxyPopoverTab("proxies")}
                   >
-                    {t("proxies.management.tabProxies", "Прокси")}
+                    {t("proxies.management.tabProxies")}
                   </button>
                   <button
                     type="button"
@@ -1136,7 +1136,7 @@ export function CreateProfileDialog({
                     )}
                     onClick={() => setProxyPopoverTab("vpn")}
                   >
-                    {t("proxies.management.tabVpns", "VPN")}
+                    {t("proxies.management.tabVpns")}
                   </button>
                 </div>
 
@@ -1174,12 +1174,7 @@ export function CreateProfileDialog({
 
                         {/* Proxy Chains */}
                         {chains.length > 0 && (
-                          <CommandGroup
-                            heading={t(
-                              "proxyChains.title",
-                              "Цепочки прокси (Chains)",
-                            )}
-                          >
+                          <CommandGroup heading={t("proxyChains.title")}>
                             {chains.map((chain) => (
                               <CommandItem
                                 key={chain.id}
@@ -1223,7 +1218,7 @@ export function CreateProfileDialog({
 
                         {/* Standalone Proxies */}
                         <CommandGroup
-                          heading={t("proxies.management.tabProxies", "Прокси")}
+                          heading={t("proxies.management.tabProxies")}
                         >
                           {sortedProxies.map((proxy) => {
                             const res = getCachedProxyResult(proxy.id);
@@ -1299,10 +1294,7 @@ export function CreateProfileDialog({
                         {/* WireGuard VPNs */}
                         {sortedVpns.length > 0 && (
                           <CommandGroup
-                            heading={t(
-                              "vpnSubscriptions.tabs.wireguard",
-                              "WireGuard",
-                            )}
+                            heading={t("vpnSubscriptions.tabs.wireguard")}
                           >
                             {sortedVpns.map((vpn) => {
                               const res = getCachedVpnResult(vpn.id);
@@ -1509,7 +1501,7 @@ export function CreateProfileDialog({
                                             className={cn(
                                               "shrink-0 font-mono text-[11px]",
                                               node.is_valid
-                                                ? "text-emerald-500 font-medium"
+                                                ? "text-success-text font-medium"
                                                 : "text-destructive",
                                             )}
                                           >
@@ -1522,10 +1514,7 @@ export function CreateProfileDialog({
                                         )}
                                         <button
                                           type="button"
-                                          title={t(
-                                            "vpnSubscriptions.ping",
-                                            "Проверить пинг",
-                                          )}
+                                          title={t("vpnSubscriptions.ping")}
                                           className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
                                           onClick={async (e) => {
                                             e.stopPropagation();
@@ -1563,10 +1552,7 @@ export function CreateProfileDialog({
                         {sortedVpns.length === 0 &&
                           allSubNodes.length === 0 && (
                             <div className="py-6 text-center text-xs text-muted-foreground">
-                              {t(
-                                "vpnSubscriptions.noNodesInSub",
-                                "Нет доступных VPN или серверов подписок",
-                              )}
+                              {t("vpnSubscriptions.noNodesInSub")}
                             </div>
                           )}
                       </>

@@ -62,27 +62,18 @@ export function VpnSubscriptionDialog({
     const trimmedUrl = url.trim();
 
     if (!trimmedName) {
-      setError(
-        t("vpnSubscriptions.errors.nameRequired", "Укажите название подписки"),
-      );
+      setError(t("vpnSubscriptions.errors.nameRequired"));
       return;
     }
     if (!trimmedUrl) {
-      setError(
-        t("vpnSubscriptions.errors.urlRequired", "Укажите URL подписки"),
-      );
+      setError(t("vpnSubscriptions.errors.urlRequired"));
       return;
     }
     if (
       !trimmedUrl.startsWith("http://") &&
       !trimmedUrl.startsWith("https://")
     ) {
-      setError(
-        t(
-          "vpnSubscriptions.errors.invalidUrl",
-          "URL должен начинаться с http:// или https://",
-        ),
-      );
+      setError(t("vpnSubscriptions.errors.invalidUrl"));
       return;
     }
 
@@ -126,20 +117,11 @@ export function VpnSubscriptionDialog({
               <div>
                 <DialogTitle>
                   {isEdit
-                    ? t(
-                        "vpnSubscriptions.dialog.editTitle",
-                        "Редактировать подписку",
-                      )
-                    : t(
-                        "vpnSubscriptions.dialog.addTitle",
-                        "Добавить подписку VPN",
-                      )}
+                    ? t("vpnSubscriptions.dialog.editTitle")
+                    : t("vpnSubscriptions.dialog.addTitle")}
                 </DialogTitle>
                 <DialogDescription>
-                  {t(
-                    "vpnSubscriptions.dialog.desc",
-                    "Поддерживаются ссылки Base64, список URI (vless, vmess, trojan, hysteria2, ss, wg) и Clash YAML",
-                  )}
+                  {t("vpnSubscriptions.dialog.desc")}
                 </DialogDescription>
               </div>
             </div>
@@ -154,7 +136,7 @@ export function VpnSubscriptionDialog({
 
             <div className="space-y-2">
               <Label htmlFor="sub-name" className="text-xs font-medium">
-                {t("vpnSubscriptions.dialog.nameLabel", "Название подписки")}
+                {t("vpnSubscriptions.dialog.nameLabel")}
               </Label>
               <div className="relative">
                 <LuGlobe className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -172,7 +154,7 @@ export function VpnSubscriptionDialog({
 
             <div className="space-y-2">
               <Label htmlFor="sub-url" className="text-xs font-medium">
-                {t("vpnSubscriptions.dialog.urlLabel", "URL подписки")}
+                {t("vpnSubscriptions.dialog.urlLabel")}
               </Label>
               <div className="relative">
                 <LuLink className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -186,10 +168,7 @@ export function VpnSubscriptionDialog({
                 />
               </div>
               <p className="text-[11px] text-muted-foreground">
-                {t(
-                  "vpnSubscriptions.dialog.urlHint",
-                  "При сохранении узлы будут автоматически загружены и проверены.",
-                )}
+                {t("vpnSubscriptions.dialog.urlHint")}
               </p>
             </div>
 
@@ -199,16 +178,10 @@ export function VpnSubscriptionDialog({
                   htmlFor="sub-auto-update"
                   className="text-xs font-medium cursor-pointer"
                 >
-                  {t(
-                    "vpnSubscriptions.dialog.autoUpdate",
-                    "Автообновление подписки",
-                  )}
+                  {t("vpnSubscriptions.dialog.autoUpdate")}
                 </Label>
                 <p className="text-[11px] text-muted-foreground">
-                  {t(
-                    "vpnSubscriptions.dialog.autoUpdateHint",
-                    "Периодически проверять наличие новых узлов и удалять устаревшие",
-                  )}
+                  {t("vpnSubscriptions.dialog.autoUpdateHint")}
                 </p>
               </div>
               <AnimatedSwitch
@@ -228,7 +201,7 @@ export function VpnSubscriptionDialog({
               disabled={isSubmitting}
               className="text-xs"
             >
-              {t("common.buttons.cancel", "Отмена")}
+              {t("common.buttons.cancel")}
             </Button>
             <Button
               type="submit"
@@ -238,12 +211,12 @@ export function VpnSubscriptionDialog({
               {isSubmitting ? (
                 <>
                   <LuLoaderCircle className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                  {t("common.buttons.loading", "Загрузка...")}
+                  {t("common.buttons.loading")}
                 </>
               ) : isEdit ? (
-                t("common.buttons.save", "Сохранить")
+                t("common.buttons.save")
               ) : (
-                t("vpnSubscriptions.dialog.addButton", "Добавить")
+                t("vpnSubscriptions.dialog.addButton")
               )}
             </Button>
           </DialogFooter>

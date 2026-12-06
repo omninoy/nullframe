@@ -77,9 +77,7 @@ export function VpnSubscriptionAccordion({
   const handleCopyUri = (node: VpnSubscriptionNode) => {
     navigator.clipboard.writeText(node.raw_uri);
     setCopiedNodeId(node.id);
-    toast.success(
-      t("vpnSubscriptions.copied", "Ссылка на подключение скопирована"),
-    );
+    toast.success(t("vpnSubscriptions.copied"));
     setTimeout(() => {
       setCopiedNodeId(null);
     }, 2000);
@@ -105,7 +103,7 @@ export function VpnSubscriptionAccordion({
     return (
       <div className="flex items-center justify-center py-12 text-muted-foreground text-sm">
         <LuLoaderCircle className="w-5 h-5 mr-2 animate-spin text-primary" />
-        {t("common.buttons.loading", "Загрузка подписок...")}
+        {t("common.buttons.loading")}
       </div>
     );
   }
@@ -117,13 +115,10 @@ export function VpnSubscriptionAccordion({
           <LuGlobe className="w-6 h-6" />
         </div>
         <h4 className="text-sm font-semibold mb-1">
-          {t("vpnSubscriptions.emptyTitle", "Нет добавленных подписок")}
+          {t("vpnSubscriptions.emptyTitle")}
         </h4>
         <p className="text-xs text-muted-foreground max-w-sm mb-4">
-          {t(
-            "vpnSubscriptions.emptyDesc",
-            "Добавьте ссылку на подписку от вашего провайдера (VLESS, Trojan, VMess, Hysteria2, SS или Clash YAML), чтобы автоматически загрузить серверы.",
-          )}
+          {t("vpnSubscriptions.emptyDesc")}
         </p>
       </div>
     );
@@ -224,13 +219,12 @@ export function VpnSubscriptionAccordion({
                       variant="secondary"
                       className="text-[11px] font-normal px-2 py-0"
                     >
-                      {sub.node_count}{" "}
-                      {t("vpnSubscriptions.nodesUnit", "серверов")}
+                      {sub.node_count} {t("vpnSubscriptions.nodesUnit")}
                     </Badge>
                     {sub.auto_update && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                        className="text-[10px] text-success-text border-success/30"
                       >
                         Auto
                       </Badge>
@@ -248,7 +242,7 @@ export function VpnSubscriptionAccordion({
                   <div className="text-[11px] text-muted-foreground flex items-center gap-3 mt-0.5 truncate">
                     <span>
                       {sub.last_updated_at
-                        ? `${t("vpnSubscriptions.updated", "Обновлено")}: ${new Date(
+                        ? `${t("vpnSubscriptions.updated")}: ${new Date(
                             sub.last_updated_at * 1000,
                           ).toLocaleDateString()} ${new Date(
                             sub.last_updated_at * 1000,
@@ -256,12 +250,11 @@ export function VpnSubscriptionAccordion({
                             hour: "2-digit",
                             minute: "2-digit",
                           })}`
-                        : t("vpnSubscriptions.neverUpdated", "Не обновлялось")}
+                        : t("vpnSubscriptions.neverUpdated")}
                     </span>
                     {availableCount > 0 && (
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        • {availableCount}{" "}
-                        {t("vpnSubscriptions.available", "доступно")}
+                      <span className="text-success-text">
+                        • {availableCount} {t("vpnSubscriptions.available")}
                       </span>
                     )}
                   </div>
@@ -276,31 +269,25 @@ export function VpnSubscriptionAccordion({
                   className="h-8 px-2.5 text-xs gap-1.5"
                   onClick={() => pingSubscription(sub.id)}
                   disabled={isPinging || subNodes.length === 0}
-                  title={t(
-                    "vpnSubscriptions.pingAllHint",
-                    "Пинговать только узлы этой подписки",
-                  )}
+                  title={t("vpnSubscriptions.pingAllHint")}
                 >
                   {isPinging ? (
                     <LuLoaderCircle className="w-3.5 h-3.5 animate-spin text-primary" />
                   ) : (
-                    <LuActivity className="w-3.5 h-3.5 text-blue-500" />
+                    <LuActivity className="w-3.5 h-3.5 text-primary" />
                   )}
                   <span className="hidden sm:inline">
-                    {t("vpnSubscriptions.pingBtn", "Пинг")}
+                    {t("vpnSubscriptions.pingBtn")}
                   </span>
                 </Button>
 
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-8 px-2.5 text-xs gap-1.5 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/10"
+                  className="h-8 px-2.5 text-xs gap-1.5 text-success-text border-success/20 hover:bg-success/10"
                   onClick={() => updateSubscription(sub.id)}
                   disabled={isRefreshing}
-                  title={t(
-                    "vpnSubscriptions.updateHint",
-                    "Обновить подписку (загрузить новые, удалить старые)",
-                  )}
+                  title={t("vpnSubscriptions.updateHint")}
                 >
                   <LuRefreshCw
                     className={cn(
@@ -309,7 +296,7 @@ export function VpnSubscriptionAccordion({
                     )}
                   />
                   <span className="hidden sm:inline">
-                    {t("vpnSubscriptions.updateBtn", "Обновить")}
+                    {t("vpnSubscriptions.updateBtn")}
                   </span>
                 </Button>
 
@@ -326,14 +313,14 @@ export function VpnSubscriptionAccordion({
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setEditingSub(sub)}>
                       <LuPencil className="w-3.5 h-3.5 mr-2" />
-                      {t("common.buttons.edit", "Редактировать")}
+                      {t("common.buttons.edit")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
                       onClick={() => deleteSubscription(sub.id)}
                     >
                       <LuTrash2 className="w-3.5 h-3.5 mr-2" />
-                      {t("common.buttons.delete", "Удалить")}
+                      {t("common.buttons.delete")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -348,10 +335,7 @@ export function VpnSubscriptionAccordion({
                   <div className="relative flex-1">
                     <LuSearch className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
-                      placeholder={t(
-                        "vpnSubscriptions.searchPlaceholder",
-                        "Поиск по названию, стране, протоколу...",
-                      )}
+                      placeholder={t("vpnSubscriptions.searchPlaceholder")}
                       value={searchQueries[sub.id] || ""}
                       onChange={(e) =>
                         setSearchQueries((prev) => ({
@@ -376,13 +360,10 @@ export function VpnSubscriptionAccordion({
                         [sub.id]: !prev[sub.id],
                       }))
                     }
-                    title={t(
-                      "vpnSubscriptions.sortByPing",
-                      "Сортировать по пингу",
-                    )}
+                    title={t("vpnSubscriptions.sortByPing")}
                   >
                     <LuArrowUpDown className="size-3.5" />
-                    <span>{t("vpnSubscriptions.sortByPing", "По пингу")}</span>
+                    <span>{t("vpnSubscriptions.sortByPing")}</span>
                   </Button>
                   <div className="text-[11px] text-muted-foreground shrink-0 font-mono">
                     {displayNodes.length} / {subNodes.length}
@@ -392,14 +373,8 @@ export function VpnSubscriptionAccordion({
                 {displayNodes.length === 0 ? (
                   <div className="text-center py-6 text-xs text-muted-foreground">
                     {searchQuery
-                      ? t(
-                          "vpnSubscriptions.noSearchMatches",
-                          "Ничего не найдено по запросу",
-                        )
-                      : t(
-                          "vpnSubscriptions.noNodesInSub",
-                          "Нет доступных серверов в подписке",
-                        )}
+                      ? t("vpnSubscriptions.noSearchMatches")
+                      : t("vpnSubscriptions.noNodesInSub")}
                   </div>
                 ) : (
                   <div className="border rounded-lg bg-background overflow-hidden divide-y text-xs">
@@ -414,13 +389,13 @@ export function VpnSubscriptionAccordion({
                       if (node.is_valid && node.latency_ms !== undefined) {
                         if (node.latency_ms < 100) {
                           latencyColor =
-                            "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500/30";
+                            "text-success-text bg-success/10 border-success/30";
                         } else if (node.latency_ms < 250) {
                           latencyColor =
-                            "text-amber-600 bg-amber-50 dark:bg-amber-950/30 border-amber-500/30";
+                            "text-warning-text bg-warning/10 border-warning/30";
                         } else {
                           latencyColor =
-                            "text-red-600 bg-red-50 dark:bg-red-950/30 border-red-500/30";
+                            "text-destructive-text bg-destructive/10 border-destructive/30";
                         }
                       } else if (node.is_valid === false) {
                         latencyColor =
@@ -473,7 +448,7 @@ export function VpnSubscriptionAccordion({
                               node.latency_ms !== null
                                 ? `${node.latency_ms} ms`
                                 : node.is_valid === false
-                                  ? t("vpnSubscriptions.timeout", "Timeout")
+                                  ? t("vpnSubscriptions.timeout")
                                   : "—"}
                             </span>
 
@@ -483,10 +458,7 @@ export function VpnSubscriptionAccordion({
                               className="size-7 text-muted-foreground hover:text-foreground"
                               onClick={() => handlePingNode(node)}
                               disabled={isNodePinging}
-                              title={t(
-                                "vpnSubscriptions.pingNode",
-                                "Проверить пинг узла",
-                              )}
+                              title={t("vpnSubscriptions.pingNode")}
                             >
                               {isNodePinging ? (
                                 <LuLoaderCircle className="size-3.5 animate-spin text-primary" />
@@ -500,13 +472,10 @@ export function VpnSubscriptionAccordion({
                               variant="ghost"
                               className="size-7 text-muted-foreground hover:text-foreground"
                               onClick={() => handleCopyUri(node)}
-                              title={t(
-                                "vpnSubscriptions.copyUri",
-                                "Копировать URI",
-                              )}
+                              title={t("vpnSubscriptions.copyUri")}
                             >
                               {isCopied ? (
-                                <LuCheck className="size-3.5 text-emerald-500" />
+                                <LuCheck className="size-3.5 text-success-text" />
                               ) : (
                                 <LuCopy className="size-3.5" />
                               )}
@@ -519,7 +488,7 @@ export function VpnSubscriptionAccordion({
                                 className="h-7 text-xs ml-1"
                                 onClick={() => onSelectNode(node)}
                               >
-                                {t("common.buttons.select", "Выбрать")}
+                                {t("common.buttons.select")}
                               </Button>
                             )}
                           </div>

@@ -125,7 +125,7 @@ export function ProxyVpnSelectorContent({
           )}
           onClick={() => setTab("proxies")}
         >
-          {t("proxies.management.tabProxies", "Прокси")}
+          {t("proxies.management.tabProxies")}
         </button>
         <button
           type="button"
@@ -137,7 +137,7 @@ export function ProxyVpnSelectorContent({
           )}
           onClick={() => setTab("vpn")}
         >
-          {t("proxies.management.tabVpns", "VPN")}
+          {t("proxies.management.tabVpns")}
         </button>
       </div>
 
@@ -145,8 +145,8 @@ export function ProxyVpnSelectorContent({
         <CommandInput
           placeholder={
             tab === "proxies"
-              ? t("createProfile.proxy.search", "Поиск прокси...")
-              : t("vpnSubscriptions.searchPlaceholder", "Поиск VPN / узлов...")
+              ? t("createProfile.proxy.search")
+              : t("vpnSubscriptions.searchPlaceholder")
           }
         />
         <CommandList className="max-h-72 overflow-y-auto">
@@ -156,9 +156,7 @@ export function ProxyVpnSelectorContent({
           {tab === "vpn" &&
             sortedVpns.length === 0 &&
             subscriptions.length === 0 && (
-              <CommandEmpty>
-                {t("createProfile.proxy.notFound", "Ничего не найдено")}
-              </CommandEmpty>
+              <CommandEmpty>{t("createProfile.proxy.notFound")}</CommandEmpty>
             )}
 
           {tab === "proxies" ? (
@@ -168,8 +166,8 @@ export function ProxyVpnSelectorContent({
                   <CommandItem
                     value="__none__"
                     keywords={[
-                      t("common.labels.none", "Нет"),
-                      t("createProfile.proxy.noProxy", "Без прокси"),
+                      t("common.labels.none"),
+                      t("createProfile.proxy.noProxy"),
                       "none",
                     ]}
                     onSelect={() => {
@@ -186,16 +184,14 @@ export function ProxyVpnSelectorContent({
                       )}
                       aria-hidden="true"
                     />
-                    {t("common.labels.none", "Без прокси")}
+                    {t("common.labels.none")}
                   </CommandItem>
                 </CommandGroup>
               )}
 
               {/* Proxy Chains */}
               {allowChains && sortedChains.length > 0 && (
-                <CommandGroup
-                  heading={t("proxyChains.title", "Цепочки прокси (Chains)")}
-                >
+                <CommandGroup heading={t("proxyChains.title")}>
                   {sortedChains.map((chain) => (
                     <CommandItem
                       key={chain.id}
@@ -236,9 +232,7 @@ export function ProxyVpnSelectorContent({
               )}
 
               {/* Stored Proxies */}
-              <CommandGroup
-                heading={t("proxies.management.tabProxies", "Прокси")}
-              >
+              <CommandGroup heading={t("proxies.management.tabProxies")}>
                 {sortedProxies.map((proxy) => {
                   const res = getCachedProxyResult(proxy.id);
                   const countryCode =
@@ -302,7 +296,7 @@ export function ProxyVpnSelectorContent({
                     className="text-primary font-medium flex items-center gap-2"
                   >
                     <LuPlus className="size-4 shrink-0" aria-hidden="true" />
-                    {t("createProfile.proxy.addProxy", "Добавить прокси")}
+                    {t("createProfile.proxy.addProxy")}
                   </CommandItem>
                 )}
               </CommandGroup>
@@ -311,9 +305,7 @@ export function ProxyVpnSelectorContent({
             <>
               {/* WireGuard VPNs */}
               {sortedVpns.length > 0 && (
-                <CommandGroup
-                  heading={t("vpnSubscriptions.tabs.wireguard", "WireGuard")}
-                >
+                <CommandGroup heading={t("vpnSubscriptions.tabs.wireguard")}>
                   {sortedVpns.map((vpn) => {
                     const res = getCachedVpnResult(vpn.id);
                     const countryCode =
@@ -519,7 +511,7 @@ export function ProxyVpnSelectorContent({
                                   className={cn(
                                     "shrink-0 font-mono text-[11px]",
                                     node.is_valid
-                                      ? "text-emerald-500 font-medium"
+                                      ? "text-success-text font-medium"
                                       : "text-destructive",
                                   )}
                                 >
@@ -532,10 +524,7 @@ export function ProxyVpnSelectorContent({
                               )}
                               <button
                                 type="button"
-                                title={t(
-                                  "vpnSubscriptions.ping",
-                                  "Проверить пинг",
-                                )}
+                                title={t("vpnSubscriptions.ping")}
                                 className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 cursor-pointer transition-colors"
                                 onClick={async (e) => {
                                   e.stopPropagation();
@@ -713,11 +702,8 @@ export function ProxyVpnSelector({
               <span className="text-muted-foreground">
                 {placeholder ??
                   (allowNone
-                    ? t("createProfile.proxy.noProxy", "Без прокси / VPN")
-                    : t(
-                        "proxyChains.dialog.selectHop1Placeholder",
-                        "Выберите прокси / узел...",
-                      ))}
+                    ? t("createProfile.proxy.noProxy")
+                    : t("proxyChains.dialog.selectHop1Placeholder"))}
               </span>
             )}
           </div>

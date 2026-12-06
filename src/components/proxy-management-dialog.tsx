@@ -1300,14 +1300,14 @@ export function ProxyManagementDialog({
                     <PageAction
                       primary
                       icon={<LuRss className="size-4" />}
-                      label={t("vpnSubscriptions.addBtn", "Добавить подписку")}
+                      label={t("vpnSubscriptions.addBtn")}
                       onClick={() => setShowVpnSubDialog(true)}
                     />
                   ) : vpnSubTab === "chains" ? (
                     <PageAction
                       primary
                       icon={<LuPlus className="size-4" />}
-                      label={t("proxyChains.createButton", "Создать цепочку")}
+                      label={t("proxyChains.createButton")}
                       onClick={() => setShowCreateChainDialog(true)}
                     />
                   ) : (
@@ -1392,7 +1392,7 @@ export function ProxyManagementDialog({
                     }`}
                     onClick={() => setVpnSubTab("subscriptions")}
                   >
-                    {t("vpnSubscriptions.tabs.subscriptions", "Подписки")} (
+                    {t("vpnSubscriptions.tabs.subscriptions")} (
                     {subscriptions.length})
                   </button>
                   <button
@@ -1404,7 +1404,7 @@ export function ProxyManagementDialog({
                     }`}
                     onClick={() => setVpnSubTab("chains")}
                   >
-                    {t("proxyChains.tab", "Цепочки")} ({chains.length})
+                    {t("proxyChains.tab")} ({chains.length})
                   </button>
                   <button
                     type="button"
@@ -1415,8 +1415,7 @@ export function ProxyManagementDialog({
                     }`}
                     onClick={() => setVpnSubTab("wireguard")}
                   >
-                    {t("vpnSubscriptions.tabs.wireguard", "WireGuard")} (
-                    {vpnConfigs.length})
+                    {t("vpnSubscriptions.tabs.wireguard")} ({vpnConfigs.length})
                   </button>
                 </div>
 

@@ -86,14 +86,9 @@ export function ProxyChainsList() {
   return (
     <div className="flex flex-col h-full space-y-4">
       <div>
-        <h3 className="text-sm font-semibold">
-          {t("proxyChains.title", "Цепочки прокси (Proxy Chains)")}
-        </h3>
+        <h3 className="text-sm font-semibold">{t("proxyChains.title")}</h3>
         <p className="text-xs text-muted-foreground">
-          {t(
-            "proxyChains.subtitle",
-            "Маршрутизация трафика профиля через промежуточный узел (Relay) к конечному выходу (Exit).",
-          )}
+          {t("proxyChains.subtitle")}
         </p>
       </div>
 
@@ -103,13 +98,10 @@ export function ProxyChainsList() {
             <LuLink className="size-6 text-primary" />
           </div>
           <h4 className="text-sm font-medium mb-1">
-            {t("proxyChains.emptyTitle", "Цепочек прокси пока нет")}
+            {t("proxyChains.emptyTitle")}
           </h4>
           <p className="text-xs text-muted-foreground max-w-sm mb-4">
-            {t(
-              "proxyChains.emptyDescription",
-              "Создайте цепочку, объединив два любых прокси (Hop 1 Relay → Hop 2 Exit), чтобы скрыть реальный IP как от сайтов, так и от промежуточных узлов.",
-            )}
+            {t("proxyChains.emptyDescription")}
           </p>
           <Button
             size="sm"
@@ -118,7 +110,7 @@ export function ProxyChainsList() {
             onClick={() => setShowCreateDialog(true)}
           >
             <LuPlus className="size-4" />
-            {t("proxyChains.createButton", "Создать цепочку")}
+            {t("proxyChains.createButton")}
           </Button>
         </div>
       ) : (
@@ -198,7 +190,7 @@ export function ProxyChainsList() {
                         "text-[10px] px-1.5 py-0 font-mono shrink-0",
                         chain.is_valid === false
                           ? "bg-destructive/10 text-destructive"
-                          : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                          : "bg-success/10 text-success-text",
                       )}
                     >
                       {chain.latency_ms} ms
@@ -210,10 +202,7 @@ export function ProxyChainsList() {
                     className="size-8"
                     disabled={pingingChainId === chain.id}
                     onClick={() => void pingChain(chain.id)}
-                    title={t(
-                      "proxyChains.pingBtn",
-                      "Проверить цепочку целиком",
-                    )}
+                    title={t("proxyChains.pingBtn")}
                   >
                     {pingingChainId === chain.id ? (
                       <LuLoaderCircle className="size-3.5 animate-spin text-primary" />
@@ -226,7 +215,7 @@ export function ProxyChainsList() {
                     variant="ghost"
                     className="size-8"
                     onClick={() => setEditingChain(chain)}
-                    title={t("common.buttons.edit", "Редактировать")}
+                    title={t("common.buttons.edit")}
                   >
                     <LuPencil className="size-3.5" />
                   </Button>
@@ -235,7 +224,7 @@ export function ProxyChainsList() {
                     variant="ghost"
                     className="size-8 text-destructive hover:text-destructive"
                     onClick={() => void deleteChain(chain.id)}
-                    title={t("common.buttons.delete", "Удалить")}
+                    title={t("common.buttons.delete")}
                   >
                     <LuTrash2 className="size-3.5" />
                   </Button>
