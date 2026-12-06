@@ -254,7 +254,6 @@ impl Chat {
 }
 
 /// What a follow-up does after the engine answered `agentMessage`.
-#[allow(dead_code)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FollowUp {
   /// The task took the message.
@@ -264,7 +263,6 @@ pub enum FollowUp {
   Failed(String),
 }
 
-#[allow(dead_code)]
 pub fn follow_up_plan(outcome: &Result<Value, EngineError>) -> FollowUp {
   match outcome {
     Ok(_) => FollowUp::Continued,
@@ -283,7 +281,6 @@ pub fn follow_up_plan(outcome: &Result<Value, EngineError>) -> FollowUp {
   }
 }
 
-#[allow(dead_code)]
 fn start_params(task_id: &str, text: &str) -> Value {
   json!({ "taskId": task_id, "prompt": text, "autonomy": "ask", "host": host::METHODS })
 }
@@ -495,7 +492,6 @@ fn log_end(chat_id: &str, task: &Task) {
 }
 
 /// End the current turn of a chat that did not start.
-#[allow(dead_code)]
 fn fail_turn(chat_id: &str, turn_id: &str, code: String) {
   let mut store = chats();
   let Ok(chat) = store.get_mut(chat_id) else {
@@ -516,7 +512,6 @@ fn fail_turn(chat_id: &str, turn_id: &str, code: String) {
 
 /// Set the current turn's engine task before the engine is asked, so an
 /// event that comes before the reply finds it.
-#[allow(dead_code)]
 fn bind_task(chat_id: &str, turn_id: &str, task_id: &str, kind: TurnKind) -> Result<(), String> {
   let mut store = chats();
   let chat = store.get_mut(chat_id)?;
@@ -538,7 +533,6 @@ fn bind_task(chat_id: &str, turn_id: &str, task_id: &str, kind: TurnKind) -> Res
 }
 
 /// The engine took the turn: it is running unless an event moved it on.
-#[allow(dead_code)]
 fn mark_running(chat_id: &str, turn_id: &str) {
   let mut store = chats();
   let Ok(chat) = store.get_mut(chat_id) else {
@@ -553,9 +547,86 @@ fn mark_running(chat_id: &str, turn_id: &str) {
   }
 }
 
-/// Start or continue the engine task for the current turn using AI service.
+/// The e2e mock engine scripts the chat turns; a shipped build never does.
+#[cfg(feature = "e2e")]
+fn mock_engine() -> bool {
+  super::mock::active()
+}
+#[cfg(not(feature = "e2e"))]
+fn mock_engine() -> bool {
+  false
+}
+
+/// Start or continue the task behind the current turn: the Wayfern engine
+/// when e2e scripts it, the local AI service otherwise.
 async fn run_turn(chat_id: String, turn_id: String) {
+  if mock_engine() {
+    engine_turn(chat_id, turn_id).await;
+    return;
+  }
   super::ai_service::run_ai_turn(chat_id, turn_id).await;
+}
+
+/// The engine behind a turn. A follow-up goes to the task the engine already
+/// knows; an engine that does not know it, or that has none, gets a fresh
+/// task in the same chat. The turn's task is bound before the engine is
+/// asked, so an event that comes before the reply finds it.
+async fn engine_turn(chat_id: String, turn_id: String) {
+  let (profile_id, text, engine_task) = {
+    let store = chats();
+    let Ok(chat) = store.get(&chat_id) else {
+      return;
+    };
+    let Some(turn) = chat.current().filter(|turn| turn.id == turn_id) else {
+      return;
+    };
+    (chat.profile_id.clone(), turn.text.clone(), chat.task_id())
+  };
+
+  let profile = match load_profile(&profile_id) {
+    Ok(profile) => profile,
+    Err(code) => return fail_turn(&chat_id, &turn_id, code),
+  };
+  let link = match super::attach(&profile, false).await {
+    Ok((link, _)) => link,
+    Err(code) => return fail_turn(&chat_id, &turn_id, code),
+  };
+
+  if let Some(task_id) = &engine_task {
+    bind_task(&chat_id, &turn_id, task_id, TurnKind::FollowUp).ok();
+    let outcome = link
+      .call(
+        "Wayfern.agentMessage",
+        json!({ "taskId": task_id, "text": text }),
+      )
+      .await;
+    match follow_up_plan(&outcome) {
+      FollowUp::Continued => {
+        mark_running(&chat_id, &turn_id);
+        return;
+      }
+      FollowUp::StartFresh => {}
+      FollowUp::Failed(code) => return fail_turn(&chat_id, &turn_id, code),
+    }
+  }
+
+  let kind = if engine_task.is_some() {
+    TurnKind::Fresh
+  } else {
+    TurnKind::Start
+  };
+  let task_id = uuid::Uuid::new_v4().to_string();
+  bind_task(&chat_id, &turn_id, &task_id, kind).ok();
+  match link
+    .call("Wayfern.agentStart", start_params(&task_id, &text))
+    .await
+  {
+    Ok(_) => {
+      mark_running(&chat_id, &turn_id);
+      log::info!("Agent chat turn started chat={chat_id} profile={profile_id} task={task_id}");
+    }
+    Err(e) => fail_turn(&chat_id, &turn_id, e.code()),
+  }
 }
 
 /// The link and engine task of a chat's running turn.
