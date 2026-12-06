@@ -257,14 +257,18 @@ pub fn report(
   let default = CookieStore::default();
   let store = store.unwrap_or(&default);
   let undecryptable = store.undecryptable_total();
-  let level =
-    if store.encrypted > 0 && (store.newest_ok == Some(false) || key != KeyFile::Present(32)) {
-      log::Level::Error
-    } else if change == KeyChange::Changed || undecryptable > 0 {
-      log::Level::Warn
-    } else {
-      log::Level::Debug
-    };
+  // A present key file is valid at any length — 32 raw bytes on Windows, a
+  // password of any length on macOS/Linux — so only a missing or blank one
+  // is an error here; a wrong present key shows up as a row not opening.
+  let level = if store.encrypted > 0
+    && (store.newest_ok == Some(false) || !matches!(key, KeyFile::Present(_)))
+  {
+    log::Level::Error
+  } else if change == KeyChange::Changed || undecryptable > 0 {
+    log::Level::Warn
+  } else {
+    log::Level::Debug
+  };
   (
     level,
     format!(
@@ -386,6 +390,25 @@ mod tests {
     assert!(line.contains("newest_ok=false"));
     let no_key = inspect_cookies(&db, None).unwrap();
     assert_eq!(no_key.undecryptable_total(), 1);
+  }
+
+  #[test]
+  fn a_password_length_key_file_is_not_an_error() {
+    // A macOS/Linux profile's key file holds a password, not 32 raw bytes.
+    // With every row opening it reports at debug level, while a missing key
+    // file over encrypted cookies stays an error.
+    let store = CookieStore {
+      cookies: 2,
+      encrypted: 2,
+      undecryptable: BTreeMap::new(),
+      oldest_ok: Some(true),
+      newest_ok: Some(true),
+    };
+    let (level, line) = report("p", KeyFile::Present(24), KeyChange::Same, Some(&store));
+    assert_eq!(level, log::Level::Debug);
+    assert!(line.contains("key_bytes=24"));
+    let (level, _) = report("p", KeyFile::Missing, KeyChange::Same, Some(&store));
+    assert_eq!(level, log::Level::Error);
   }
 
   #[test]
