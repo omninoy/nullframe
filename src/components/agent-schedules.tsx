@@ -11,7 +11,6 @@ import { CopyToClipboard } from "@/components/ui/copy-to-clipboard";
 import { FadingScrollArea } from "@/components/ui/fading-scroll-area";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ProBadge } from "@/components/ui/pro-badge";
 import { RippleButton } from "@/components/ui/ripple";
 import {
   Select,
@@ -83,14 +82,7 @@ function formatWhen(iso: string | null, language: string): string {
   }).format(date);
 }
 
-export function AgentSchedules({
-  profiles,
-  canRunOnDesktop,
-}: {
-  profiles: BrowserProfile[];
-  /** A schedule on this computer needs browser automation (Pro and up). */
-  canRunOnDesktop: boolean;
-}) {
+export function AgentSchedules({ profiles }: { profiles: BrowserProfile[] }) {
   const { t, i18n } = useTranslation();
   const weekdays = useWeekdayNames();
   const [schedules, setSchedules] = useState<AgentSchedule[]>([]);
@@ -235,7 +227,6 @@ export function AgentSchedules({
           schedule={editing === "new" ? null : editing}
           recipes={recipes}
           profiles={profiles}
-          canRunOnDesktop={canRunOnDesktop}
           weekdays={weekdays}
           onCancel={() => setEditing(null)}
           onSaved={() => {
@@ -392,7 +383,6 @@ function ScheduleEditor({
   schedule,
   recipes,
   profiles,
-  canRunOnDesktop,
   weekdays,
   onCancel,
   onSaved,
@@ -400,7 +390,6 @@ function ScheduleEditor({
   schedule: AgentSchedule | null;
   recipes: AgentRecipe[];
   profiles: BrowserProfile[];
-  canRunOnDesktop: boolean;
   weekdays: string[];
   onCancel: () => void;
   onSaved: () => void;
@@ -457,7 +446,6 @@ function ScheduleEditor({
     name.trim().length > 0 &&
     recipeId !== "" &&
     profileIds.length > 0 &&
-    (target === "fleet" || canRunOnDesktop) &&
     cadenceReady &&
     webhookValid &&
     !isSaving;
@@ -619,11 +607,8 @@ function ScheduleEditor({
               <SelectItem value="fleet">
                 {t("agent.schedules.targetFleet")}
               </SelectItem>
-              <SelectItem value="desktop" disabled={!canRunOnDesktop}>
-                <span className="flex items-center gap-2">
-                  {t("agent.schedules.targetDesktop")}
-                  {!canRunOnDesktop && <ProBadge />}
-                </span>
+              <SelectItem value="desktop">
+                {t("agent.schedules.targetDesktop")}
               </SelectItem>
             </SelectContent>
           </Select>

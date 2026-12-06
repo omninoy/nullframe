@@ -3,18 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AppPage } from "@/components/rail-nav";
 import { getAgentConsole } from "@/lib/agent-console";
 import { COACH_MARK_EXIT_MS } from "@/lib/coach-mark";
-import {
-  effectivePlanOf,
-  getEntitlements,
-  isTeamLauncher,
-} from "@/lib/entitlements";
+import { effectivePlanOf, isTeamLauncher } from "@/lib/entitlements";
 import { getCurrentOS } from "@/lib/platform";
 import { parseProfileSearch } from "@/lib/profile-search";
 import {
   type FeatureUsage,
   FRESH_LOGIN_WINDOW_MS,
   INLINE_TIP_DELAY_MS,
-  isPlanTip,
   type NotedFeature,
   pickInlineTip,
   pinnedTipFate,
@@ -279,18 +274,18 @@ export function useTips({
     initialTipId: null,
     session: 0,
   });
-  const [paidWelcome, setPaidWelcome] = useState<PaidWelcomeState | null>(null);
   const [inline, setInline] = useState<InlineState | null>(null);
   const [preview, setPreview] = useState<InlineState | null>(null);
+  const [paidWelcome, setPaidWelcome] = useState<PaidWelcomeState | null>(null);
   const [clock, setClock] = useState(() => Date.now());
 
-  const entitlements = useMemo(() => getEntitlements(cloudUser), [cloudUser]);
   const launcher = isTeamLauncher(cloudUser);
-  const tips = useMemo(
-    () => tipsFor(entitlements, launcher),
-    [entitlements, launcher],
+  const tips = useMemo(() => tipsFor(launcher), [launcher]);
+  /** The welcome dialog shows the feature tips, in catalog order. */
+  const featureTips = useMemo(
+    () => tips.filter((tip) => tip.section === "features"),
+    [tips],
   );
-  const planTips = useMemo(() => tips.filter(isPlanTip), [tips]);
   const inTeam = Boolean(cloudUser?.teamId);
 
   useEffect(() => {
@@ -329,13 +324,13 @@ export function useTips({
     );
   }, []);
 
-  // One observation per account and plan status. The backend remembers the
-  // status and answers whether this is the moment to greet a new paid plan.
+  // One observation per account. The backend remembers the plan status and
+  // answers whether this is the moment to greet the account: a first sign-in
+  // on this install, since locally every account has the full feature set.
   const observedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!cloudUser) return;
-    const paid = entitlements.active;
-    const key = `${cloudUser.id}:${paid ? "paid" : "free"}`;
+    const key = cloudUser.id;
     if (observedRef.current === key) return;
     observedRef.current = key;
     const freshLogin =
@@ -343,17 +338,20 @@ export function useTips({
       Date.now() - Date.parse(loggedInAt) < FRESH_LOGIN_WINDOW_MS;
     invoke<boolean>("observe_cloud_plan", {
       userId: cloudUser.id,
-      paid,
+      paid: true,
       freshLogin,
     })
       .then((due) => {
         if (!due) return;
-        setPaidWelcome({ plan: effectivePlanOf(cloudUser), status: "pending" });
+        setPaidWelcome({
+          plan: effectivePlanOf(cloudUser),
+          status: "pending",
+        });
       })
       .catch((error: unknown) => {
         console.error("Failed to record the cloud plan:", error);
       });
-  }, [cloudUser, entitlements.active, loggedInAt]);
+  }, [cloudUser, loggedInAt]);
 
   // The welcome waits for a quiet moment: the app settled and no tips open.
   useEffect(() => {
@@ -447,7 +445,6 @@ export function useTips({
       clock / 1000 >= state.next_auto_show_at);
   const onProfiles = activity.page === "profiles" && usage.profiles.length > 0;
   const welcomeBusy = paidWelcome !== null && paidWelcome.status !== "done";
-
   // The inline tip: the pinned one comes back after a restart, and a new one
   // is picked at most once a day. Both wait until the Profiles page has sat
   // quiet for a moment with nothing modal on it.
@@ -686,7 +683,7 @@ export function useTips({
 
   return {
     tips,
-    planTips,
+    featureTips,
     seen: state?.seen ?? [],
     autoShow: state?.auto_show ?? true,
     dialog,

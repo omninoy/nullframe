@@ -40,8 +40,6 @@ export interface HostContext {
   profiles: BrowserProfile[];
   groups: GroupWithCount[];
   batches: AgentBatch[];
-  canSchedule: boolean;
-  onUpgrade: () => void;
   onOpen: (selection: PaneSelection) => void;
 }
 
@@ -60,13 +58,6 @@ function withLocalZone(request: HostRequest): HostRequest {
           schedule: { ...schedule, timezone: localTimezone() },
         },
       };
-}
-
-/** Without the plan a routine is saved to run by hand. */
-function allowed(request: HostRequest, canSchedule: boolean): HostRequest {
-  return request.method === "routines.save" && !canSchedule
-    ? { ...request, routine: { ...request.routine, schedule: null } }
-    : request;
 }
 
 function profilesOf(request: HostRequest): string[] {
@@ -129,7 +120,7 @@ function HostCallCard({
       await answerAgentChatHostCall(
         chatId,
         call.callId,
-        approve ? allowed(request, host.canSchedule) : null,
+        approve ? request : null,
       );
     } catch (error) {
       showErrorToast(translateBackendError(t, error));
@@ -149,7 +140,6 @@ function HostCallCard({
     );
   };
   const routine = request.method === "routines.save" ? request.routine : null;
-  const locked = Boolean(routine?.schedule) && !host.canSchedule;
   const prompt =
     routine?.prompt ?? (request.method === "tasks.run" ? request.prompt : null);
   const name =
@@ -177,7 +167,7 @@ function HostCallCard({
 
   const meta = [
     request.method === "routines.delete" ? null : profileWords(profileIds),
-    routine ? scheduleWords(locked ? null : routine.schedule) : null,
+    routine ? scheduleWords(routine.schedule) : null,
     routine && !routine.enabled ? t("agent.chat.routineOff") : null,
   ].filter((part): part is string => part !== null);
 
@@ -265,8 +255,6 @@ function HostCallCard({
                   );
                 }}
                 allowOnce={false}
-                canSchedule={host.canSchedule}
-                onUpgrade={host.onUpgrade}
               />
             )}
           </div>
@@ -299,25 +287,6 @@ function HostCallCard({
               ))}
             </span>
           )}
-        </div>
-      )}
-      {locked && (
-        <div
-          data-slot="chat-host-plan"
-          className="flex items-center gap-2 text-xs text-muted-foreground"
-        >
-          <span className="min-w-0 flex-1">
-            {t("agent.chat.repeat.needsPlan")}
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="soft"
-            className="h-7 rounded-lg text-xs"
-            onClick={host.onUpgrade}
-          >
-            {t("agent.setup.planAction")}
-          </Button>
         </div>
       )}
       <div className="flex items-center gap-1.5">

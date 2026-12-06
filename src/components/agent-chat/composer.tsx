@@ -69,8 +69,6 @@ export function composerTarget(
 export function Composer({
   chat,
   profileCount,
-  canSchedule,
-  onUpgrade,
   disabled,
   focusKey,
   onSend,
@@ -82,8 +80,6 @@ export function Composer({
   chat: AgentChat | null;
   /** Profiles chosen for a new chat. */
   profileCount: number;
-  canSchedule: boolean;
-  onUpgrade: () => void;
   disabled: boolean;
   focusKey: string;
   onSend: (send: ComposerSend) => Promise<boolean>;
@@ -225,8 +221,6 @@ export function Composer({
             onChange={setRepeat}
             allowOnce
             labelled={hero}
-            canSchedule={canSchedule}
-            onUpgrade={onUpgrade}
           />
         </>
       )}

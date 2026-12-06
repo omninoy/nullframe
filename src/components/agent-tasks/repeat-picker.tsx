@@ -87,16 +87,11 @@ function Option({
   );
 }
 
-/**
- * How often a task runs. Schedules need the plan; without it they show the
- * way to it instead.
- */
+/** How often a task runs. */
 export function RepeatPicker({
   value,
   onChange,
   allowOnce,
-  canSchedule,
-  onUpgrade,
   labelled = false,
   className,
 }: {
@@ -104,8 +99,6 @@ export function RepeatPicker({
   onChange: (next: Repeat) => void;
   /** Offer "Don't repeat", for a task that is not saved. */
   allowOnce: boolean;
-  canSchedule: boolean;
-  onUpgrade: () => void;
   /** Name the control even while the task runs once. */
   labelled?: boolean;
   className?: string;
@@ -209,7 +202,6 @@ export function RepeatPicker({
               key={option}
               slot={option}
               checked={preset === option}
-              disabled={!canSchedule}
               label={t(`agent.chat.repeat.${option}`)}
               onSelect={() => {
                 // Custom starts from the schedule already chosen.
@@ -289,28 +281,6 @@ export function RepeatPicker({
                 schedule({ ...parts, cron: event.target.value });
               }}
             />
-          </div>
-        )}
-        {!canSchedule && (
-          <div
-            data-slot="agent-repeat-plan"
-            className="flex items-center gap-2 px-2 pt-1 pb-1"
-          >
-            <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-              {t("agent.chat.repeat.needsPlan")}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="soft"
-              className="h-7 rounded-lg text-xs"
-              onClick={() => {
-                setOpen(false);
-                onUpgrade();
-              }}
-            >
-              {t("agent.setup.planAction")}
-            </Button>
           </div>
         )}
       </PopoverContent>

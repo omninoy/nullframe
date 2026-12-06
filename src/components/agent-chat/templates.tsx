@@ -105,12 +105,9 @@ const ICONS: Record<AgentTemplateId, IconType> = {
 
 const FEATURED = AGENT_TEMPLATES.filter((template) => template.featured);
 
-/** The repeat a template presets: its schedule, when the plan has schedules. */
-export function templateRepeat(
-  template: AgentTemplate,
-  canSchedule: boolean,
-): Repeat {
-  return template.schedule && canSchedule
+/** The repeat a template presets: its schedule. */
+export function templateRepeat(template: AgentTemplate): Repeat {
+  return template.schedule
     ? {
         kind: "schedule",
         schedule: { cron: template.schedule, timezone: localTimezone() },

@@ -99,7 +99,6 @@ import {
   updateCookieBotUserTemplate,
 } from "@/lib/cookie-bot";
 import { SCHEDULE_BOUNDS } from "@/lib/cookie-bot-limits";
-import { canUseCookieBot } from "@/lib/entitlements";
 import { MOTION_SPRING_POSITION } from "@/lib/motion";
 import {
   MIN_SLOT_GAP_MINUTES,
@@ -307,7 +306,7 @@ export function CookieBotEnrolDialog({
     quota,
     schedules: enrolledSchedules,
     refresh: refreshCookieBot,
-  } = useCookieBot(canUseCookieBot(user), cookieBotScopeFor(user));
+  } = useCookieBot(true, cookieBotScopeFor(user));
   const canReplaceOthers =
     !user?.teamId || user.teamRole === "owner" || user.teamRole === "admin";
 

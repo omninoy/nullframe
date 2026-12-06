@@ -39,8 +39,6 @@ export function RoutineEditor({
   initial,
   profiles,
   groups,
-  canSchedule,
-  onUpgrade,
   onCancel,
   onSaved,
 }: {
@@ -48,8 +46,6 @@ export function RoutineEditor({
   initial: AgentRoutineDraft;
   profiles: BrowserProfile[];
   groups: GroupWithCount[];
-  canSchedule: boolean;
-  onUpgrade: () => void;
   onCancel: () => void;
   onSaved: (routine: AgentRoutine) => void;
 }) {
@@ -59,7 +55,7 @@ export function RoutineEditor({
   const [prompt, setPrompt] = useState(initial.prompt);
   const [profileIds, setProfileIds] = useState<string[]>(initial.profileIds);
   const [repeat, setRepeat] = useState<Repeat>(() =>
-    repeatOf(canSchedule ? initial.schedule : null),
+    repeatOf(initial.schedule),
   );
   const [settings, setSettings] = useState<RunSettings>({
     startUrl: initial.startUrl ?? "",
@@ -159,13 +155,7 @@ export function RoutineEditor({
           onChange={setProfileIds}
           className="rounded-xl"
         />
-        <RepeatPicker
-          value={repeat}
-          onChange={setRepeat}
-          allowOnce={false}
-          canSchedule={canSchedule}
-          onUpgrade={onUpgrade}
-        />
+        <RepeatPicker value={repeat} onChange={setRepeat} allowOnce={false} />
         <RunOptions
           value={settings}
           onChange={setSettings}

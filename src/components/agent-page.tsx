@@ -7,18 +7,10 @@ import {
   AgentWorkspace,
   type ChatSeed,
 } from "@/components/agent-chat/workspace";
-import { AgentShell } from "@/components/agent-shell";
-import {
-  ConnectedAgentsNav,
-  ConnectedAgentsPane,
-  type ConsoleTab,
-  useConnectedAgents,
-} from "@/components/connected-agents";
+import { useConnectedAgents } from "@/components/connected-agents";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SoftFields } from "@/components/ui/field-variant";
 import type { AgentConsole } from "@/hooks/use-agent-console";
-import type { AgentAvailability } from "@/hooks/use-agent-tasks";
-import { canUseScheduledAutomation } from "@/lib/entitlements";
 import type { BrowserProfile, CloudUser } from "@/types";
 
 export type { AgentView };
@@ -37,7 +29,6 @@ interface AgentPageProps {
   /** Opens Integrations on its remote tab. */
   onConnectAgent: () => void;
   onOpenAccount: () => void;
-  agent: AgentAvailability;
   /**
    * Opens a new chat, from a profile's menu or the command palette, or a run
    * on the profiles table selection.
@@ -45,10 +36,7 @@ interface AgentPageProps {
   chatSeed: ChatSeed | null;
 }
 
-/**
- * The agent page. With the agent: chats first, and connected agents from the
- * sidebar. Without it: the console of agents connected over remote control.
- */
+/** The agent page: chats, with connected agents from the sidebar. */
 export function AgentPage({
   isOpen,
   onClose,
@@ -60,7 +48,6 @@ export function AgentPage({
   agentConsole,
   onConnectAgent,
   onOpenAccount,
-  agent,
   chatSeed,
 }: AgentPageProps) {
   const { t } = useTranslation();
@@ -86,49 +73,19 @@ export function AgentPage({
     agentConsole,
   });
 
-  const body = () => {
-    if (shownView === "chat" || !cloudUser || agent.entitled) {
-      return (
-        <AgentWorkspace
-          enabled={isOpen}
-          view={shownView}
-          onViewChange={changeView}
-          profiles={profiles}
-          agentConsole={agentConsole}
-          consoleState={consoleState}
-          canSchedule={canUseScheduledAutomation(cloudUser)}
-          seed={chatSeed}
-          onConnectAgent={onConnectAgent}
-          onOpenAccount={onOpenAccount}
-        />
-      );
-    }
-    const tab = shownView as ConsoleTab;
-    return (
-      <AgentShell
-        label={t("agent.console.title")}
-        sidebar={
-          <ConnectedAgentsNav
-            tab={tab}
-            onTab={changeView}
-            state={consoleState}
-            agentConsole={agentConsole}
-            onConnectAgent={onConnectAgent}
-          />
-        }
-      >
-        <ConnectedAgentsPane
-          tab={tab}
-          onTab={changeView}
-          state={consoleState}
-          agentConsole={agentConsole}
-          profiles={profiles}
-          onConnectAgent={onConnectAgent}
-          onOpenAccount={onOpenAccount}
-        />
-      </AgentShell>
-    );
-  };
+  const body = () => (
+    <AgentWorkspace
+      enabled={isOpen}
+      view={shownView}
+      onViewChange={changeView}
+      profiles={profiles}
+      agentConsole={agentConsole}
+      consoleState={consoleState}
+      seed={chatSeed}
+      onConnectAgent={onConnectAgent}
+      onOpenAccount={onOpenAccount}
+    />
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose} subPage={subPage}>

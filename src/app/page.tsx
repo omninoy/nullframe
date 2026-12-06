@@ -16,7 +16,6 @@ import { BulkCreateDialog } from "@/components/bulk-create-dialog";
 import { CloneProfileDialog } from "@/components/clone-profile-dialog";
 import { CloseConfirmDialog } from "@/components/close-confirm-dialog";
 import { CommandPalette } from "@/components/command-palette";
-import { CommercialTrialModal } from "@/components/commercial-trial-modal";
 import { CookieBotPage, type CookieBotTab } from "@/components/cookie-bot-page";
 import { CookieCopyDialog } from "@/components/cookie-copy-dialog";
 import { CookieManagementDialog } from "@/components/cookie-management-dialog";
@@ -73,10 +72,8 @@ import { WelcomeDialog } from "@/components/welcome-dialog";
 import { type WhatsNew, WhatsNewDialog } from "@/components/whats-new-dialog";
 import { WindowResizeWarningDialog } from "@/components/window-resize-warning-dialog";
 import { useAgentConsole } from "@/hooks/use-agent-console";
-import { useAgentAvailability } from "@/hooks/use-agent-tasks";
 import { useAppUpdateNotifications } from "@/hooks/use-app-update-notifications";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
-import { useCommercialTrial } from "@/hooks/use-commercial-trial";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
 import { useGroupEvents } from "@/hooks/use-group-events";
 import { useInterfaceZoom } from "@/hooks/use-interface-zoom";
@@ -106,12 +103,7 @@ import {
   translateBackendError,
 } from "@/lib/backend-errors";
 import { fireSprinkleConfetti } from "@/lib/confetti";
-import {
-  canUseCookieBot,
-  canUseRemoteControl,
-  getEntitlements,
-  isTeamLauncher,
-} from "@/lib/entitlements";
+import { isTeamLauncher } from "@/lib/entitlements";
 import { stepInterfaceZoom } from "@/lib/interface-zoom";
 import { type ProfileSearchContext } from "@/lib/profile-search";
 import { useProxyCountries } from "@/lib/proxy-check-store";
@@ -322,27 +314,19 @@ export default function Home() {
   const [syncLeaderProfile, setSyncLeaderProfile] =
     useState<BrowserProfile | null>(null);
 
-  // Wayfern terms and commercial trial hooks
+  // Wayfern terms
   const {
     termsAccepted,
     isLoading: termsLoading,
     checkTerms,
   } = useWayfernTerms();
-  const { checkTrialStatus } = useCommercialTrial();
 
-  // Cloud auth for cross-OS unlock
+  // Cloud auth
   const {
     user: cloudUser,
     loggedInAt: cloudLoggedInAt,
     isLoading: cloudAuthLoading,
   } = useCloudAuth();
-  const crossOsUnlocked = getEntitlements(cloudUser).crossOsFingerprints;
-  // Local build: no commercial trial to advertise, the modal never opens.
-  const commercialTrialModalOpen = false;
-  // Bulk run/stop is a paid (browser automation) feature, matching the
-  // /v1/profiles/batch/run API gate. Free/solo users see the bulk Run/Stop
-  // actions disabled with a Pro badge.
-  const automationUnlocked = getEntitlements(cloudUser).browserAutomation;
   // The rail needs to show a live run from every page, so the shell subscribes
   // to the shared cookie-bot store too. It is a module singleton, so this costs
   // one more listener and no extra request. This is also what starts the event
@@ -351,7 +335,7 @@ export default function Home() {
     liveSessions: cookieBotLiveSessions,
     schedules: cookieBotSchedules,
     isLoading: cookieBotLoading,
-  } = useCookieBot(canUseCookieBot(cloudUser), cookieBotScopeFor(cloudUser));
+  } = useCookieBot(true, cookieBotScopeFor(cloudUser));
 
   const [selfHostedSyncConfigured, setSelfHostedSyncConfigured] =
     useState(false);
@@ -369,13 +353,6 @@ export default function Home() {
       setSelfHostedSyncConfigured(false);
     }
   }, [cloudUser]);
-
-  // Cloud sync follows `cloudBackup`, NOT `crossOsFingerprints`. They agreed on
-  // every plan until Solo, which buys 20 cloud backups and deliberately has no
-  // fingerprint editing — so deriving sync from the fingerprint capability put a
-  // Pro badge on the one feature a Solo customer is paying for.
-  const cloudBackupUnlocked = getEntitlements(cloudUser).cloudBackup;
-  const syncUnlocked = cloudBackupUnlocked || selfHostedSyncConfigured;
 
   // Feature tips and the paid-plan welcome wait for a settled app: not the
   // first-run session, terms accepted, nothing modal in the way. The usage
@@ -413,8 +390,7 @@ export default function Home() {
     !welcomeOpen &&
     launchTour === "off" &&
     !termsLoading &&
-    termsAccepted === true &&
-    !commercialTrialModalOpen;
+    termsAccepted === true;
 
   const [currentPage, setCurrentPage] = useState<AppPage>("profiles");
   const currentPageRef = useRef(currentPage);
@@ -448,7 +424,6 @@ export default function Home() {
   const [agentDialogOpen, setAgentDialogOpen] = useState(false);
   // Null until a view is asked for: chats lead when the agent is on.
   const [agentView, setAgentView] = useState<AgentView | null>(null);
-  const agent = useAgentAvailability(cloudUser);
   const [chatSeed, setChatSeed] = useState<ChatSeed | null>(null);
   const [createProfileDialogOpen, setCreateProfileDialogOpen] = useState(false);
   const [bulkCreateDialogOpen, setBulkCreateDialogOpen] = useState(false);
@@ -913,36 +888,23 @@ export default function Home() {
           break;
         }
         case "goAgent": {
-          // Mod+J: navigate first time; flip chats↔connected agents (or,
-          // without the agent, conversation↔activity) while already there,
-          // matching how Mod+B flips the Cookie Bot tabs.
+          // Mod+J: navigate first time, then flip chats↔conversation while
+          // already there, matching how Mod+B flips the Cookie Bot tabs.
           if (currentPage === "agent") {
             setAgentView((cur) =>
-              agent.entitled
-                ? (cur ?? "chat") === "chat"
-                  ? "conversation"
-                  : "chat"
-                : cur === "conversation" || cur === null
-                  ? "activity"
-                  : "conversation",
+              (cur ?? "chat") === "chat" ? "conversation" : "chat",
             );
-          } else if (agent.entitled) {
+          } else {
             setAgentView("chat");
             handleRailNavigate("agent");
-          } else {
-            openAgentConversation();
           }
           break;
         }
         case "goIntegrations": {
-          // Mod+I: flip the tabs when already on integrations. The Remote MCP
-          // tab only exists for a user entitled to remote control, so everyone
-          // else stays on the API tab.
+          // Mod+I: flip the tabs when already on integrations.
           if (currentPage === "integrations") {
             setIntegrationsInitialTab((cur) =>
-              cur === "api" && canUseRemoteControl(cloudUser)
-                ? "remote"
-                : "api",
+              cur === "api" ? "remote" : "api",
             );
           } else {
             handleRailNavigate("integrations");
@@ -982,10 +944,7 @@ export default function Home() {
       handleRailNavigate,
       currentPage,
       proxyManagementInitialTab,
-      cloudUser,
       openTips,
-      openAgentConversation,
-      agent.entitled,
       openCreateProfile,
       focusProfileSearch,
     ],
@@ -2809,7 +2768,6 @@ export default function Home() {
     let unlistenStarted: (() => void) | undefined;
     let unlistenProgress: (() => void) | undefined;
     let unlistenCompleted: (() => void) | undefined;
-    let unlistenWayfernBlocked: (() => void) | undefined;
     let unlistenGenerationLimit: (() => void) | undefined;
 
     void (async () => {
@@ -2885,16 +2843,6 @@ export default function Home() {
         },
       );
 
-      unlistenWayfernBlocked = await listen("wayfern-paid-blocked", () => {
-        showToast({
-          id: "wayfern-paid-blocked",
-          type: "error",
-          title: t("wayfernBlocked.title"),
-          description: t("wayfernBlocked.description"),
-          duration: 15000,
-        });
-      });
-
       // If the effect was torn down mid-setup, the cleanup below already ran
       // before these handles existed — unlisten them now so nothing leaks.
       if (disposed) {
@@ -2902,7 +2850,6 @@ export default function Home() {
         unlistenStarted?.();
         unlistenProgress?.();
         unlistenCompleted?.();
-        unlistenWayfernBlocked?.();
         unlistenGenerationLimit?.();
       }
     })();
@@ -2913,7 +2860,6 @@ export default function Home() {
       unlistenStarted?.();
       unlistenProgress?.();
       unlistenCompleted?.();
-      unlistenWayfernBlocked?.();
       unlistenGenerationLimit?.();
     };
   }, [t, handleRailNavigate]);
@@ -3255,17 +3201,13 @@ export default function Home() {
                     onBulkCopyCookies={handleBulkCopyCookies}
                     onBulkRun={handleBulkRun}
                     onBulkStop={handleBulkStop}
-                    onRunAgentTask={
-                      agent.entitled ? handleRunAgentTask : undefined
-                    }
-                    bulkActionsUnlocked={automationUnlocked}
+                    onRunAgentTask={handleRunAgentTask}
                     onBulkExtensionGroupAssignment={
                       handleBulkExtensionGroupAssignment
                     }
                     onAssignExtensionGroup={handleAssignExtensionGroup}
                     onOpenProfileSyncDialog={handleOpenProfileSyncDialog}
                     onToggleProfileSync={handleToggleProfileSync}
-                    syncUnlocked={syncUnlocked}
                     getProfileSyncInfo={getProfileSyncInfo}
                     onLaunchWithSync={(profile) => {
                       setSyncLeaderProfile(profile);
@@ -3283,13 +3225,9 @@ export default function Home() {
                     }
                     onLockProfile={(profile) => void handleLockProfile(profile)}
                     onRunRemote={(profile) => void handleRunRemote(profile)}
-                    onAskAgent={
-                      agent.entitled
-                        ? (profile) => {
-                            handleAskAgent(profile.id);
-                          }
-                        : undefined
-                    }
+                    onAskAgent={(profile) => {
+                      handleAskAgent(profile.id);
+                    }}
                   />
                   <TipCoachMark
                     flow={tipsFlow}
@@ -3304,7 +3242,6 @@ export default function Home() {
                   <ProfilePreviewsPage
                     profiles={profiles}
                     runningProfileIds={runningProfiles}
-                    unlocked={automationUnlocked}
                   />
                 </div>
               )}
@@ -3400,12 +3337,6 @@ export default function Home() {
                   cloudUser={cloudUser}
                   onOpenProfileSync={handleOpenProfileSyncDialog}
                   onAssignProxy={handleAssignProfilesToProxy}
-                  onOpenSignIn={() => {
-                    closeSubPage(() => {
-                      setCookieBotDialogOpen(false);
-                      setDeviceCodeDialogOpen(true);
-                    });
-                  }}
                 />
               )}
 
@@ -3428,7 +3359,6 @@ export default function Home() {
                   onOpenAccount={() => {
                     handleRailNavigate("account");
                   }}
-                  agent={agent}
                   chatSeed={chatSeed}
                 />
               )}
@@ -3476,7 +3406,6 @@ export default function Home() {
           }}
           onCreateProfile={handleCreateProfile}
           selectedGroupId={selectedGroupId}
-          crossOsUnlocked={crossOsUnlocked}
           profileNames={profiles.map((profile) => profile.name)}
         />
 
@@ -3519,13 +3448,9 @@ export default function Home() {
           onOpenAbout={() => {
             setAboutDialogOpen(true);
           }}
-          onNewAgentChat={
-            agent.entitled
-              ? () => {
-                  handleAskAgent(null);
-                }
-              : undefined
-          }
+          onNewAgentChat={() => {
+            handleAskAgent(null);
+          }}
         />
 
         <LeavePromptDialog />
@@ -3622,10 +3547,11 @@ export default function Home() {
             goToProfilesThen(() => tipsFlow.showOnPage(id));
           }}
         />
+
         <PaidWelcomeDialog
           open={tipsFlow.paidWelcome.open}
           plan={tipsFlow.paidWelcome.plan}
-          tips={tipsFlow.planTips}
+          tips={tipsFlow.featureTips}
           onOpenChange={(open) => {
             if (!open) tipsFlow.dismissPaidWelcome();
           }}
@@ -3889,21 +3815,12 @@ export default function Home() {
             setCurrentProfileForSync(null);
           }}
           profile={currentProfileForSync}
-          onSyncConfigOpen={() => {
-            setSyncConfigDialogOpen(true);
-          }}
         />
 
         {/* Wayfern Terms and Conditions Dialog - shown if terms not accepted */}
         <WayfernTermsDialog
           isOpen={!termsLoading && termsAccepted === false}
           onAccepted={checkTerms}
-        />
-
-        {/* Commercial Trial Modal - shown once when trial expires (skip for paid users) */}
-        <CommercialTrialModal
-          isOpen={commercialTrialModalOpen}
-          onClose={checkTrialStatus}
         />
 
         <WindowResizeWarningDialog

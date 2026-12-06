@@ -112,7 +112,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { LaunchArgumentsEditor } from "@/components/wayfern-config-form";
 import { WindowDragArea } from "@/components/window-drag-area";
 import { useInputModality } from "@/hooks/use-input-modality";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
@@ -1075,7 +1074,6 @@ function ProfileInfoContents({
       onClose={() => void onRequestClose()}
       onCloneProfile={onCloneProfile}
       handoffState={handoffState ?? null}
-      crossOsUnlocked={true}
       onToggleRun={onToggleRun}
       canToggleRun={canToggleRun}
       isLaunching={isLaunching}
@@ -1108,7 +1106,6 @@ interface ProfileInfoLayoutProps {
   onClose: () => void;
   onCloneProfile?: (profile: BrowserProfile) => void;
   handoffState: RemoteHandoffState | null;
-  crossOsUnlocked: boolean;
   onToggleRun?: () => void | Promise<unknown>;
   canToggleRun: boolean;
   isLaunching: boolean;
@@ -1154,7 +1151,6 @@ function ProfileInfoLayout({
   onClose,
   onCloneProfile,
   handoffState,
-  crossOsUnlocked,
   onToggleRun,
   canToggleRun,
   isLaunching,
@@ -1609,7 +1605,6 @@ function ProfileInfoLayout({
               <FingerprintSectionInline
                 profile={profile}
                 isDisabled={isDisabled}
-                crossOsUnlocked={crossOsUnlocked}
                 t={t}
               />
             )}
@@ -2831,12 +2826,10 @@ function StorageStateBlock({
 function FingerprintSectionInline({
   profile,
   isDisabled,
-  crossOsUnlocked,
   t,
 }: {
   profile: BrowserProfile;
   isDisabled: boolean;
-  crossOsUnlocked: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const initial = JSON.stringify(profile.wayfern_config ?? {});
@@ -2907,10 +2900,6 @@ function FingerprintSectionInline({
     clear();
   };
 
-  const hasCustomValues = Boolean(
-    profile.wayfern_config?.identity_overrides?.trim(),
-  );
-
   return (
     <div className="flex flex-col gap-3">
       <SectionHeader
@@ -2921,45 +2910,16 @@ function FingerprintSectionInline({
         {t("profileInfo.sectionDesc.fingerprint")}
       </p>
 
-      {crossOsUnlocked ? (
-        <SharedFingerprintConfigForm
-          config={wayfernConfig}
-          onConfigChange={onWayfernChange}
-          forceAdvanced={true}
-          readOnly={isDisabled}
-          crossOsUnlocked={crossOsUnlocked}
-          limitedMode={false}
-          profileVersion={profile.version}
-          profileBrowser={profile.browser}
-          profileId={profile.id}
-          nativeOS={getProfileNativeOs(profile)}
-        />
-      ) : (
-        <>
-          <div className="flex flex-col items-center gap-3 rounded-lg bg-foreground/5 p-6 text-center">
-            <LuLock className="size-4 shrink-0 text-muted-foreground" />
-            <h3 className="text-sm font-medium text-foreground">
-              {t("profileInfo.fingerprint.lockedTitle")}
-            </h3>
-            <p className="max-w-[48ch] text-sm text-pretty text-muted-foreground">
-              {t("profileInfo.fingerprint.lockedDescription")}
-            </p>
-            {hasCustomValues && (
-              <p
-                data-slot="profile-fingerprint-overrides-kept"
-                className="max-w-[48ch] text-xs text-pretty text-muted-foreground"
-              >
-                {t("profileInfo.fingerprint.customValuesKept")}
-              </p>
-            )}
-          </div>
-          <LaunchArgumentsEditor
-            config={wayfernConfig}
-            onConfigChange={onWayfernChange}
-            readOnly={isDisabled}
-          />
-        </>
-      )}
+      <SharedFingerprintConfigForm
+        config={wayfernConfig}
+        onConfigChange={onWayfernChange}
+        forceAdvanced={true}
+        readOnly={isDisabled}
+        profileVersion={profile.version}
+        profileBrowser={profile.browser}
+        profileId={profile.id}
+        nativeOS={getProfileNativeOs(profile)}
+      />
 
       <DraftSaveBar
         dirty={dirty}

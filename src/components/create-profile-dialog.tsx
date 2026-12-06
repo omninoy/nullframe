@@ -79,7 +79,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ProBadge } from "@/components/ui/pro-badge";
 import {
   Select,
   SelectContent,
@@ -181,7 +180,6 @@ interface CreateProfileDialogProps {
     password?: string;
   }) => Promise<void>;
   selectedGroupId?: string;
-  crossOsUnlocked?: boolean;
   /** Names already taken, for the "Profile N" the name field starts with. */
   profileNames?: readonly string[];
 }
@@ -191,7 +189,6 @@ export function CreateProfileDialog({
   onClose,
   onCreateProfile,
   selectedGroupId,
-  crossOsUnlocked = false,
   profileNames = [],
 }: CreateProfileDialogProps) {
   const { t } = useTranslation();
@@ -322,7 +319,9 @@ export function CreateProfileDialog({
   }, [isOpen, allowance, loadAllowance]);
 
   const overAllowance =
-    allowance !== null && allowance.used >= allowance.per_hour;
+    allowance !== null &&
+    allowance.per_hour > 0 &&
+    allowance.used >= allowance.per_hour;
   const hourlyCapReached = overAllowance && allowance.enforcement === "hard";
   const creatingQuickly = overAllowance && allowance.enforcement === "soft";
   const closeABrowser = allowance?.close_a_browser === true;
@@ -857,7 +856,7 @@ export function CreateProfileDialog({
       }),
     });
   }
-  if (allowance !== null && allowance.remaining > 0) {
+  if (allowance !== null && allowance.per_hour > 0 && allowance.remaining > 0) {
     countHint.push({
       text: t("templates.allowanceLeft", { count: allowance.remaining }),
       limit: maxCount < MAX_BULK_CREATE,
@@ -1012,13 +1011,11 @@ export function CreateProfileDialog({
                   <CommandList id={osListboxId}>
                     <CommandGroup>
                       {OS_OPTIONS.map((os) => {
-                        const locked = os !== hostOs && !crossOsUnlocked;
                         const Icon = getOSIcon(os);
                         return (
                           <CommandItem
                             key={os}
                             value={os}
-                            disabled={locked}
                             onSelect={() => {
                               setWayfernConfig((previous) => ({
                                 ...previous,
@@ -1045,7 +1042,6 @@ export function CreateProfileDialog({
                             <span className="truncate">
                               {getOSDisplayName(os)}
                             </span>
-                            {locked && <ProBadge className="ml-auto" />}
                           </CommandItem>
                         );
                       })}
@@ -2075,8 +2071,6 @@ export function CreateProfileDialog({
                       isCreating
                       forceAdvanced
                       readOnly={isCreating}
-                      crossOsUnlocked={crossOsUnlocked}
-                      limitedMode={!crossOsUnlocked}
                       osPicker={false}
                       profileVersion={creatableVersion}
                       profileBrowser="wayfern"

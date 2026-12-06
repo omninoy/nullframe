@@ -24,7 +24,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ProBadge } from "@/components/ui/pro-badge";
 import { RippleButton } from "@/components/ui/ripple";
 import {
   Select,
@@ -53,15 +52,12 @@ import type { BrowserProfile } from "@/types";
 interface AgentRecipesProps {
   /** Running profiles are the ones a recording can be made from. */
   profiles: BrowserProfile[];
-  /** On-demand runs on this computer need browser automation. */
-  canRunOnDesktop: boolean;
   /** Whether this computer is connected to NullFrame cloud for remote control. */
   desktopConnected: boolean;
 }
 
 export function AgentRecipes({
   profiles,
-  canRunOnDesktop,
   desktopConnected,
 }: AgentRecipesProps) {
   const { t } = useTranslation();
@@ -219,7 +215,6 @@ export function AgentRecipes({
                   <RecipeRunButton
                     recipe={recipe}
                     profiles={profiles}
-                    canRunOnDesktop={canRunOnDesktop}
                     desktopConnected={desktopConnected}
                   />
                   <Button
@@ -409,12 +404,10 @@ function RecipeEditor({
 function RecipeRunButton({
   recipe,
   profiles,
-  canRunOnDesktop,
   desktopConnected,
 }: {
   recipe: AgentRecipe;
   profiles: BrowserProfile[];
-  canRunOnDesktop: boolean;
   desktopConnected: boolean;
 }) {
   const { t } = useTranslation();
@@ -423,17 +416,16 @@ function RecipeRunButton({
   const [open, setOpen] = useState(false);
   const [profileId, setProfileId] = useState("");
   const [target, setTarget] = useState<ScheduleTarget>(
-    canRunOnDesktop && desktopConnected ? "desktop" : "fleet",
+    desktopConnected ? "desktop" : "fleet",
   );
   const [isRunning, setIsRunning] = useState(false);
-  const shownTarget: ScheduleTarget = canRunOnDesktop ? target : "fleet";
   const profile = profiles.find((item) => item.id === profileId) ?? null;
   const os = profile ? resolvedOs(profile) : null;
   const platform = os !== null && isCookieBotPlatform(os) ? os : null;
   const blocker =
     profile === null
       ? null
-      : shownTarget === "fleet"
+      : target === "fleet"
         ? platform
           ? null
           : t("agent.recipes.runPlatformUnsupported")
@@ -448,8 +440,8 @@ function RecipeRunButton({
       await invoke("run_agent_recipe_now", {
         recipeId: recipe.id,
         profileId: profile.id,
-        target: shownTarget,
-        platform: shownTarget === "fleet" ? platform : null,
+        target: target,
+        platform: target === "fleet" ? platform : null,
         name: t("agent.recipes.oneOffName", { name: recipe.name }),
       });
       showSuccessToast(t("agent.schedules.runStarted"), {
@@ -538,7 +530,7 @@ function RecipeRunButton({
               {t("agent.schedules.target")}
             </Label>
             <Select
-              value={shownTarget}
+              value={target}
               onValueChange={(value) => setTarget(value as ScheduleTarget)}
             >
               <SelectTrigger
@@ -549,11 +541,8 @@ function RecipeRunButton({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="desktop" disabled={!canRunOnDesktop}>
-                  <span className="flex items-center gap-2">
-                    {t("agent.schedules.targetDesktop")}
-                    {!canRunOnDesktop && <ProBadge />}
-                  </span>
+                <SelectItem value="desktop">
+                  {t("agent.schedules.targetDesktop")}
                 </SelectItem>
                 <SelectItem value="fleet">
                   {t("agent.schedules.targetFleet")}

@@ -189,15 +189,6 @@
       "ruleMatch": "Parolalar eşleşiyor",
       "requiresTeamOwner": "Şifreli senkronizasyon bir ekip sahibi hesabı gerektirir"
     },
-    "commercial": {
-      "title": "Ticari lisans",
-      "trialActive": "Deneme: {{days}} gün, {{hours}} saat kaldı",
-      "trialActiveDescription": "Deneme süresince ticari kullanım ücretsizdir. Süre sona erdiğinde tüm özellikler çalışmaya devam eder. Kişisel kullanım ücretsiz kalır, yalnızca ticari kullanım lisans gerektirir.",
-      "trialExpired": "Deneme süresi doldu",
-      "trialExpiredDescription": "Kişisel kullanım ücretsiz kalır. Ticari kullanım lisans gerektirir.",
-      "subscriptionActive": "{{plan}} planı etkin",
-      "subscriptionActiveDescription": "NullFrame aboneliğiniz etkin. Ticari kullanım, planınızın süresi boyunca lisanslıdır."
-    },
     "advanced": {
       "title": "Gelişmiş",
       "clearCache": "Tüm sürüm önbelleğini temizle",
@@ -558,7 +549,6 @@
       "copyCookies": "Çerezleri kopyala",
       "runSelected": "Seçilenleri çalıştır",
       "stopSelected": "Seçilenleri durdur",
-      "proRequired": "Toplu çalıştırma/durdurma için Pro plan gerekli",
       "distributeProxies": "Proxy'leri dağıt",
       "runCount": "{{count}} çalıştır",
       "stopCount": "{{count}} durdur",
@@ -967,9 +957,7 @@
       "disabledToast": "Eşitleme devre dışı bırakıldı",
       "syncQueued": "Eşitleme sıraya alındı",
       "syncNow": "Şimdi Eşitle",
-      "lastSynced": "Son Eşitleme",
-      "notConfigured": "Eşitleme hizmeti yapılandırılmadı.",
-      "configureService": "Eşitleme Hizmetini Yapılandır"
+      "lastSynced": "Son Eşitleme"
     },
     "title": "Hesap",
     "config": {
@@ -1150,7 +1138,6 @@
       "remoteDescription": "Uzak MCP uç noktasını doğrudan çağırın veya listede olmayan bir istemciye ekleyin.",
       "response": "Yanıt",
       "language": "Dil",
-      "paid": "Ücretli plan gerektirir",
       "tokenIncluded": "Kopyalanan kod tam token'ınızı içerir. Gizli tutun.",
       "credentialIncluded": "Kopyalanan kod tam kimlik bilginizi içerir. Gizli tutun.",
       "languages": {
@@ -1667,7 +1654,6 @@
     "productSub": "Ürün Alt Bilgisi",
     "brand": "Marka",
     "brandVersion": "Marka Sürümü",
-    "proFeature": "Bu bir Pro özelliğidir",
     "generateFingerprint": "Parmak İzi Oluştur",
     "regenerateFingerprint": "Parmak izini yeniden oluştur",
     "regenerateConfirmTitle": "Bu parmak izi yeniden oluşturulsun mu?",
@@ -1704,7 +1690,6 @@
   "crossOs": {
     "viewOnly": "Bu profil {{os}} üzerinde oluşturuldu ve bu sistemde desteklenmiyor",
     "cannotLaunch": "Bu profil {{os}} üzerinde oluşturuldu ve bu sistemde desteklenmiyor",
-    "cannotModify": "İşletim sistemleri arası bir profilin eşitleme ayarları değiştirilemez",
     "cannotLaunchUnknown": "Bu profil başka bir işletim sisteminde oluşturuldu ve burada başlatılamaz"
   },
   "profileInfo": {
@@ -1827,10 +1812,7 @@
       "unlockedDescription": "Siz kilitleyene kadar verileri şifresi çözülmüş kalır."
     },
     "fingerprint": {
-      "notSupported": "Parmak izi düzenleme yalnızca Wayfern profillerinde kullanılabilir.",
-      "lockedTitle": "Parmak izini görüntülemek ve düzenlemek bir Pro özelliğidir",
-      "lockedDescription": "Cihaz bilgileriniz her profilde korunur. Bir profilin parmak izini görüntülemek ve düzenlemek etkin bir ücretli plan gerektirir.",
-      "customValuesKept": "Özel parmak izi değerleriniz saklanır. Hesapta etkin bir Pro planı olduğunda uygulanır."
+      "notSupported": "Parmak izi düzenleme yalnızca Wayfern profillerinde kullanılabilir."
     },
     "syncStatusValue": {
       "waiting": "Bekliyor",
@@ -2007,13 +1989,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "Parmak izi düzenleme bir Pro özelliğidir",
-    "cookieCopyLocked": "Çerez kopyalama bir Pro özelliğidir",
-    "cookieImportLocked": "Çerez içe aktarma bir Pro özelliğidir",
-    "cookieExportLocked": "Çerez dışa aktarma bir Pro özelliğidir",
-    "cookieManagementLocked": "Çerez yönetimi bir Pro özelliğidir",
-    "seePlans": "Pro özelliği. Planları gör"
+    "cookieManagementLocked": "Çerez yönetimi bir Pro özelliğidir"
   },
   "dnsBlocklist": {
     "title": "DNS engel listesi",
@@ -2398,14 +2374,6 @@
     "acceptButton": "Kabul Ediyorum",
     "acceptSuccess": "Şartlar başarıyla kabul edildi",
     "acceptFailed": "Şartlar kabul edilemedi",
-    "tryAgain": "Yeniden deneyin"
-  },
-  "commercialTrial": {
-    "title": "Ticari Deneme Süresi Doldu",
-    "description": "2 haftalık ticari deneme süreniz sona erdi.",
-    "body": "NullFrame'ı iş amaçlı kullanıyorsanız devam etmek için ticari lisans satın almanız gerekir. Kişisel kullanım için ücretsiz olarak kullanmaya devam edebilirsiniz.",
-    "understandButton": "Anladım",
-    "failed": "Onay kaydedilemedi",
     "tryAgain": "Yeniden deneyin"
   },
   "permissionDialog": {
@@ -2927,7 +2895,6 @@
     "systemProxyUnreachable": "NullFrame, {{proxy}} sistem proxy'si üzerinden bağlanamadı. Sistem ağ ayarlarınızda proxy'yi düzeltin veya kapatın, ardından yeniden deneyin.",
     "profileRouteRequired": "Bu profilin proxy'si veya VPN'i yok. Bunlar olmadan başlatma, Ayarlar'daki Gizlilik bölümünde engellendi.",
     "profileRouteUnavailable": "Bu profilin proxy'si veya VPN'i kullanılamıyor, bu yüzden IP adresinizi gizli tutmak için başlatma durduruldu. Profile çalışan bir proxy veya VPN atayın.",
-    "wayfernLaunchArgsRequiresPro": "Özel başlatma argümanları için Pro veya üstü bir plan gerekir. Argümanları temizleyin veya planınızı yükseltin.",
     "wayfernLaunchArgInvalid": "Her argüman için --name veya --name=value kullanın. Kontrol karakterlerine izin verilmez.",
     "wayfernLaunchArgReserved": "{{argument}} argümanını NullFrame yönetir. Bu argümanı kaldırın.",
     "wayfernLaunchArgNotAllowed": "{{argument}} desteklenen bir başlatma argümanı değil. Kaldırın.",
@@ -3235,8 +3202,6 @@
       "incomplete_expired": "Süresi doldu",
       "paused": "Duraklatıldı"
     },
-    "seePlans": "Planları gör",
-    "manageSubscription": "Aboneliği yönet",
     "hoursLeftOf": "{{total}} saatten {{left}} saat kaldı",
     "benefits": {
       "sync": "Profilleri, proxy'leri ve grupları cihazlarınız arasında eşitleyin",
@@ -3404,20 +3369,7 @@
       "grant": "Erişime izin ver",
       "requesting": "İsteniyor…"
     },
-    "license": {
-      "title": "Lisanslama",
-      "body": "NullFrame açık kaynaklıdır ve kullanımı ücretsizdir.",
-      "agree": "Anladım",
-      "personalTitle": "Kişisel kullanım",
-      "personalDesc": "Sonsuza dek ücretsiz.",
-      "commercialTitle": "Ticari kullanım",
-      "commercialDesc": "2 haftalık değerlendirme için ücretsiz. Sonrasında ücretli bir plan, projenin bakımını ve gelişimini sürdürmesini sağlar."
-    },
     "progress": "Kurulum ilerlemesi"
-  },
-  "wayfernBlocked": {
-    "title": "Birincil cihazınız değil",
-    "description": "Tarayıcı otomasyonu ve başka bir işletim sistemi için olan profiller yalnızca birincil cihazınızda çalışır. Diğer bilgisayarlarınızda NullFrame oturumunu kapatın, ardından yeniden deneyin."
   },
   "profileGenerationLimit": {
     "title": "Saatlik profil sınırına ulaşıldı",
@@ -3511,10 +3463,6 @@
       "schedule": "Zamanlama",
       "activity": "Etkinlik",
       "team": "Ekip"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot, profillerinizi seçtiğiniz saatlerde uzak bir makinede ısıtır; böylece bilgisayarınız açık olmadan çerezlerini ve geçmişlerini korurlar."
     },
     "empty": {
       "title": "Kayıtlı profil yok",
@@ -3766,7 +3714,6 @@
     },
     "actionBar": {
       "enrol": "Cookie Bot'a kaydet",
-      "proRequired": "Cookie Bot için ücretli bir plan gerekir",
       "noneEligible": "Seçili profillerin hiçbiri uzaktan ısıtılamaz"
     },
     "actions": {
@@ -4074,8 +4021,6 @@
       "signedOutTitle": "Ajanınızla çalışmak için giriş yapın",
       "signedOutBody": "Ajanınız NullFrame'a NullFrame hesabınız üzerinden ulaşır. Bağlamak için giriş yapın.",
       "signedOutAction": "Hesabı aç",
-      "planTitle": "Uzaktan kontrol planınıza dahil değil",
-      "planBody": "Kendi ajanınızı bağlamak için uzaktan kontrol içeren bir plan gerekir.",
       "planAction": "Hesabı aç",
       "remoteOffTitle": "Uzaktan kontrol kapalı",
       "remoteOffBody": "Ajanınız NullFrame'a uzaktan kontrol üzerinden bağlanır. Uzaktan kontrolü açın, ardından NullFrame'u ajanınıza ekleyin.",
@@ -4251,7 +4196,6 @@
       "deleted": "Tarif silindi",
       "deleteTitle": "{{name}} silinsin mi?",
       "deleteDescription": "Tarif tüm cihazlardan silinir.",
-      "needsAutomation": "Tarifler tarayıcıları açıp yönettiği için Pro veya daha üst bir plan gerektirir. Ajanınız profilleri, proxy'leri ve grupları yönetmeye devam edebilir.",
       "runAria": "{{name}} tarifini şimdi çalıştır",
       "runTitle": "{{name}} tarifini çalıştır",
       "runDescription": "NullFrame bulutu adımları seçtiğiniz profilde bir kez oynatır.",
@@ -4270,7 +4214,6 @@
       "new": "Yeni zamanlama",
       "empty": "Henüz zamanlama yok.",
       "needsRecipe": "Önce Tarifler sekmesinde bir tarif oluşturun: bir zamanlama bir tarifi çalıştırır.",
-      "needsPlan": "Zamanlanmış tarifler takvime göre uzak filoda veya bu bilgisayarda çalışır. Solo, Pro, Team ve Enterprise'a dahildir.",
       "name": "Ad",
       "namePlaceholder": "Gece kontrolü",
       "recipe": "Tarif",
@@ -4469,8 +4412,7 @@
         "weekly": "Her hafta",
         "custom": "Özel",
         "day": "Gün",
-        "at": "Saat",
-        "needsPlan": "Zamanlamalar ücretli plan gerektirir"
+        "at": "Saat"
       },
       "host": {
         "save": "Yeni rutin",
@@ -4938,7 +4880,7 @@
       "network": "Ağ",
       "privacy": "Gizlilik ve veriler",
       "connect": "Bağlantılar",
-      "plan": "Planınıza dahil"
+      "features": "Özellikler"
     },
     "progress": "{{total}} ipucundan {{read}} tanesi okundu",
     "unread": "Henüz okunmadı",
@@ -5353,8 +5295,6 @@
   },
   "previews": {
     "description": "Penceresini öne getirmek için bir önizlemeye tıklayın.",
-    "locked": "Çalışan profillerin canlı önizlemeleri Pro ve üstü planlara dahildir.",
-    "seePlans": "Planları gör",
     "empty": "Çalışan profil yok",
     "emptyBody": "Penceresini burada görmek için bir profil çalıştırın."
   },

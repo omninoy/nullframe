@@ -189,15 +189,6 @@
       "requiresTeamOwner": "Đồng bộ hóa được mã hóa yêu cầu tài khoản chủ sở hữu nhóm",
       "requiresProOrOwner": "Có sẵn với gói Pro hoặc với vai trò chủ sở hữu nhóm"
     },
-    "commercial": {
-      "title": "Giấy phép thương mại",
-      "trialActive": "Dùng thử: còn {{days}} ngày, {{hours}} giờ",
-      "trialActiveDescription": "Sử dụng thương mại miễn phí trong thời gian dùng thử. Khi hết hạn, tất cả tính năng vẫn hoạt động. Sử dụng cá nhân miễn phí, chỉ sử dụng thương mại mới cần giấy phép.",
-      "trialExpired": "Đã hết hạn dùng thử",
-      "trialExpiredDescription": "Sử dụng cá nhân vẫn miễn phí. Sử dụng thương mại cần giấy phép.",
-      "subscriptionActive": "Gói {{plan}} đang hoạt động",
-      "subscriptionActiveDescription": "Đăng ký NullFrame của bạn đang hoạt động. Sử dụng thương mại được cấp phép trong thời hạn gói."
-    },
     "advanced": {
       "title": "Nâng cao",
       "clearCache": "Xóa toàn bộ bộ nhớ đệm phiên bản",
@@ -558,7 +549,6 @@
       "copyCookies": "Sao chép cookie",
       "runSelected": "Chạy mục đã chọn",
       "stopSelected": "Dừng mục đã chọn",
-      "proRequired": "Cần gói Pro để chạy/dừng hàng loạt",
       "distributeProxies": "Phân bổ proxy",
       "runCount": "Chạy {{count}}",
       "stopCount": "Dừng {{count}}",
@@ -967,9 +957,7 @@
       "disabledToast": "Đã tắt đồng bộ",
       "syncQueued": "Đã đưa đồng bộ vào hàng đợi",
       "syncNow": "Đồng bộ ngay",
-      "lastSynced": "Lần đồng bộ cuối",
-      "notConfigured": "Chưa cấu hình dịch vụ đồng bộ.",
-      "configureService": "Cấu hình dịch vụ đồng bộ"
+      "lastSynced": "Lần đồng bộ cuối"
     },
     "title": "Tài khoản",
     "config": {
@@ -1150,7 +1138,6 @@
       "remoteDescription": "Gọi trực tiếp endpoint MCP từ xa, hoặc thêm nó vào một client không có trong danh sách.",
       "response": "Phản hồi",
       "language": "Ngôn ngữ",
-      "paid": "Cần gói trả phí",
       "tokenIncluded": "Mã đã sao chép chứa toàn bộ token của bạn. Hãy giữ bí mật.",
       "credentialIncluded": "Mã đã sao chép chứa toàn bộ thông tin xác thực của bạn. Hãy giữ bí mật.",
       "languages": {
@@ -1677,8 +1664,7 @@
     "launchArgs": "Tham số khởi chạy",
     "launchArgsDescription": "Nhập một tham số trên mỗi dòng, dạng --name hoặc --name=value. Chỉ chấp nhận các tham số được hỗ trợ, ví dụ --disable-gpu, --mute-audio hoặc --disable-features=Name. NullFrame quản lý các tham số hồ sơ, proxy, cửa sổ và gỡ lỗi.",
     "launchArgsSkipped": "Các tham số khởi chạy tùy chỉnh không được dùng cho {{profile}}. {{reason}}",
-    "readingDevice": "Đang đọc vân tay của hồ sơ này…",
-    "proFeature": "Đây là tính năng Pro"
+    "readingDevice": "Đang đọc vân tay của hồ sơ này…"
   },
   "warnings": {
     "windowResizeTitle": "Kích thước cửa sổ tùy chỉnh",
@@ -1704,7 +1690,6 @@
   "crossOs": {
     "viewOnly": "Profile này được tạo trên {{os}} và không được hỗ trợ trên hệ thống này",
     "cannotLaunch": "Profile này được tạo trên {{os}} và không được hỗ trợ trên hệ thống này",
-    "cannotModify": "Không thể chỉnh sửa cài đặt đồng bộ cho profile đa hệ điều hành",
     "cannotLaunchUnknown": "Profile này được tạo trên một hệ điều hành khác và không thể khởi chạy ở đây"
   },
   "profileInfo": {
@@ -1827,10 +1812,7 @@
       "unlockedDescription": "Dữ liệu vẫn được giải mã cho đến khi bạn khóa lại."
     },
     "fingerprint": {
-      "notSupported": "Chỉnh sửa vân tay chỉ khả dụng cho profile Wayfern.",
-      "lockedTitle": "Xem và chỉnh sửa vân tay là tính năng Pro",
-      "lockedDescription": "Thông tin thiết bị của bạn được bảo vệ trong mọi profile. Việc xem và chỉnh sửa vân tay của profile yêu cầu gói trả phí đang hoạt động.",
-      "customValuesKept": "Các giá trị vân tay tùy chỉnh của bạn được giữ lại. Chúng áp dụng khi tài khoản có gói Pro đang hoạt động."
+      "notSupported": "Chỉnh sửa vân tay chỉ khả dụng cho profile Wayfern."
     },
     "syncStatusValue": {
       "waiting": "Đang chờ",
@@ -2007,13 +1989,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "Chỉnh sửa vân tay là tính năng Pro",
-    "cookieCopyLocked": "Sao chép cookie là tính năng Pro",
-    "cookieImportLocked": "Nhập cookie là tính năng Pro",
-    "cookieExportLocked": "Xuất cookie là tính năng Pro",
-    "cookieManagementLocked": "Quản lý cookie là tính năng Pro",
-    "seePlans": "Tính năng Pro. Xem các gói"
+    "cookieManagementLocked": "Quản lý cookie là tính năng Pro"
   },
   "dnsBlocklist": {
     "title": "Danh sách chặn DNS",
@@ -2398,14 +2374,6 @@
     "acceptButton": "Tôi chấp nhận",
     "acceptSuccess": "Chấp nhận điều khoản thành công",
     "acceptFailed": "Chấp nhận điều khoản thất bại",
-    "tryAgain": "Thử lại"
-  },
-  "commercialTrial": {
-    "title": "Thời gian dùng thử thương mại đã hết",
-    "description": "Thời gian dùng thử thương mại 2 tuần của bạn đã kết thúc.",
-    "body": "Nếu bạn sử dụng NullFrame cho mục đích thương mại, bạn cần mua giấy phép thương mại để tiếp tục. Bạn vẫn có thể sử dụng miễn phí cho mục đích cá nhân.",
-    "understandButton": "Tôi hiểu",
-    "failed": "Lưu xác nhận thất bại",
     "tryAgain": "Thử lại"
   },
   "permissionDialog": {
@@ -2927,7 +2895,6 @@
     "systemProxyUnreachable": "NullFrame không thể kết nối qua proxy hệ thống {{proxy}}. Hãy sửa hoặc tắt proxy trong cài đặt mạng của hệ thống rồi thử lại.",
     "profileRouteRequired": "Hồ sơ này không có proxy hoặc VPN. Việc khởi chạy khi không có chúng đang bị chặn trong Cài đặt, mục Quyền riêng tư.",
     "profileRouteUnavailable": "Proxy hoặc VPN của hồ sơ này không khả dụng, nên việc khởi chạy đã dừng để giữ địa chỉ IP của bạn được ẩn. Hãy gán cho hồ sơ một proxy hoặc VPN hoạt động được.",
-    "wayfernLaunchArgsRequiresPro": "Tham số khởi chạy tùy chỉnh yêu cầu gói Pro trở lên. Xóa các tham số hoặc nâng cấp gói của bạn.",
     "wayfernLaunchArgInvalid": "Dùng --name hoặc --name=value cho mỗi tham số. Không cho phép ký tự điều khiển.",
     "wayfernLaunchArgReserved": "NullFrame quản lý {{argument}}. Hãy xóa tham số này.",
     "wayfernLaunchArgNotAllowed": "{{argument}} không phải là tham số khởi chạy được hỗ trợ. Hãy xóa nó.",
@@ -3235,8 +3202,6 @@
       "incomplete_expired": "Đã hết hạn",
       "paused": "Tạm dừng"
     },
-    "seePlans": "Xem các gói",
-    "manageSubscription": "Quản lý gói đăng ký",
     "hoursLeftOf": "Còn {{left}} giờ trên {{total}} giờ",
     "benefits": {
       "sync": "Đồng bộ hồ sơ, proxy và nhóm giữa các thiết bị",
@@ -3404,20 +3369,7 @@
       "grant": "Cho phép truy cập",
       "requesting": "Đang yêu cầu…"
     },
-    "license": {
-      "title": "Cấp phép",
-      "body": "NullFrame là mã nguồn mở và miễn phí sử dụng.",
-      "agree": "Tôi hiểu",
-      "personalTitle": "Sử dụng cá nhân",
-      "personalDesc": "Miễn phí vĩnh viễn.",
-      "commercialTitle": "Sử dụng thương mại",
-      "commercialDesc": "Miễn phí dùng thử 2 tuần. Sau đó, gói trả phí giúp dự án được duy trì và phát triển."
-    },
     "progress": "Tiến độ thiết lập"
-  },
-  "wayfernBlocked": {
-    "title": "Không phải thiết bị chính",
-    "description": "Tự động hóa trình duyệt và hồ sơ cho hệ điều hành khác chỉ chạy trên thiết bị chính của bạn. Hãy đăng xuất NullFrame trên các máy tính khác, rồi thử lại."
   },
   "profileGenerationLimit": {
     "title": "Đã đạt giới hạn hồ sơ mỗi giờ",
@@ -3511,10 +3463,6 @@
       "schedule": "Lịch chạy",
       "activity": "Hoạt động",
       "team": "Nhóm"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot làm ấm hồ sơ của bạn trên máy từ xa vào những giờ bạn chọn, giúp chúng giữ được cookie và lịch sử mà không cần bật máy tính của bạn."
     },
     "empty": {
       "title": "Chưa có hồ sơ nào được đăng ký",
@@ -3766,7 +3714,6 @@
     },
     "actionBar": {
       "enrol": "Đăng ký vào Cookie Bot",
-      "proRequired": "Cookie Bot cần gói trả phí",
       "noneEligible": "Không hồ sơ nào đã chọn có thể làm ấm từ xa"
     },
     "actions": {
@@ -4074,8 +4021,6 @@
       "signedOutTitle": "Đăng nhập để làm việc với tác nhân của bạn",
       "signedOutBody": "Tác nhân kết nối với NullFrame qua tài khoản NullFrame của bạn. Hãy đăng nhập để kết nối.",
       "signedOutAction": "Mở tài khoản",
-      "planTitle": "Gói của bạn không có điều khiển từ xa",
-      "planBody": "Để kết nối tác nhân của riêng bạn, bạn cần gói có điều khiển từ xa.",
       "planAction": "Mở tài khoản",
       "remoteOffTitle": "Điều khiển từ xa đang tắt",
       "remoteOffBody": "Tác nhân kết nối với NullFrame qua điều khiển từ xa. Hãy bật nó, rồi thêm NullFrame vào tác nhân của bạn.",
@@ -4251,7 +4196,6 @@
       "deleted": "Đã xoá công thức",
       "deleteTitle": "Xoá {{name}}?",
       "deleteDescription": "Công thức bị xoá trên mọi thiết bị.",
-      "needsAutomation": "Công thức mở và điều khiển trình duyệt nên cần gói Pro trở lên. Tác nhân của bạn vẫn có thể quản lý hồ sơ, proxy và nhóm.",
       "runAria": "Chạy {{name}} ngay",
       "runTitle": "Chạy {{name}}",
       "runDescription": "NullFrame cloud phát lại các bước một lần trên hồ sơ bạn chọn.",
@@ -4270,7 +4214,6 @@
       "new": "Lịch chạy mới",
       "empty": "Chưa có lịch chạy nào.",
       "needsRecipe": "Hãy tạo một công thức ở thẻ Công thức trước: lịch chạy sẽ chạy công thức đó.",
-      "needsPlan": "Công thức theo lịch chạy theo thời gian biểu, trên đội máy từ xa hoặc trên máy tính này. Có trong Solo, Pro, Team và Enterprise.",
       "name": "Tên",
       "namePlaceholder": "Kiểm tra ban đêm",
       "recipe": "Công thức",
@@ -4469,8 +4412,7 @@
         "weekly": "Mỗi tuần",
         "custom": "Tùy chỉnh",
         "day": "Ngày",
-        "at": "Giờ",
-        "needsPlan": "Lịch chạy cần gói trả phí"
+        "at": "Giờ"
       },
       "host": {
         "save": "Quy trình mới",
@@ -4938,7 +4880,7 @@
       "network": "Mạng",
       "privacy": "Quyền riêng tư và dữ liệu",
       "connect": "Kết nối",
-      "plan": "Có trong gói của bạn"
+      "features": "Tính năng"
     },
     "progress": "Đã đọc {{read}}/{{total}}",
     "unread": "Chưa đọc",
@@ -5353,8 +5295,6 @@
   },
   "previews": {
     "description": "Nhấp vào một bản xem trước để đưa cửa sổ lên trước.",
-    "locked": "Xem trước trực tiếp các profile đang chạy có trong gói Pro trở lên.",
-    "seePlans": "Xem các gói",
     "empty": "Không có profile nào đang chạy",
     "emptyBody": "Chạy một hồ sơ để xem cửa sổ của nó tại đây."
   },

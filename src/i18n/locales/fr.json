@@ -189,15 +189,6 @@
       "requiresTeamOwner": "La synchronisation chiffrée exige un compte propriétaire d'équipe",
       "requiresProOrOwner": "Disponible avec un plan Pro ou en tant que propriétaire d'équipe"
     },
-    "commercial": {
-      "title": "Licence commerciale",
-      "trialActive": "Essai: {{days}} jours, {{hours}} heures restantes",
-      "trialActiveDescription": "L'utilisation commerciale est gratuite pendant l'essai. À l'expiration, toutes les fonctionnalités continuent de fonctionner. L'utilisation personnelle reste gratuite. Seule l'utilisation commerciale nécessitera une licence.",
-      "trialExpired": "Essai expiré",
-      "trialExpiredDescription": "L'utilisation personnelle reste gratuite. L'utilisation commerciale nécessite une licence.",
-      "subscriptionActive": "L'offre {{plan}} est active",
-      "subscriptionActiveDescription": "Votre abonnement NullFrame est actif. L'usage commercial est licencié pendant toute la durée de votre formule."
-    },
     "advanced": {
       "title": "Avancé",
       "clearCache": "Effacer tout le cache des versions",
@@ -559,7 +550,6 @@
       "copyCookies": "Copier les cookies",
       "runSelected": "Lancer la sélection",
       "stopSelected": "Arrêter la sélection",
-      "proRequired": "Plan Pro requis pour le lancement/arrêt groupé",
       "distributeProxies": "Répartir les proxys",
       "runCount": "Lancer {{count}}",
       "stopCount": "Arrêter {{count}}",
@@ -972,9 +962,7 @@
       "disabledToast": "Synchronisation désactivée",
       "syncQueued": "Synchronisation en file d'attente",
       "syncNow": "Synchroniser maintenant",
-      "lastSynced": "Dernière synchronisation",
-      "notConfigured": "Service de synchronisation non configuré.",
-      "configureService": "Configurer le service de synchronisation"
+      "lastSynced": "Dernière synchronisation"
     },
     "title": "Service de synchronisation",
     "config": {
@@ -1159,7 +1147,6 @@
       "remoteDescription": "Appelez directement le point de terminaison MCP distant, ou ajoutez-le à un client absent de la liste.",
       "response": "Réponse",
       "language": "Langage",
-      "paid": "Nécessite une offre payante",
       "tokenIncluded": "Le code copié contient votre jeton complet. Gardez-le privé.",
       "credentialIncluded": "Le code copié contient votre identifiant complet. Gardez-le privé.",
       "languages": {
@@ -1688,8 +1675,7 @@
     "launchArgs": "Arguments de lancement",
     "launchArgsDescription": "Saisissez un argument par ligne, sous la forme --name ou --name=value. Seuls les arguments pris en charge sont acceptés, par exemple --disable-gpu, --mute-audio ou --disable-features=Name. NullFrame gère les arguments de profil, de proxy, de fenêtre et de débogage.",
     "launchArgsSkipped": "Les arguments de lancement personnalisés n'ont pas été utilisés pour {{profile}}. {{reason}}",
-    "readingDevice": "Lecture de l’empreinte de ce profil…",
-    "proFeature": "Cette fonctionnalité est réservée à Pro"
+    "readingDevice": "Lecture de l’empreinte de ce profil…"
   },
   "warnings": {
     "windowResizeTitle": "Dimensions de fenêtre personnalisées",
@@ -1715,7 +1701,6 @@
   "crossOs": {
     "viewOnly": "Ce profil a été créé sur {{os}} et n'est pas pris en charge sur ce système",
     "cannotLaunch": "Ce profil a été créé sur {{os}} et n'est pas pris en charge sur ce système",
-    "cannotModify": "Impossible de modifier les paramètres de synchronisation d'un profil d'un autre système d'exploitation",
     "cannotLaunchUnknown": "Ce profil a été créé sur un autre système d'exploitation et ne peut pas être lancé ici"
   },
   "profileInfo": {
@@ -1838,10 +1823,7 @@
       "unlockedDescription": "Ses données restent déchiffrées jusqu'à ce que vous le verrouilliez."
     },
     "fingerprint": {
-      "notSupported": "L'édition des empreintes n'est disponible que pour les profils Wayfern.",
-      "lockedTitle": "Afficher et modifier l'empreinte est une fonctionnalité Pro",
-      "lockedDescription": "Les informations de votre appareil sont protégées dans chaque profil. Afficher et modifier l'empreinte d'un profil nécessite un forfait payant actif.",
-      "customValuesKept": "Vos valeurs d'empreinte personnalisées sont conservées. Elles s'appliquent quand le compte a un forfait Pro actif."
+      "notSupported": "L'édition des empreintes n'est disponible que pour les profils Wayfern."
     },
     "syncStatusValue": {
       "waiting": "En attente",
@@ -2018,13 +2000,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "La modification d'empreinte est une fonctionnalité Pro",
-    "cookieCopyLocked": "La copie de cookies est une fonctionnalité Pro",
-    "cookieImportLocked": "L'importation de cookies est une fonctionnalité Pro",
-    "cookieExportLocked": "L'exportation de cookies est une fonctionnalité Pro",
-    "cookieManagementLocked": "La gestion des cookies est une fonctionnalité Pro",
-    "seePlans": "Fonction Pro. Voir les offres"
+    "cookieManagementLocked": "La gestion des cookies est une fonctionnalité Pro"
   },
   "dnsBlocklist": {
     "title": "Liste de blocage DNS",
@@ -2417,14 +2393,6 @@
     "acceptButton": "J'accepte",
     "acceptSuccess": "Conditions acceptées avec succès",
     "acceptFailed": "Échec de l'acceptation des conditions",
-    "tryAgain": "Réessayez"
-  },
-  "commercialTrial": {
-    "title": "Période d'essai commerciale expirée",
-    "description": "Votre période d'essai commercial de 2 semaines est terminée.",
-    "body": "Si vous utilisez NullFrame à des fins professionnelles, vous devez acheter une licence commerciale pour continuer. Vous pouvez toujours l'utiliser gratuitement à des fins personnelles.",
-    "understandButton": "J'ai compris",
-    "failed": "Échec de l'enregistrement de la confirmation",
     "tryAgain": "Réessayez"
   },
   "permissionDialog": {
@@ -2946,7 +2914,6 @@
     "systemProxyUnreachable": "NullFrame n'a pas pu se connecter via le proxy système {{proxy}}. Corrigez ou désactivez le proxy dans les paramètres réseau de votre système, puis réessayez.",
     "profileRouteRequired": "Ce profil n'a ni proxy ni VPN. Les lancements sans eux sont bloqués dans Réglages, sous Confidentialité.",
     "profileRouteUnavailable": "Le proxy ou le VPN de ce profil n'est pas disponible : le lancement a été arrêté pour garder votre adresse IP cachée. Attribuez au profil un proxy ou un VPN qui fonctionne.",
-    "wayfernLaunchArgsRequiresPro": "Les arguments de lancement personnalisés nécessitent Pro ou une offre supérieure. Effacez les arguments ou passez à une offre supérieure.",
     "wayfernLaunchArgInvalid": "Utilisez --name ou --name=value pour chaque argument. Les caractères de contrôle ne sont pas autorisés.",
     "wayfernLaunchArgReserved": "NullFrame gère {{argument}}. Supprimez cet argument.",
     "wayfernLaunchArgNotAllowed": "{{argument}} n'est pas un argument de lancement pris en charge. Supprimez-le.",
@@ -3255,8 +3222,6 @@
       "incomplete_expired": "Expiré",
       "paused": "En pause"
     },
-    "seePlans": "Voir les offres",
-    "manageSubscription": "Gérer l'abonnement",
     "hoursLeftOf": "{{left}} h restantes sur {{total}} h",
     "benefits": {
       "sync": "Synchronisez profils, proxys et groupes entre vos appareils",
@@ -3424,20 +3389,7 @@
       "grant": "Autoriser l'accès",
       "requesting": "Demande en cours…"
     },
-    "license": {
-      "title": "Licence",
-      "body": "NullFrame est open source et gratuit.",
-      "agree": "J'ai compris",
-      "personalTitle": "Usage personnel",
-      "personalDesc": "Gratuit à vie.",
-      "commercialTitle": "Usage commercial",
-      "commercialDesc": "Gratuit pendant une évaluation de 2 semaines. Ensuite, un forfait payant permet de maintenir et de faire prospérer le projet."
-    },
     "progress": "Progression de la configuration"
-  },
-  "wayfernBlocked": {
-    "title": "Ce n'est pas votre appareil principal",
-    "description": "L'automatisation du navigateur et les profils d'un autre système d'exploitation ne fonctionnent que sur votre appareil principal. Déconnectez-vous de NullFrame sur vos autres ordinateurs, puis réessayez."
   },
   "profileGenerationLimit": {
     "title": "Limite horaire de profils atteinte",
@@ -3531,10 +3483,6 @@
       "schedule": "Planification",
       "activity": "Activité",
       "team": "Équipe"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot chauffe vos profils sur une machine distante aux heures que vous choisissez : ils conservent leurs cookies et leur historique sans que votre ordinateur soit allumé."
     },
     "empty": {
       "title": "Aucun profil inscrit",
@@ -3803,7 +3751,6 @@
     },
     "actionBar": {
       "enrol": "Inscrire à Cookie Bot",
-      "proRequired": "Cookie Bot nécessite un forfait payant",
       "noneEligible": "Aucun des profils sélectionnés ne peut être chauffé à distance"
     },
     "actions": {
@@ -4122,8 +4069,6 @@
       "signedOutTitle": "Connectez-vous pour travailler avec votre agent",
       "signedOutBody": "Votre agent accède à NullFrame par votre compte NullFrame. Connectez-vous pour le relier.",
       "signedOutAction": "Ouvrir le compte",
-      "planTitle": "Le contrôle à distance ne fait pas partie de votre offre",
-      "planBody": "Pour connecter votre propre agent, il faut une offre qui inclut le contrôle à distance.",
       "planAction": "Ouvrir le compte",
       "remoteOffTitle": "Le contrôle à distance est désactivé",
       "remoteOffBody": "Votre agent se connecte à NullFrame par le contrôle à distance. Activez-le, puis ajoutez NullFrame à votre agent.",
@@ -4299,7 +4244,6 @@
       "deleted": "Recette supprimée",
       "deleteTitle": "Supprimer {{name}} ?",
       "deleteDescription": "La recette est supprimée de tous les appareils.",
-      "needsAutomation": "Les recettes ouvrent et pilotent des navigateurs : elles nécessitent donc le forfait Pro ou supérieur. Votre agent peut toujours gérer les profils, les proxys et les groupes.",
       "runAria": "Exécuter {{name}} maintenant",
       "runTitle": "Exécuter {{name}}",
       "runDescription": "NullFrame cloud rejoue les étapes une fois sur le profil que vous choisissez.",
@@ -4318,7 +4262,6 @@
       "new": "Nouvelle planification",
       "empty": "Aucune planification pour l'instant.",
       "needsRecipe": "Créez d'abord une recette dans l'onglet Recettes : une planification en lance une.",
-      "needsPlan": "Les recettes planifiées se lancent selon un calendrier, sur la flotte distante ou sur cet ordinateur. Elles font partie de Solo, Pro, Team et Enterprise.",
       "name": "Nom",
       "namePlaceholder": "Vérification nocturne",
       "recipe": "Recette",
@@ -4522,8 +4465,7 @@
         "weekly": "Chaque semaine",
         "custom": "Personnalisé",
         "day": "Jour",
-        "at": "Heure",
-        "needsPlan": "Les planifications nécessitent un forfait payant"
+        "at": "Heure"
       },
       "host": {
         "save": "Nouvelle routine",
@@ -4991,7 +4933,7 @@
       "network": "Réseau",
       "privacy": "Confidentialité et données",
       "connect": "Connecter",
-      "plan": "Inclus dans votre offre"
+      "features": "Fonctionnalités"
     },
     "progress": "{{read}} sur {{total}} lues",
     "unread": "Pas encore lue",
@@ -5409,8 +5351,6 @@
   },
   "previews": {
     "description": "Cliquez sur un aperçu pour mettre sa fenêtre au premier plan.",
-    "locked": "Les aperçus en direct des profils lancés font partie de Pro et des forfaits supérieurs.",
-    "seePlans": "Voir les forfaits",
     "empty": "Aucun profil n'est lancé",
     "emptyBody": "Lancez un profil pour voir sa fenêtre ici."
   },

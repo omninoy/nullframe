@@ -24,7 +24,6 @@ import {
 import { FOCUS_RING } from "@/components/ui/focus-ring";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ProBadge } from "@/components/ui/pro-badge";
 import {
   Tooltip,
   TooltipContent,
@@ -415,20 +414,14 @@ export function SyncConfigDialog({
                 className="flex-1"
                 disabled={cloudBlocked}
               >
-                <span className="flex items-center gap-2">
-                  {t("sync.cloud.tabLabel")}
-                  {cloudBlocked && <ProBadge />}
-                </span>
+                {t("sync.cloud.tabLabel")}
               </AnimatedTabsTrigger>
               <AnimatedTabsTrigger
                 value="self-hosted"
                 className="flex-1"
                 disabled={selfHostedBlocked}
               >
-                <span className="flex items-center gap-2">
-                  {t("sync.cloud.selfHostedTabLabel")}
-                  {selfHostedBlocked && <ProBadge />}
-                </span>
+                {t("sync.cloud.selfHostedTabLabel")}
               </AnimatedTabsTrigger>
             </AnimatedTabsList>
 

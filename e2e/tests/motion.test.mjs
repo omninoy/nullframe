@@ -52,6 +52,20 @@ async function resize(app, width, height) {
   const contentWidth = width - Math.max(0, before.width - viewport.width);
   const contentHeight = height - Math.max(0, before.height - viewport.height);
   await app.session.command("POST", "/window/rect", { width, height });
+  if (process.env.NULLFRAME_E2E_RECT_DEBUG) {
+    console.error(
+      "rect-debug before",
+      JSON.stringify(before),
+      "viewport",
+      JSON.stringify(viewport),
+      "post",
+      JSON.stringify(await app.session.command("GET", "/window/rect")),
+      "now",
+      JSON.stringify(
+        await app.execute("return { width: innerWidth, height: innerHeight };"),
+      ),
+    );
+  }
   // The native resize response precedes WebKit layout and painting. A capture
   // before those complete crops the previous frame to the new window size.
   await app.waitFor(
@@ -160,7 +174,13 @@ test("the welcome shows its recording whole on a tall window and drops it on a s
       }
       await app.capture("onboarding-intro-short");
       await app.clickText(en.welcome.next, { roles: ["button"] });
-      await app.waitForText(en.welcome.license.title);
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return Boolean(document.querySelector('#profile-name'));`,
+          ),
+        { timeoutMs: 4000, description: "the create dialog" },
+      );
       await assertContained(app, '[role="dialog"]');
     },
     { onboardingCompleted: false },

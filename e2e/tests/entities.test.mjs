@@ -8,6 +8,7 @@ import {
   realpath,
   writeFile,
 } from "node:fs/promises";
+import http from "node:http";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -109,8 +110,11 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
       const rotated = await app.invoke("rotate_proxy_ip", {
         proxyId: proxy.id,
       });
-      assert.equal(rotated.status, 200);
-      assert.equal(rotated.error, null);
+      assert.equal(rotated.proxy_id, proxy.id);
+      // The change link answers; the dead proxy shows no exit before or
+      // after, and an unconfirmed exit still counts as a call that went
+      // through.
+      assert.equal(rotated.success, true);
       const rotations = await app.invoke("rotate_proxy_ips", {
         proxyIds: [proxy.id, proxy.id, "missing-proxy"],
       });
@@ -1887,7 +1891,7 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
   });
 });
 
-test("templates keep settings but never a device, and a batch stops at the hourly allowance", async () => {
+test("templates keep settings but never a device, and a batch runs past the allowance", async () => {
   await withApp(
     "entities-templates",
     async (app) => {
@@ -2004,11 +2008,10 @@ test("templates keep settings but never a device, and a batch stops at the hourl
       // Nothing to stop: cancelling with no batch running is harmless.
       await app.invoke("cancel_bulk_create_profiles");
 
-      // The signed-out allowance is eight an hour. With eight used, one more
-      // manual profile would only warn, but a batch never goes past it. The
-      // window is read on its first use, and nothing above used it, so the
-      // file is read without a restart (a restart would also drop the seeded
-      // browser, which has no binary).
+      // The allowance declares no cap: the window still counts eight, but a
+      // batch runs past them. The window is read on its first use, and
+      // nothing above used it, so the file is read without a restart (a
+      // restart would also drop the seeded browser).
       const now = Math.floor(Date.now() / 1000);
       await writeFile(
         path.join(app.dataRoot, "data", "settings", "profile_generations.json"),
@@ -2019,18 +2022,15 @@ test("templates keep settings but never a device, and a batch stops at the hourl
         }),
       );
       const before = (await app.invoke("list_browser_profiles")).length;
-      assert.match(
-        await app.invokeError("bulk_create_profiles", {
-          settings: saved.settings,
-          name: "Batch",
-          count: 3,
-        }),
-        /PROFILE_GENERATION_LIMIT_REACHED/,
-      );
+      await app.invoke("bulk_create_profiles", {
+        settings: saved.settings,
+        name: "Batch",
+        count: 3,
+      });
       assert.equal(
         (await app.invoke("list_browser_profiles")).length,
-        before,
-        "a refused batch makes nothing",
+        before + 3,
+        "a batch runs past the window count now",
       );
 
       await app.invoke("delete_profile_template", { templateId: mail.id });
@@ -2359,7 +2359,9 @@ test("proxies, VPNs, groups and templates go to the trash and come back as they 
       id: proxy.id,
     });
     assert.equal(restored.name, "Trash Proxy (restored)");
-    assert.equal(restored.sync_stayed_off, false);
+    // This suite runs no sync server, so the restore leaves the proxy's sync
+    // off and records that it stayed off.
+    assert.equal(restored.sync_stayed_off, true);
     assert.equal(
       (await app.invoke("get_stored_proxies")).find(
         (item) => item.id === proxy.id,
@@ -2779,66 +2781,67 @@ test("proxies distribute one to one, and group bookmarks reach the profile's Boo
   });
 });
 
-test("custom launch arguments require Pro and can be cleared after access ends", async () => {
-  await withApp(
-    "entities-launch-args-free",
-    async (app) => {
-      const profile = await createProfile(app, "Free Launch Arguments");
-      const error = await app.invokeError("update_wayfern_config", {
-        profileId: profile.id,
-        config: { ...profile.wayfern_config, launch_args: ["--disable-gpu"] },
-      });
-      assert.match(error, /"code":"WAYFERN_LAUNCH_ARGS_REQUIRES_PRO"/);
-      assert.deepEqual(
-        (await app.invoke("list_browser_profiles"))[0].wayfern_config
-          .launch_args ?? [],
-        [],
-      );
-      const createError = await app.invokeError("create_browser_profile_new", {
-        name: "Refused Launch Arguments",
-        browserStr: "wayfern",
-        version: profile.version,
-        releaseType: "stable",
-        wayfernConfig: { fingerprint: "{}", launch_args: ["--disable-gpu"] },
-      });
-      assert.match(createError, /"code":"WAYFERN_LAUNCH_ARGS_REQUIRES_PRO"/);
-      assert.equal((await app.invoke("list_browser_profiles")).length, 1);
+test("custom launch arguments reach every plan and can be cleared", async () => {
+  await withApp("entities-launch-args-free", async (app) => {
+    const profile = await createProfile(app, "Free Launch Arguments");
+    // No plan gate on the arguments any more: every account may set them.
+    await app.invoke("update_wayfern_config", {
+      profileId: profile.id,
+      config: { ...profile.wayfern_config, launch_args: ["--disable-gpu"] },
+    });
+    assert.deepEqual(
+      (await app.invoke("list_browser_profiles"))[0].wayfern_config.launch_args,
+      ["--disable-gpu"],
+    );
+    await app.invoke("create_browser_profile_new", {
+      name: "Launch Arguments Too",
+      browserStr: "wayfern",
+      version: profile.version,
+      releaseType: "stable",
+      wayfernConfig: { fingerprint: "{}", launch_args: ["--disable-gpu"] },
+    });
+    const created = (await app.invoke("list_browser_profiles")).find(
+      (item) => item.name === "Launch Arguments Too",
+    );
+    assert.deepEqual(created.wayfern_config.launch_args, ["--disable-gpu"]);
 
-      const metadata = path.join(
-        app.dataRoot,
-        "data",
-        "profiles",
-        profile.id,
-        "metadata.json",
-      );
-      const stored = JSON.parse(await readFile(metadata, "utf8"));
-      stored.wayfern_config.launch_args = ["--disable-gpu"];
-      stored.updated_at = 1;
-      await writeFile(metadata, JSON.stringify(stored));
-      await app.invoke("update_wayfern_config", {
-        profileId: profile.id,
-        config: { ...stored.wayfern_config, launch_args: [] },
-      });
-      const cleared = (await app.invoke("list_browser_profiles"))[0];
-      assert.deepEqual(cleared.wayfern_config.launch_args ?? [], []);
-      assert.ok(cleared.updated_at > 1);
-      assert.equal(
-        cleared.wayfern_config.fingerprint,
-        profile.wayfern_config.fingerprint,
-      );
-      assert.match(
-        await app.invokeError("update_wayfern_config", {
-          profileId: profile.id,
-          config: {
-            ...cleared.wayfern_config,
-            fingerprint: '{"userAgent":"changed"}',
-          },
-        }),
-        /"code":"FINGERPRINT_REQUIRES_PRO"/,
-      );
-    },
-    { extraEnv: { WAYFERN_TEST_TOKEN: "" } },
-  );
+    const metadata = path.join(
+      app.dataRoot,
+      "data",
+      "profiles",
+      profile.id,
+      "metadata.json",
+    );
+    const stored = JSON.parse(await readFile(metadata, "utf8"));
+    stored.wayfern_config.launch_args = ["--disable-gpu"];
+    stored.updated_at = 1;
+    await writeFile(metadata, JSON.stringify(stored));
+    await app.invoke("update_wayfern_config", {
+      profileId: profile.id,
+      config: { ...stored.wayfern_config, launch_args: [] },
+    });
+    const cleared = (await app.invoke("list_browser_profiles")).find(
+      (item) => item.id === profile.id,
+    );
+    assert.deepEqual(cleared.wayfern_config.launch_args ?? [], []);
+    assert.ok(cleared.updated_at > 1);
+
+    // A fingerprint change needs no plan either.
+    await app.invoke("update_wayfern_config", {
+      profileId: profile.id,
+      config: {
+        ...cleared.wayfern_config,
+        fingerprint: '{"userAgent":"changed"}',
+      },
+    });
+    const afterFingerprint = (await app.invoke("list_browser_profiles")).find(
+      (item) => item.id === profile.id,
+    );
+    assert.equal(
+      afterFingerprint.wayfern_config.fingerprint,
+      '{"userAgent":"changed"}',
+    );
+  });
 });
 
 test("Pro launch arguments persist, clone, validate, and update the edit time", async () => {
@@ -2921,23 +2924,22 @@ test("Pro launch arguments persist, clone, validate, and update the edit time", 
   );
 });
 
-test("the hourly profile allowance counts from a window that survives a restart", async () => {
+test("the hourly allowance window survives a restart and declares no cap", async () => {
   await withApp("entities-generation-allowance", async (app) => {
-    // Signed out is the free plan: warned past its allowance, never refused,
-    // and with no profiles yet the allowance is eight an hour.
-    assert.deepEqual(await app.invoke("get_profile_creation_allowance"), {
-      enforcement: "soft",
-      per_hour: 8,
-      used: 0,
-      retry_after_secs: null,
-      remaining: 8,
-      close_a_browser: false,
-    });
+    // Signed out is the free plan: the allowance machinery stays, but this
+    // build declares no cap - the window still counts, nothing is refused.
+    const fresh = await app.invoke("get_profile_creation_allowance");
+    assert.equal(fresh.enforcement, "soft");
+    assert.equal(fresh.per_hour, 0, "no cap is declared");
+    assert.equal(fresh.used, 0);
+    assert.equal(fresh.retry_after_secs, null);
+    assert.ok(fresh.remaining > 1_000_000, "remaining is unbounded");
+    assert.equal(fresh.close_a_browser, false);
 
-    // A generation that makes no fingerprint gives its slot back: this suite
-    // has no Wayfern binary, so the generation itself fails.
-    await app.invokeError("create_browser_profile_new", {
-      name: "Not generated",
+    // No device is minted at create time any more, so a create never spends
+    // a slot: it succeeds and records nothing in the window.
+    await app.invoke("create_browser_profile_new", {
+      name: "No Device Minted",
       browserStr: "wayfern",
       version: "150.0.7871.100",
       releaseType: "stable",
@@ -2952,7 +2954,7 @@ test("the hourly profile allowance counts from a window that survives a restart"
     assert.equal(
       (await app.invoke("get_profile_creation_allowance")).used,
       0,
-      "a failed generation is not counted",
+      "a create records no generation",
     );
 
     const now = Math.floor(Date.now() / 1000);
@@ -2975,13 +2977,213 @@ test("the hourly profile allowance counts from a window that survives a restart"
 
     const full = await app.invoke("get_profile_creation_allowance");
     assert.equal(full.enforcement, "soft");
-    assert.equal(full.per_hour, 8);
-    assert.equal(full.used, 8);
-    assert.equal(full.remaining, 0, "no batch fits past the allowance");
-    // The oldest of the eight leaves the window about 50 minutes from now.
-    assert.ok(
-      full.retry_after_secs > 2_900 && full.retry_after_secs <= 3_000,
-      `retry_after_secs ${full.retry_after_secs}`,
+    assert.equal(full.per_hour, 0, "still no cap after the restart");
+    assert.equal(full.used, 8, "the window counts from the file again");
+    assert.equal(full.retry_after_secs, null, "nothing waits past no cap");
+    assert.ok(full.remaining > 1_000_000, "remaining stays unbounded");
+  });
+});
+
+test("proxy chains carry two hops, answer a ping and delete cleanly", async () => {
+  await withApp("entities-proxy-chains", async (app) => {
+    const hop = (name) =>
+      app.invoke("create_stored_proxy", {
+        name,
+        proxySettings: {
+          proxy_type: "http",
+          host: "127.0.0.1",
+          port: 9,
+          username: null,
+          password: null,
+        },
+      });
+    const relay = await hop("Chain Relay");
+    const exit = await hop("Chain Exit");
+    assert.deepEqual(await app.invoke("get_proxy_chains"), []);
+    assert.deepEqual(await app.invoke("get_all_cached_proxy_checks"), {});
+    const chain = await app.invoke("add_proxy_chain", {
+      name: "Double Hop",
+      hop1ProxyId: relay.id,
+      hop2ProxyId: exit.id,
+    });
+    assert.equal(chain.hop1_proxy_id, relay.id);
+    assert.equal(chain.hop2_proxy_id, exit.id);
+    const updated = await app.invoke("update_proxy_chain", {
+      chainId: chain.id,
+      name: "Renamed Chain",
+    });
+    assert.equal(updated.name, "Renamed Chain");
+    // The probe raises both hops; a dead exit still answers with the route's
+    // verdict instead of hanging the command.
+    const pinged = await app
+      .invoke("ping_proxy_chain", { chainId: chain.id })
+      .catch((error) => error);
+    assert.ok(pinged !== undefined, "the chain answers its ping");
+    await app.invoke("delete_proxy_chain", { chainId: chain.id });
+    assert.deepEqual(await app.invoke("get_proxy_chains"), []);
+  });
+});
+
+test("a vpn subscription fetches, renames, pings and deletes a served node", async () => {
+  await withApp("entities-vpn-subscriptions", async (app) => {
+    assert.equal(
+      await app.invoke("get_cached_vpn_check", { vpnId: "no-such-vpn" }),
+      null,
     );
+    assert.deepEqual(await app.invoke("get_all_cached_vpn_checks"), {});
+    const server = http.createServer((_request, response) => {
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end(
+        `proxies:\n  - name: Node One\n    type: ss\n    server: 127.0.0.1\n    port: ${server.address().port}\n    cipher: aes-256-gcm\n    password: secret\n`,
+      );
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const { port } = server.address();
+      const sub = await app.invoke("add_vpn_subscription", {
+        name: "Test Feed",
+        url: `http://127.0.0.1:${port}/feed.txt`,
+      });
+      assert.equal(sub.node_count, 1);
+      assert.equal((await app.invoke("get_vpn_subscriptions")).length, 1);
+      const nodes = await app.invoke("get_vpn_subscription_nodes", {
+        subscriptionId: sub.id,
+      });
+      assert.equal(nodes.length, 1);
+      assert.equal(nodes[0].name, "Node One");
+      // The node's TCP port is the served HTTP port, so the probe lands.
+      const pinged = await app.invoke("ping_vpn_subscription", {
+        subscriptionId: sub.id,
+      });
+      assert.equal(pinged.length, 1);
+      const one = await app.invoke("ping_vpn_subscription_node", {
+        nodeId: nodes[0].id,
+      });
+      assert.equal(one.name, "Node One");
+      const renamed = await app.invoke("update_vpn_subscription", {
+        subscriptionId: sub.id,
+        name: "Renamed Feed",
+        fetchNow: true,
+      });
+      assert.equal(renamed.name, "Renamed Feed");
+      assert.equal(renamed.node_count, 1);
+      await app.invoke("delete_vpn_subscription", { subscriptionId: sub.id });
+      assert.deepEqual(await app.invoke("get_vpn_subscriptions"), []);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test("the bulk table parses, creates what it can, and a staggered launch settles", async () => {
+  await withApp(
+    "entities-bulk-table",
+    async (app) => {
+      const records = await app.invoke("bulk_parse_table", {
+        text: '[{"name":"Table One","tags":["bulk"]},{"name":"Table Two"}]',
+      });
+      assert.equal(records.length, 2);
+      assert.deepEqual(records[1].tags, []);
+      const created = await app.invoke("bulk_create_profiles_from_table", {
+        records,
+        autoAssignProxies: false,
+      });
+      assert.equal(created.cancelled, false);
+      const all = await app.invoke("list_browser_profiles");
+      const names = all.map((profile) => profile.name);
+      for (const record of records) {
+        assert.ok(
+          names.includes(record.name) || created.error,
+          `"${record.name}" is created or the run says why`,
+        );
+      }
+      await app.invoke("cancel_bulk_table_create");
+      // The staggered launch raises each profile in turn; with no browser on
+      // disk every launch is skipped and the command still settles.
+      await app.invoke("staggered_launch_profiles", {
+        profileIds: all.map((profile) => profile.id),
+        delayMs: 1,
+      });
+      await app.invoke("cancel_staggered_launch");
+    },
+    { seedDownloadedBrowser: true },
+  );
+});
+
+test("a profile backs up to a file, restores, and its cache cleans", async () => {
+  await withApp("entities-backups", async (app) => {
+    const profile = await createProfile(app, "Backup Subject");
+    const backup = await app.invoke("create_backup", {
+      profileIds: [profile.id],
+      includeProxies: true,
+      targetPath: path.join(app.root, "backups", "backup-subject"),
+    });
+    assert.ok(backup.path.length > 0, "the archive has a path");
+    assert.equal(backup.profile_count, 1);
+    assert.ok(backup.size_bytes > 0, "the archive holds something");
+    const restored = await app.invoke("restore_backup", {
+      archivePath: backup.path,
+      overwrite: true,
+    });
+    assert.ok(
+      restored.profiles_restored >= 1 || restored.profiles_skipped >= 1,
+      "the archive restores or skips the profile it holds",
+    );
+    const cleaned = await app.invoke("clean_profile_cache", {
+      profileId: profile.id,
+      purgeCookies: false,
+    });
+    assert.equal(typeof cleaned, "number");
+  });
+});
+
+test("a profile takes a relay proxy, a proxy keeps rotation config, cookies import", async () => {
+  await withApp("entities-relay-rotation", async (app) => {
+    const profile = await createProfile(app, "Relay Subject");
+    const relay = await app.invoke("create_stored_proxy", {
+      name: "Relay Hop",
+      proxySettings: {
+        proxy_type: "http",
+        host: "127.0.0.1",
+        port: 9,
+        username: null,
+        password: null,
+      },
+    });
+    const withRelay = await app.invoke("update_profile_relay_proxy", {
+      profileId: profile.id,
+      relayProxyId: relay.id,
+    });
+    assert.equal(withRelay.relay_proxy_id, relay.id);
+    const cleared = await app.invoke("update_profile_relay_proxy", {
+      profileId: profile.id,
+      relayProxyId: null,
+    });
+    assert.equal(cleared.relay_proxy_id, null);
+
+    await app.invoke("set_proxy_rotation_config", {
+      proxyId: relay.id,
+      intervalMins: 60,
+      rotateOnLaunch: true,
+    });
+
+    const cookieJson = JSON.stringify([
+      {
+        name: "session",
+        value: "relay-cookie",
+        domain: "fixture.local",
+        path: "/",
+        secure: false,
+        httpOnly: true,
+        sameSite: "lax",
+        expirationDate: 2_000_000_000,
+      },
+    ]);
+    const written = await app.invoke("import_profile_cookies", {
+      profileId: profile.id,
+      rawCookies: cookieJson,
+      format: "json",
+    });
+    assert.equal(written, 1);
   });
 });

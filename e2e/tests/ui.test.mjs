@@ -1659,6 +1659,27 @@ async function dismissSurface(app) {
   await new Promise((resolve) => setTimeout(resolve, 100));
 }
 
+// A first sign-in on a fresh install opens the one-time paid welcome over
+// the page. Step past it so the rest of the test works behind an empty
+// backdrop; a sign-in the welcome already knows stays silent.
+async function closeWelcome(app) {
+  const opened = await app
+    .waitFor(
+      () =>
+        app.execute(
+          `return Boolean(document.querySelector('[role="dialog"]'));`,
+        ),
+      { timeoutMs: 4000, description: "the paid welcome" },
+    )
+    .catch(() => false);
+  if (!opened) return;
+  await dismissSurface(app);
+  await app.waitFor(
+    () => app.execute(`return !document.querySelector('[role="dialog"]');`),
+    { description: "the welcome closed" },
+  );
+}
+
 async function themeSnapshot(app) {
   return app.execute(
     `
@@ -3281,29 +3302,17 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
         [880, 500],
       ]) {
         await app.session.command("POST", "/window/rect", { width, height });
-        for (const step of ["intro", "license"]) {
-          const layout = await app.waitFor(
-            async () => {
-              const state = await welcomeLayout(app);
-              return state?.step === step ? state : null;
-            },
-            { description: `the ${step} step at ${width}x${height}` },
-          );
-          assert.ok(layout.inside, `${step} inside ${width}x${height}`);
-          assert.ok(!layout.scrolls, `${step} fits ${width}x${height}`);
-          assert.equal(layout.clip, false, "no cropped clip on a short window");
-          if (step === "intro") {
-            assert.equal(layout.focused, en.welcome.next, "Enter goes on");
-            await app.clickText(en.welcome.next, { roles: ["button"] });
-          } else {
-            assert.equal(layout.focused, en.welcome.license.agree);
-            await app.clickSelector('[data-slot="welcome-back"]');
-          }
-        }
-        await app.waitFor(
-          async () => (await welcomeLayout(app))?.step === "intro",
-          { description: "back on the intro" },
+        const layout = await app.waitFor(
+          async () => {
+            const state = await welcomeLayout(app);
+            return state?.step === "intro" ? state : null;
+          },
+          { description: `the intro step at ${width}x${height}` },
         );
+        assert.ok(layout.inside, `intro inside ${width}x${height}`);
+        assert.ok(!layout.scrolls, `intro fits ${width}x${height}`);
+        assert.equal(layout.clip, false, "no cropped clip on a short window");
+        assert.equal(layout.focused, en.welcome.next, "Enter goes on");
       }
       assert.equal(
         await app.execute(
@@ -3313,8 +3322,6 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
       );
 
       await app.clickText(en.welcome.next, { roles: ["button"] });
-      await app.waitForText(en.welcome.license.title);
-      await app.clickText(en.welcome.license.agree, { roles: ["button"] });
       if (process.platform === "darwin") {
         await app.waitFor(
           async () => {
@@ -4072,7 +4079,7 @@ test("a folder with no manifest fails with the translated reason, not a raw code
   });
 });
 
-test("scheduled recipes stay behind the plan, and a schedule is built from the form", async () => {
+test("scheduled recipes reach every plan, and a schedule is built from the form", async () => {
   await withApp(
     "ui-agent-schedules",
     async (app) => {
@@ -4138,25 +4145,32 @@ test("scheduled recipes stay behind the plan, and a schedule is built from the f
           event: "cloud-auth-changed",
           payload: null,
         });
+        await closeWelcome(app);
       };
 
-      // A plan without schedules never reaches the form.
+      // Every plan reaches the schedules form; only the paid welcome gates.
       await signIn("free");
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
       await app.waitFor(
         () =>
           app.execute(
-            `return Boolean(document.querySelector('[data-testid="agent-setup-plan"]'));`,
+            `return Boolean(document.querySelector('[data-testid="agent-tab-schedules"]'));`,
           ),
-        { description: "the one plan state" },
+        { description: "the schedules tab for a free account" },
       );
-      assert.equal(
+      await app.clickSelector('[data-testid="agent-tab-schedules"]');
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return document.querySelector('[data-slot="agent-schedule"]')?.innerText ?? null;`,
+          ),
+        { description: "the stored schedule" },
+      );
+      assert.match(
         await app.execute(
-          `return !document.querySelector('[data-slot="agent-schedules"]') &&
-             !document.querySelector('[data-testid^="agent-tab-"]');`,
+          `return document.querySelector('[data-slot="agent-schedule"]').innerText;`,
         ),
-        true,
-        "no views and no schedules list without the plan",
+        /Hourly check/,
       );
       await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
 
@@ -4306,27 +4320,8 @@ test("a launcher seat opens the team's profiles but cannot change them, and an o
           event: "cloud-auth-changed",
           payload: null,
         });
+        await closeWelcome(app);
       };
-      // A paid seat opens the one-time welcome; close it when it comes.
-      const closeWelcome = async () => {
-        const opened = await app
-          .waitFor(
-            () =>
-              app.execute(
-                `return Boolean(document.querySelector('[role="dialog"]'));`,
-              ),
-            { timeoutMs: 4000, description: "the paid welcome" },
-          )
-          .catch(() => false);
-        if (!opened) return;
-        await dismissSurface(app);
-        await app.waitFor(
-          () =>
-            app.execute(`return !document.querySelector('[role="dialog"]');`),
-          { description: "the welcome closed" },
-        );
-      };
-
       const launcherSeat = path.join(
         app.root,
         "nullframe",
@@ -4334,7 +4329,7 @@ test("a launcher seat opens the team's profiles but cannot change them, and an o
       );
       await writeFile(launcherSeat, "");
       await signIn("launcher");
-      await closeWelcome();
+      await closeWelcome(app);
       await app.waitFor(
         () =>
           app.execute(
@@ -4435,7 +4430,7 @@ test("a launcher seat opens the team's profiles but cannot change them, and an o
         },
       ]);
       await signIn("owner");
-      await closeWelcome();
+      await closeWelcome(app);
       await app.clickSelector(`[aria-label="${en.rail.account}"]`);
       await app.clickText(en.account.tabs.teamActivity, { roles: ["tab"] });
       await app.waitFor(
@@ -4701,6 +4696,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           event: "cloud-auth-changed",
           payload: null,
         });
+        await closeWelcome(app);
         await app.invoke("plugin:event|emit", {
           event: "agent-console-cleared",
           payload: null,
@@ -6793,9 +6789,10 @@ test("a freshly paid account is welcomed once and walked to its plan tips", asyn
           "synchronizer",
           "automation",
           "agent",
+          "team",
           "remoteControl",
         ],
-        "every capability the plan grants, in catalog order, and nothing it lacks",
+        "every feature tip, in catalog order",
       );
       await app.capture("paid-welcome");
 
@@ -7107,6 +7104,7 @@ test("a Pro user's fingerprint tab shows the device, and says why when it cannot
       event: "cloud-auth-changed",
       payload: null,
     });
+    await closeWelcome(app);
     await app.clickSelector(
       `[data-slot="profile-inspect-trigger"][data-profile-id="${created.id}"]`,
     );
@@ -7294,6 +7292,7 @@ test("Pro users can edit and save launch arguments in each profile", async () =>
           event: "cloud-auth-changed",
           payload: null,
         });
+        await closeWelcome(app);
         await openEditor();
         await app.waitFor(
           () =>
@@ -7909,6 +7908,7 @@ async function signInAs(app, id, plan, subscriptionStatus, extra = {}) {
     event: "cloud-auth-changed",
     payload: null,
   });
+  await closeWelcome(app);
 }
 
 const SYNC_SOURCE_LINE = '[data-slot="account-sync-source"]';
@@ -8143,6 +8143,7 @@ async function signInWithAgent(app, cloudUser) {
     event: "cloud-auth-changed",
     payload: null,
   });
+  await closeWelcome(app);
 }
 
 async function agentCallCount(app, command) {
@@ -8152,19 +8153,20 @@ async function agentCallCount(app, command) {
   );
 }
 
-test("without the agent entitlement nothing new renders and nothing is asked", async () => {
+test("without the agent entitlement the console opens all the same and asks for its data", async () => {
   await withApp("ui-agent-off", async (app) => {
     for (const name of ["Off One", "Off Two"]) {
       await createUiProfile(app, name);
     }
-    // Tripwires: any agent call while the flag is off is a failure.
-    for (const command of [
-      "get_agent_credits",
-      "list_agent_batches",
-      "list_agent_routines",
-      "list_agent_chats",
+    // Tripwires: the console asks for its data, and null credits must not
+    // break the page.
+    for (const [command, reply] of [
+      ["get_agent_credits", null],
+      ["list_agent_batches", []],
+      ["list_agent_routines", []],
+      ["list_agent_chats", []],
     ]) {
-      await stubCommand(app, command, null);
+      await stubCommand(app, command, reply);
     }
     await signInWithAgent(app, agentUser(false));
     await app.waitForText("Off Two");
@@ -8180,16 +8182,16 @@ test("without the agent entitlement nothing new renders and nothing is asked", a
       await app.execute(
         `return Boolean(document.querySelector('[data-bulk-action="agent-task"]'));`,
       ),
-      false,
-      "no Run task action without the agent",
+      true,
+      "the Run task action reaches every account",
     );
     await dismissSurface(app);
     await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
-    // A free account has no remote control: one plan state.
+    // A free account opens the full console: tabs and chat included.
     await app.waitFor(
       () =>
         app.execute(
-          `return Boolean(document.querySelector('[data-testid="agent-setup-plan"]'));`,
+          `return Boolean(document.querySelector('[data-testid="agent-tab-schedules"]'));`,
         ),
       { description: "the agent page" },
     );
@@ -8197,28 +8199,27 @@ test("without the agent entitlement nothing new renders and nothing is asked", a
     const shown = await app.execute(`return {
       tabs: [...document.querySelectorAll('[data-testid^="agent-tab-"]')].map((n) => n.dataset.testid),
       credits: Boolean(document.querySelector('[data-slot="agent-credits"]')),
-      tasks: Boolean(document.querySelector('[data-slot="agent-tasks"]')),
       chat: Boolean(document.querySelector('[data-slot="agent-chat"]')),
-      text: document.body.innerText,
     };`);
-    assert.deepEqual(shown.tabs, []);
-    assert.equal(shown.credits, false);
-    assert.equal(shown.tasks, false);
-    assert.equal(shown.chat, false);
-    for (const text of [
-      en.agent.chat.newChat,
-      en.agent.chat.placeholderStart,
-      en.agent.chat.saveRoutine,
-    ]) {
-      assert.ok(!shown.text.includes(text), `"${text}" must not render`);
-    }
+    assert.deepEqual(shown.tabs, [
+      "agent-tab-conversation",
+      "agent-tab-profiles",
+      "agent-tab-activity",
+      "agent-tab-recipes",
+      "agent-tab-schedules",
+    ]);
+    assert.equal(shown.chat, true, "the chat opens without the entitlement");
+    assert.equal(shown.credits, false, "null credits render no meter");
     for (const command of [
       "get_agent_credits",
       "list_agent_batches",
       "list_agent_routines",
       "list_agent_chats",
     ]) {
-      assert.equal(await agentCallCount(app, command), 0, `${command} called`);
+      assert.ok(
+        (await agentCallCount(app, command)) >= 1,
+        `${command} never asked`,
+      );
     }
   });
 });
@@ -8252,8 +8253,8 @@ test("with the agent and a Wayfern without the engine, a send says so in a toast
       { description: "the chat" },
     );
 
-    // A template fills the box and selects the part to change. Without a
-    // plan for schedules, its suggested schedule stays off.
+    // A template fills the box and selects the part to change; its schedule
+    // now presets for every plan.
     await app.clickSelector(
       '[data-slot="agent-template"][data-template="newOrders"]',
     );
@@ -8269,8 +8270,8 @@ test("with the agent and a Wayfern without the engine, a send says so in a toast
       await app.execute(
         `return document.querySelector('[data-slot="agent-repeat"]').dataset.repeat;`,
       ),
-      "once",
-      "no schedule without the plan",
+      "daily",
+      "the template's schedule presets for every plan",
     );
 
     // The send reaches the backend; an old Wayfern answers with a toast.
@@ -8794,7 +8795,7 @@ test("the chat runs a task in many profiles, saves it as a routine, schedules, r
   );
 });
 
-test("a run that asks waits for an answer in the run, and a free plan sees the way to schedules", async () => {
+test("a run that asks waits for an answer in the run, and schedules reach every plan", async () => {
   await withApp(
     "ui-agent-run-approval",
     async (app) => {
@@ -8813,14 +8814,13 @@ test("a run that asks waits for an answer in the run, and a free plan sees the w
         { description: "the composer set to run" },
       );
 
-      // Without the plan, schedules show the way to it.
+      // Every plan can schedule: no option is held back.
       await app.clickSelector('[data-slot="agent-repeat"]');
       assert.ok(
         await app.execute(
-          `return [...document.querySelectorAll('[data-slot="agent-repeat-option"]')]
-             .filter((n) => !["once", "manual"].includes(n.dataset.repeat))
-             .every((n) => n.disabled) &&
-             Boolean(document.querySelector('[data-slot="agent-repeat-plan"]'));`,
+          `const options = [...document.querySelectorAll('[data-slot="agent-repeat-option"]')]
+             .filter((n) => !["once", "manual"].includes(n.dataset.repeat));
+           return options.length > 0 && options.every((n) => !n.disabled);`,
         ),
       );
       await dismissSurface(app);
@@ -9367,8 +9367,8 @@ test("a chat asks the app to save, change, run and delete routines and to run in
       await waitChat(app, done(1), "the read calls");
       assert.match((await lastAnswer()).answer, /2 profiles and 0 routines/);
 
-      // A routine waits as a card; the person edits it before saving. A free
-      // plan sees the way to schedules and saves it to run by hand.
+      // A routine waits as a card; the person edits it before saving. The
+      // plan upsell is gone: every plan saves it to run by hand.
       await sendChat(app, "[host:save] Watch the fare every weekday");
       let card = await waitHostCard(app, "routines.save");
       const shown = await app.execute(
@@ -9376,14 +9376,12 @@ test("a chat asks the app to save, change, run and delete routines and to run in
          return {
            name: card.querySelector('[data-slot="chat-host-name-text"]').innerText,
            meta: card.querySelector('[data-slot="chat-host-meta"]').innerText,
-           plan: Boolean(card.querySelector('[data-slot="chat-host-plan"]')),
          };`,
         [card],
       );
       assert.equal(shown.name, "Fare watch");
       assert.match(shown.meta, /Atlas/);
       assert.match(shown.meta, /Borealis/);
-      assert.ok(shown.plan, "the plan line");
       assert.equal(
         (await chatState(app)).turns[1].status,
         "needs_approval",

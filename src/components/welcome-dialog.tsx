@@ -16,7 +16,7 @@ import { StepDots } from "@/components/ui/step-dots";
 import { StepTransition } from "@/components/ui/step-transition";
 import { usePermissions } from "@/hooks/use-permissions";
 
-type WelcomeStep = "intro" | "license" | "permissions";
+type WelcomeStep = "intro" | "permissions";
 
 function StepHeading({ title, body }: { title: ReactNode; body: ReactNode }) {
   return (
@@ -30,10 +30,9 @@ function StepHeading({ title, body }: { title: ReactNode; body: ReactNode }) {
 }
 
 /**
- * The first-run welcome: the intro, the licensing terms and, on macOS while a
- * permission is missing, the microphone and camera request. The browser
- * downloads in the background meanwhile; finishing or skipping hands over to
- * the app.
+ * The first-run welcome: the intro and, on macOS while a permission is
+ * missing, the microphone and camera request. The browser downloads in the
+ * background meanwhile; finishing or skipping hands over to the app.
  *
  * Steps travel, they do not fade in. Onboarding is the first thing a new
  * install shows and the only way past it is the button on the current step,
@@ -66,7 +65,6 @@ export function WelcomeDialog({
     (step === "permissions" || !isInitialized || !permissionsGranted);
   const visibleSteps: WelcomeStep[] = [
     "intro",
-    "license",
     ...(showPermissionsStep ? (["permissions"] as const) : []),
   ];
   const currentStepIndex = Math.max(0, visibleSteps.indexOf(step));
@@ -110,7 +108,7 @@ export function WelcomeDialog({
     onComplete,
   ]);
 
-  const acceptLicense = () => {
+  const finishIntro = () => {
     if (requiresSystemPermissions && !(isInitialized && permissionsGranted)) {
       go("permissions");
     } else {
@@ -157,49 +155,9 @@ export function WelcomeDialog({
           ref={primaryRef}
           size="sm"
           className="gap-1.5"
-          onClick={() => go("license")}
+          onClick={finishIntro}
         >
           {t("welcome.next")}
-          <LuArrowRight className="size-4 shrink-0" />
-        </Button>
-      );
-      break;
-
-    case "license":
-      body = (
-        <>
-          <StepHeading
-            title={t("welcome.license.title")}
-            body={t("welcome.license.body")}
-          />
-          <dl className="mx-auto flex max-w-[52ch] flex-col gap-2 text-center text-base/7 text-pretty sm:text-sm/6">
-            <div>
-              <dt className="font-medium text-foreground">
-                {t("welcome.license.personalTitle")}
-              </dt>
-              <dd className="text-muted-foreground">
-                {t("welcome.license.personalDesc")}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">
-                {t("welcome.license.commercialTitle")}
-              </dt>
-              <dd className="text-muted-foreground">
-                {t("welcome.license.commercialDesc")}
-              </dd>
-            </div>
-          </dl>
-        </>
-      );
-      primary = (
-        <Button
-          ref={primaryRef}
-          size="sm"
-          className="gap-1.5"
-          onClick={acceptLicense}
-        >
-          {t("welcome.license.agree")}
           <LuArrowRight className="size-4 shrink-0" />
         </Button>
       );

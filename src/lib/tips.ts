@@ -1,21 +1,6 @@
 import type { AppPage } from "@/components/rail-nav";
 import type { CoachAnchorId } from "@/lib/coach-mark";
-import type { BrowserProfile, Entitlements } from "@/types";
-
-/**
- * The plan capabilities a tip can be gated on. A tip that names one of these
- * is offered only when the signed-in plan grants it, so nobody is walked
- * through a feature they cannot open.
- */
-export type TipRequirement = Extract<
-  keyof Entitlements,
-  | "cloudBackup"
-  | "cookieBot"
-  | "crossOsFingerprints"
-  | "browserAutomation"
-  | "teamCollaboration"
-  | "remoteControl"
->;
+import type { BrowserProfile } from "@/types";
 
 /** Where a tip's action button takes the user. */
 export type TipAction =
@@ -28,20 +13,20 @@ export type TipAction =
   | { kind: "createProfile" }
   | { kind: "totp" };
 
-/** The catalog groups tips by these; `plan` holds every tip a plan unlocks. */
+/** The catalog groups tips by these. */
 export type TipSection =
   | "everyday"
   | "network"
   | "privacy"
   | "connect"
-  | "plan";
+  | "features";
 
 export const TIP_SECTIONS: readonly TipSection[] = [
   "everyday",
   "network",
   "privacy",
   "connect",
-  "plan",
+  "features",
 ];
 
 export type TipId =
@@ -146,7 +131,6 @@ export interface TipDefinition {
    * item that leads to it. The last one is always on screen.
    */
   anchors: readonly CoachAnchorId[];
-  requires?: TipRequirement;
   /**
    * The feature changes team data, which a launcher seat may not do, so the
    * tip is not offered there.
@@ -354,27 +338,24 @@ export const TIPS: readonly TipDefinition[] = [
   },
   {
     id: "cloudBackup",
-    section: "plan",
+    section: "features",
     action: { kind: "page", page: "account" },
     anchors: ["rail-account"],
-    requires: "cloudBackup",
     inUse: syncsProfiles,
   },
   {
     id: "cookieBot",
-    section: "plan",
+    section: "features",
     action: { kind: "page", page: "cookieBot" },
     anchors: ["rail-cookieBot"],
-    requires: "cookieBot",
     inUse: (usage) => usage.cookieBotEnrolled,
   },
   {
     id: "crossOs",
-    section: "plan",
+    section: "features",
     editsTeamData: true,
     action: { kind: "page", page: "profiles" },
     anchors: ["row-inspect", "new-profile", "rail-profiles"],
-    requires: "crossOsFingerprints",
     inUse: (usage) =>
       anyProfile(usage, (profile) => {
         const reported = profile.wayfern_config?.os;
@@ -384,42 +365,37 @@ export const TIPS: readonly TipDefinition[] = [
   },
   {
     id: "synchronizer",
-    section: "plan",
+    section: "features",
     action: { kind: "page", page: "profiles" },
     anchors: ["row-inspect", "rail-profiles"],
-    requires: "crossOsFingerprints",
     inUse: noted("synchronizer"),
   },
   {
     id: "automation",
-    section: "plan",
+    section: "features",
     action: { kind: "page", page: "integrations" },
     anchors: ["rail-integrations"],
-    requires: "browserAutomation",
     inUse: (usage) => usage.apiEnabled === true,
   },
   {
     id: "agent",
-    section: "plan",
+    section: "features",
     action: { kind: "page", page: "agent" },
     anchors: ["rail-agent"],
-    requires: "remoteControl",
     inUse: (usage) => usage.agentUsed === true,
   },
   {
     id: "team",
-    section: "plan",
+    section: "features",
     action: { kind: "page", page: "account" },
     anchors: ["rail-account"],
-    requires: "teamCollaboration",
     inUse: (usage) => usage.inTeam,
   },
   {
     id: "remoteControl",
-    section: "plan",
+    section: "features",
     action: { kind: "page", page: "integrations" },
     anchors: ["rail-integrations"],
-    requires: "remoteControl",
     inUse: (usage) => usage.remoteControlEnabled === true,
   },
 ];
@@ -433,24 +409,12 @@ export const INLINE_TIP_DELAY_MS = 4000;
  */
 export const FRESH_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
-export function isPlanTip(tip: TipDefinition): boolean {
-  return tip.requires !== undefined;
-}
-
 /**
- * The tips this seat may see: every essential, plus the plan tips its plan
- * unlocks, without the ones that change team data on a launcher seat.
+ * The tips this seat may see, without the ones that change team data on a
+ * launcher seat.
  */
-export function tipsFor(
-  entitlements: Pick<Entitlements, "active" | TipRequirement>,
-  launcher = false,
-): TipDefinition[] {
-  return TIPS.filter(
-    (tip) =>
-      (tip.requires === undefined ||
-        (entitlements.active && entitlements[tip.requires])) &&
-      !(launcher && tip.editsTeamData),
-  );
+export function tipsFor(launcher = false): TipDefinition[] {
+  return TIPS.filter((tip) => !(launcher && tip.editsTeamData));
 }
 
 export function isKnownTip(id: string): id is TipId {

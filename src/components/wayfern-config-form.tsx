@@ -26,7 +26,6 @@ import {
 import { SoftFields } from "@/components/ui/field-variant";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ProBadge } from "@/components/ui/pro-badge";
 import { RippleButton } from "@/components/ui/ripple";
 import {
   Select,
@@ -36,8 +35,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useCloudAuth } from "@/hooks/use-cloud-auth";
-import { getEntitlements } from "@/lib/entitlements";
 import { formatLanguageList, parseLanguageList } from "@/lib/language-list";
 import type {
   PersonaField,
@@ -183,8 +180,6 @@ interface WayfernConfigFormProps {
   isCreating?: boolean;
   forceAdvanced?: boolean;
   readOnly?: boolean;
-  crossOsUnlocked?: boolean;
-  limitedMode?: boolean;
   /** False when the caller shows its own operating system picker. */
   osPicker?: boolean;
   profileVersion?: string;
@@ -206,17 +201,11 @@ export function LaunchArgumentsEditor({
   readOnly: boolean;
 }) {
   const { t } = useTranslation();
-  const { user } = useCloudAuth();
-  const unlocked = getEntitlements(user).browserAutomation;
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <Label
-          htmlFor="wayfern-launch-args"
-          className="flex items-center gap-2"
-        >
+        <Label htmlFor="wayfern-launch-args">
           {t("fingerprint.launchArgs")}
-          {!unlocked && <ProBadge />}
         </Label>
         {config.launch_args?.some((arg) => arg.trim()) && (
           <RippleButton
@@ -236,7 +225,7 @@ export function LaunchArgumentsEditor({
         onChange={(event) => {
           onConfigChange("launch_args", event.target.value.split("\n"));
         }}
-        disabled={readOnly || !unlocked}
+        disabled={readOnly}
         placeholder={t("common.placeholders.example", {
           value: "--disable-gpu",
         })}
@@ -288,8 +277,6 @@ export function WayfernConfigForm({
   isCreating = false,
   forceAdvanced = false,
   readOnly = false,
-  crossOsUnlocked = true,
-  limitedMode = false,
   osPicker = true,
   profileVersion,
   profileBrowser,
@@ -351,7 +338,7 @@ export function WayfernConfigForm({
         result.identity_id ? undefined : result.fingerprint,
       );
       onConfigChange("identity_overrides", undefined);
-      if (result.identity_id && !limitedMode) {
+      if (result.identity_id) {
         setDevice({
           identityId: result.identity_id,
           fields: JSON.parse(result.fingerprint) as WayfernFingerprintConfig,
@@ -415,12 +402,7 @@ export function WayfernConfigForm({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: deviceAttempt is the Retry button, and a new attempt must read again
   useEffect(() => {
-    if (
-      !profileId ||
-      !identityId ||
-      limitedMode ||
-      device?.identityId === identityId
-    ) {
+    if (!profileId || !identityId || device?.identityId === identityId) {
       return;
     }
     let cancelled = false;
@@ -448,23 +430,14 @@ export function WayfernConfigForm({
     return () => {
       cancelled = true;
     };
-  }, [
-    profileId,
-    identityId,
-    limitedMode,
-    device?.identityId,
-    deviceAttempt,
-    t,
-  ]);
+  }, [profileId, identityId, device?.identityId, deviceAttempt, t]);
   const deviceRead =
     deviceStatus && deviceStatus.identityId === identityId
       ? deviceStatus
       : null;
   const deviceError = deviceRead?.error ?? null;
   const deviceLoading =
-    Boolean(profileId && identityId && !limitedMode) &&
-    !shownDevice &&
-    !deviceRead;
+    Boolean(profileId && identityId) && !shownDevice && !deviceRead;
 
   useEffect(() => {
     // The form's own edit: what it shows already matches, including a field
@@ -551,7 +524,7 @@ export function WayfernConfigForm({
    * whereas their absence is the truth. */
   const isIdentityDerived = config.identity_id != null;
 
-  const generateButton = profileVersion && (!isCreating || crossOsUnlocked) && (
+  const generateButton = profileVersion && (
     <LoadingButton
       isLoading={isGeneratingFingerprint}
       onClick={handleRegenerateClick}
@@ -589,20 +562,14 @@ export function WayfernConfigForm({
             <SelectContent>
               {(
                 ["windows", "macos", "linux", "android", "ios"] as WayfernOS[]
-              ).map((os) => {
-                const isDisabled = os !== currentOS && !crossOsUnlocked;
-                return (
-                  <SelectItem key={os} value={os} disabled={isDisabled}>
-                    <span className="flex items-center gap-2">
-                      {osLabels[os]}
-                      {isDisabled && <ProBadge />}
-                    </span>
-                  </SelectItem>
-                );
-              })}
+              ).map((os) => (
+                <SelectItem key={os} value={os}>
+                  {osLabels[os]}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-          {selectedOS !== currentOS && crossOsUnlocked && (
+          {selectedOS !== currentOS && (
             <Alert className="mt-2">
               <AlertDescription>
                 {t("fingerprint.crossOsWarning")}
@@ -763,12 +730,8 @@ export function WayfernConfigForm({
         </div>
       </div>
 
-      <div
-        className={
-          limitedMode ? "relative overflow-hidden rounded-lg" : undefined
-        }
-      >
-        {!limitedMode && (deviceLoading || deviceError) ? (
+      <div>
+        {deviceLoading || deviceError ? (
           <div
             data-slot="fingerprint-device-state"
             data-state={deviceError ? "failed" : "loading"}
@@ -801,29 +764,22 @@ export function WayfernConfigForm({
               </>
             )}
           </div>
+        ) : isEditingDisabled ? (
+          <Alert>
+            <AlertDescription>
+              {readOnly
+                ? t("fingerprint.editingDisabledRunning")
+                : t("fingerprint.editingDisabledRandomized")}
+            </AlertDescription>
+          </Alert>
         ) : (
-          !limitedMode &&
-          (isEditingDisabled ? (
-            <Alert>
-              <AlertDescription>
-                {readOnly
-                  ? t("fingerprint.editingDisabledRunning")
-                  : t("fingerprint.editingDisabledRandomized")}
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <Alert>
-              <AlertDescription>
-                {t("fingerprint.basicWarning")}
-              </AlertDescription>
-            </Alert>
-          ))
+          <Alert>
+            <AlertDescription>{t("fingerprint.basicWarning")}</AlertDescription>
+          </Alert>
         )}
 
         <fieldset
-          disabled={
-            readOnly || isEditingDisabled || limitedMode || deviceLoading
-          }
+          disabled={readOnly || isEditingDisabled || deviceLoading}
           className="space-y-6"
         >
           {/* User Agent and Platform */}
@@ -1728,20 +1684,14 @@ export function WayfernConfigForm({
                         "android",
                         "ios",
                       ] as WayfernOS[]
-                    ).map((os) => {
-                      const isDisabled = os !== currentOS && !crossOsUnlocked;
-                      return (
-                        <SelectItem key={os} value={os} disabled={isDisabled}>
-                          <span className="flex items-center gap-2">
-                            {osLabels[os]}
-                            {isDisabled && <ProBadge />}
-                          </span>
-                        </SelectItem>
-                      );
-                    })}
+                    ).map((os) => (
+                      <SelectItem key={os} value={os}>
+                        {osLabels[os]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                {selectedOS !== currentOS && crossOsUnlocked && (
+                {selectedOS !== currentOS && (
                   <Alert className="mt-2">
                     <AlertDescription>
                       {t("fingerprint.crossOsLimitations")}
@@ -1800,17 +1750,8 @@ export function WayfernConfigForm({
               </div>
 
               {/* Screen Resolution */}
-              <div
-                className={
-                  limitedMode
-                    ? "relative overflow-hidden rounded-lg"
-                    : undefined
-                }
-              >
-                <fieldset
-                  disabled={isEditingDisabled || limitedMode}
-                  className="space-y-3"
-                >
+              <div>
+                <fieldset disabled={isEditingDisabled} className="space-y-3">
                   <Label>{t("fingerprint.screenResolution")}</Label>
                   <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
                     <div className="space-y-2">
@@ -1899,23 +1840,6 @@ export function WayfernConfigForm({
                     </div>
                   </div>
                 </fieldset>
-                {limitedMode && (
-                  <>
-                    <div className="absolute inset-0 z-1 bg-background/30 backdrop-blur-[6px]" />
-                    <div className="absolute inset-y-0 left-0 z-2 w-6 bg-linear-to-r from-background to-transparent" />
-                    <div className="absolute inset-y-0 right-0 z-2 w-6 bg-linear-to-l from-background to-transparent" />
-                    <div className="absolute inset-x-0 top-0 z-2 h-6 bg-linear-to-b from-background to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 z-2 h-6 bg-linear-to-t from-background to-transparent" />
-                    <div className="absolute inset-0 z-3 flex items-center justify-center">
-                      <div className="flex items-center gap-2 rounded-md bg-background/80 px-3 py-1.5">
-                        <ProBadge />
-                        <span className="text-sm font-medium text-muted-foreground">
-                          {t("fingerprint.proFeature")}
-                        </span>
-                      </div>
-                    </div>
-                  </>
-                )}
               </div>
             </AnimatedTabsContent>
 

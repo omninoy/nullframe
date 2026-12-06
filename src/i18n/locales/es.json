@@ -189,15 +189,6 @@
       "requiresTeamOwner": "La sincronización cifrada requiere una cuenta de propietario de equipo",
       "requiresProOrOwner": "Disponible con un plan Pro o como propietario de equipo"
     },
-    "commercial": {
-      "title": "Licencia comercial",
-      "trialActive": "Prueba: {{days}} días, {{hours}} horas restantes",
-      "trialActiveDescription": "El uso comercial es gratuito durante la prueba. Al finalizar, todas las funciones siguen funcionando. El uso personal sigue siendo gratuito. Solo el uso comercial requerirá una licencia.",
-      "trialExpired": "Prueba expirada",
-      "trialExpiredDescription": "El uso personal sigue siendo gratuito. El uso comercial requiere una licencia.",
-      "subscriptionActive": "El plan {{plan}} está activo",
-      "subscriptionActiveDescription": "Tu suscripción a NullFrame está activa. El uso comercial está autorizado mientras tu plan esté vigente."
-    },
     "advanced": {
       "title": "Avanzado",
       "clearCache": "Limpiar toda la caché de versiones",
@@ -559,7 +550,6 @@
       "copyCookies": "Copiar cookies",
       "runSelected": "Ejecutar seleccionados",
       "stopSelected": "Detener seleccionados",
-      "proRequired": "Se requiere el plan Pro para ejecución/parada masiva",
       "distributeProxies": "Distribuir proxies",
       "runCount": "Ejecutar {{count}}",
       "stopCount": "Detener {{count}}",
@@ -972,9 +962,7 @@
       "disabledToast": "Sincronización deshabilitada",
       "syncQueued": "Sincronización en cola",
       "syncNow": "Sincronizar ahora",
-      "lastSynced": "Última sincronización",
-      "notConfigured": "Servicio de sincronización no configurado.",
-      "configureService": "Configurar servicio de sincronización"
+      "lastSynced": "Última sincronización"
     },
     "title": "Servicio de Sincronización",
     "config": {
@@ -1159,7 +1147,6 @@
       "remoteDescription": "Llama directamente al endpoint de MCP remoto o añádelo a un cliente que no está en la lista.",
       "response": "Respuesta",
       "language": "Lenguaje",
-      "paid": "Requiere un plan de pago",
       "tokenIncluded": "El código copiado incluye tu token completo. Mantenlo en privado.",
       "credentialIncluded": "El código copiado incluye tu credencial completa. Mantenla en privado.",
       "languages": {
@@ -1688,8 +1675,7 @@
     "launchArgs": "Argumentos de inicio",
     "launchArgsDescription": "Introduce un argumento por línea, como --name o --name=value. Solo se aceptan argumentos compatibles, por ejemplo --disable-gpu, --mute-audio o --disable-features=Name. NullFrame controla los argumentos de perfil, proxy, ventana y depuración.",
     "launchArgsSkipped": "No se usaron los argumentos de inicio personalizados de {{profile}}. {{reason}}",
-    "readingDevice": "Leyendo la huella digital de este perfil…",
-    "proFeature": "Esta función es de Pro"
+    "readingDevice": "Leyendo la huella digital de este perfil…"
   },
   "warnings": {
     "windowResizeTitle": "Dimensiones de ventana personalizadas",
@@ -1715,7 +1701,6 @@
   "crossOs": {
     "viewOnly": "Este perfil fue creado en {{os}} y no es compatible con este sistema",
     "cannotLaunch": "Este perfil fue creado en {{os}} y no es compatible con este sistema",
-    "cannotModify": "No se pueden modificar los ajustes de sincronización de un perfil de otro sistema operativo",
     "cannotLaunchUnknown": "Este perfil fue creado en otro sistema operativo y no se puede abrir aquí"
   },
   "profileInfo": {
@@ -1838,10 +1823,7 @@
       "unlockedDescription": "Sus datos siguen descifrados hasta que lo bloquees."
     },
     "fingerprint": {
-      "notSupported": "La edición de huellas digitales solo está disponible para perfiles Wayfern.",
-      "lockedTitle": "Ver y editar la huella digital es una función Pro",
-      "lockedDescription": "La información de tu dispositivo está protegida en cada perfil. Ver y editar la huella digital de un perfil requiere un plan de pago activo.",
-      "customValuesKept": "Tus valores de huella personalizados se conservan. Se aplican cuando la cuenta tiene un plan Pro activo."
+      "notSupported": "La edición de huellas digitales solo está disponible para perfiles Wayfern."
     },
     "syncStatusValue": {
       "waiting": "Esperando",
@@ -2018,13 +2000,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "La edición de huellas digitales es una función Pro",
-    "cookieCopyLocked": "La copia de cookies es una función Pro",
-    "cookieImportLocked": "La importación de cookies es una función Pro",
-    "cookieExportLocked": "La exportación de cookies es una función Pro",
-    "cookieManagementLocked": "La gestión de cookies es una función Pro",
-    "seePlans": "Función Pro. Ver planes"
+    "cookieManagementLocked": "La gestión de cookies es una función Pro"
   },
   "dnsBlocklist": {
     "title": "Lista de bloqueo DNS",
@@ -2417,14 +2393,6 @@
     "acceptButton": "Acepto",
     "acceptSuccess": "Términos aceptados correctamente",
     "acceptFailed": "Error al aceptar los términos",
-    "tryAgain": "Inténtalo de nuevo"
-  },
-  "commercialTrial": {
-    "title": "Periodo de prueba comercial expirado",
-    "description": "Tu periodo de prueba comercial de 2 semanas ha terminado.",
-    "body": "Si usas NullFrame con fines comerciales, debes adquirir una licencia comercial para continuar. Puedes seguir usándolo de forma personal gratis.",
-    "understandButton": "Entendido",
-    "failed": "Error al guardar el reconocimiento",
     "tryAgain": "Inténtalo de nuevo"
   },
   "permissionDialog": {
@@ -2946,7 +2914,6 @@
     "systemProxyUnreachable": "NullFrame no pudo conectarse a través del proxy del sistema {{proxy}}. Corrige o desactiva el proxy en la configuración de red del sistema e inténtalo de nuevo.",
     "profileRouteRequired": "Este perfil no tiene proxy ni VPN. Los inicios sin ellos están bloqueados en Ajustes, en Privacidad.",
     "profileRouteUnavailable": "El proxy o la VPN de este perfil no está disponible, así que el inicio se detuvo para mantener oculta tu dirección IP. Asigna al perfil un proxy o una VPN que funcione.",
-    "wayfernLaunchArgsRequiresPro": "Los argumentos de inicio personalizados requieren Pro o un plan superior. Borra los argumentos o mejora tu plan.",
     "wayfernLaunchArgInvalid": "Usa --name o --name=value para cada argumento. No se permiten caracteres de control.",
     "wayfernLaunchArgReserved": "NullFrame controla {{argument}}. Elimina este argumento.",
     "wayfernLaunchArgNotAllowed": "{{argument}} no es un argumento de inicio compatible. Elimínalo.",
@@ -3255,8 +3222,6 @@
       "incomplete_expired": "Caducada",
       "paused": "En pausa"
     },
-    "seePlans": "Ver planes",
-    "manageSubscription": "Gestionar suscripción",
     "hoursLeftOf": "Quedan {{left}} h de {{total}} h",
     "benefits": {
       "sync": "Sincroniza perfiles, proxies y grupos entre tus dispositivos",
@@ -3424,20 +3389,7 @@
       "grant": "Permitir acceso",
       "requesting": "Solicitando…"
     },
-    "license": {
-      "title": "Licencias",
-      "body": "NullFrame es de código abierto y de uso gratuito.",
-      "agree": "Entendido",
-      "personalTitle": "Uso personal",
-      "personalDesc": "Gratis para siempre.",
-      "commercialTitle": "Uso comercial",
-      "commercialDesc": "Gratis durante una evaluación de 2 semanas. Después, un plan de pago mantiene el proyecto en buen estado y próspero."
-    },
     "progress": "Progreso de la configuración"
-  },
-  "wayfernBlocked": {
-    "title": "No es tu dispositivo principal",
-    "description": "La automatización del navegador y los perfiles de otro sistema operativo solo funcionan en tu dispositivo principal. Cierra la sesión de NullFrame en tus otros equipos y vuelve a intentarlo."
   },
   "profileGenerationLimit": {
     "title": "Límite de perfiles por hora alcanzado",
@@ -3531,10 +3483,6 @@
       "schedule": "Programación",
       "activity": "Actividad",
       "team": "Equipo"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot calienta tus perfiles en una máquina remota a las horas que elijas, así conservan sus cookies y su historial sin que tu ordenador esté encendido."
     },
     "empty": {
       "title": "No hay perfiles inscritos",
@@ -3803,7 +3751,6 @@
     },
     "actionBar": {
       "enrol": "Inscribir en Cookie Bot",
-      "proRequired": "Cookie Bot requiere un plan de pago",
       "noneEligible": "Ninguno de los perfiles seleccionados se puede calentar en remoto"
     },
     "actions": {
@@ -4122,8 +4069,6 @@
       "signedOutTitle": "Inicia sesión para trabajar con tu agente",
       "signedOutBody": "Tu agente llega a NullFrame a través de tu cuenta de NullFrame. Inicia sesión para conectarlo.",
       "signedOutAction": "Abrir cuenta",
-      "planTitle": "El control remoto no forma parte de tu plan",
-      "planBody": "Para conectar tu propio agente necesitas un plan con control remoto.",
       "planAction": "Abrir cuenta",
       "remoteOffTitle": "El control remoto está desactivado",
       "remoteOffBody": "Tu agente se conecta a NullFrame mediante el control remoto. Actívalo y luego añade NullFrame a tu agente.",
@@ -4299,7 +4244,6 @@
       "deleted": "Receta eliminada",
       "deleteTitle": "¿Eliminar {{name}}?",
       "deleteDescription": "La receta se elimina de todos los dispositivos.",
-      "needsAutomation": "Las recetas abren y controlan navegadores, por eso requieren el plan Pro o superior. Tu agente puede seguir gestionando perfiles, proxies y grupos.",
       "runAria": "Ejecutar {{name}} ahora",
       "runTitle": "Ejecutar {{name}}",
       "runDescription": "NullFrame cloud reproduce los pasos una vez en el perfil que elijas.",
@@ -4318,7 +4262,6 @@
       "new": "Nueva programación",
       "empty": "Aún no hay programaciones.",
       "needsRecipe": "Primero crea una receta en la pestaña Recetas: una programación ejecuta una.",
-      "needsPlan": "Las recetas programadas se ejecutan según un calendario, en la flota remota o en este ordenador. Forman parte de Solo, Pro, Team y Enterprise.",
       "name": "Nombre",
       "namePlaceholder": "Revisión nocturna",
       "recipe": "Receta",
@@ -4522,8 +4465,7 @@
         "weekly": "Cada semana",
         "custom": "Personalizado",
         "day": "Día",
-        "at": "Hora",
-        "needsPlan": "Las programaciones necesitan un plan de pago"
+        "at": "Hora"
       },
       "host": {
         "save": "Nueva rutina",
@@ -4991,7 +4933,7 @@
       "network": "Red",
       "privacy": "Privacidad y datos",
       "connect": "Conectar",
-      "plan": "Incluido en tu plan"
+      "features": "Funciones"
     },
     "progress": "{{read}} de {{total}} leídos",
     "unread": "Sin leer",
@@ -5409,8 +5351,6 @@
   },
   "previews": {
     "description": "Haga clic en una vista previa para traer su ventana al frente.",
-    "locked": "Las vistas previas en vivo de los perfiles en ejecución forman parte de Pro y planes superiores.",
-    "seePlans": "Ver planes",
     "empty": "Ningún perfil está en ejecución",
     "emptyBody": "Inicia un perfil para ver su ventana aquí."
   },

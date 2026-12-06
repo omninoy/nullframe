@@ -189,15 +189,6 @@
       "requiresTeamOwner": "暗号化された同期にはチームオーナーのアカウントが必要です",
       "requiresProOrOwner": "Proプランまたはチームオーナーのみ利用できます"
     },
-    "commercial": {
-      "title": "商用ライセンス",
-      "trialActive": "トライアル: 残り {{days}} 日 {{hours}} 時間",
-      "trialActiveDescription": "トライアル期間中は商用利用が無料です。期間が終了してもすべての機能はそのまま使用できます。個人利用は引き続き無料で、商用利用のみライセンスが必要になります。",
-      "trialExpired": "トライアル期限切れ",
-      "trialExpiredDescription": "個人利用は引き続き無料です。商用利用にはライセンスが必要です。",
-      "subscriptionActive": "{{plan}} プランが有効です",
-      "subscriptionActiveDescription": "NullFrame のサブスクリプションが有効です。プランの期間中、商用利用がライセンスされます。"
-    },
     "advanced": {
       "title": "詳細設定",
       "clearCache": "すべてのバージョンキャッシュをクリア",
@@ -558,7 +549,6 @@
       "copyCookies": "Cookieをコピー",
       "runSelected": "選択を実行",
       "stopSelected": "選択を停止",
-      "proRequired": "一括実行・停止には Pro プランが必要です",
       "distributeProxies": "プロキシを配分",
       "runCount": "{{count}} 件を実行",
       "stopCount": "{{count}} 件を停止",
@@ -967,9 +957,7 @@
       "disabledToast": "同期が無効になりました",
       "syncQueued": "同期がキューに追加されました",
       "syncNow": "今すぐ同期",
-      "lastSynced": "最終同期",
-      "notConfigured": "同期サービスが設定されていません。",
-      "configureService": "同期サービスを設定"
+      "lastSynced": "最終同期"
     },
     "title": "同期サービス",
     "config": {
@@ -1150,7 +1138,6 @@
       "remoteDescription": "リモート MCP エンドポイントを直接呼び出すか、一覧にないクライアントに追加します。",
       "response": "レスポンス",
       "language": "言語",
-      "paid": "有料プランが必要です",
       "tokenIncluded": "コピーしたコードにはトークン全体が含まれます。他人に共有しないでください。",
       "credentialIncluded": "コピーしたコードには資格情報全体が含まれます。他人に共有しないでください。",
       "languages": {
@@ -1677,8 +1664,7 @@
     "launchArgs": "起動引数",
     "launchArgsDescription": "1 行に 1 つの引数を --name または --name=value の形式で入力します。使用できるのは対応している引数だけです（例: --disable-gpu、--mute-audio、--disable-features=Name）。プロファイル、プロキシ、ウィンドウ、デバッグの引数は NullFrame が管理します。",
     "launchArgsSkipped": "{{profile}} ではカスタム起動引数が使われませんでした。{{reason}}",
-    "readingDevice": "このプロファイルのフィンガープリントを読み込んでいます…",
-    "proFeature": "これはPro機能です"
+    "readingDevice": "このプロファイルのフィンガープリントを読み込んでいます…"
   },
   "warnings": {
     "windowResizeTitle": "カスタムウィンドウサイズ",
@@ -1704,7 +1690,6 @@
   "crossOs": {
     "viewOnly": "このプロファイルは{{os}}で作成されたもので、このシステムではサポートされていません",
     "cannotLaunch": "このプロファイルは{{os}}で作成されたもので、このシステムではサポートされていません",
-    "cannotModify": "他のOSのプロファイルの同期設定は変更できません",
     "cannotLaunchUnknown": "このプロファイルは別のオペレーティングシステムで作成されたため、ここでは起動できません"
   },
   "profileInfo": {
@@ -1827,10 +1812,7 @@
       "unlockedDescription": "ロックするまでデータは復号されたままです。"
     },
     "fingerprint": {
-      "notSupported": "フィンガープリント編集は Wayfern プロファイルでのみ利用できます。",
-      "lockedTitle": "フィンガープリントの表示と編集は Pro 機能です",
-      "lockedDescription": "デバイス情報はすべてのプロファイルで保護されています。プロファイルのフィンガープリントを表示・編集するには、有効な有料プランが必要です。",
-      "customValuesKept": "カスタムのフィンガープリント値は保存されています。アカウントに有効な Pro プランがあるときに適用されます。"
+      "notSupported": "フィンガープリント編集は Wayfern プロファイルでのみ利用できます。"
     },
     "syncStatusValue": {
       "waiting": "待機中",
@@ -2007,13 +1989,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "フィンガープリント編集はプロ機能です",
-    "cookieCopyLocked": "Cookieのコピーはプロ機能です",
-    "cookieImportLocked": "Cookieのインポートはプロ機能です",
-    "cookieExportLocked": "Cookieのエクスポートはプロ機能です",
-    "cookieManagementLocked": "Cookie管理はプロ機能です",
-    "seePlans": "Pro の機能。プランを見る"
+    "cookieManagementLocked": "Cookie管理はプロ機能です"
   },
   "dnsBlocklist": {
     "title": "DNSブロックリスト",
@@ -2398,14 +2374,6 @@
     "acceptButton": "同意します",
     "acceptSuccess": "規約に同意しました",
     "acceptFailed": "規約への同意に失敗しました",
-    "tryAgain": "もう一度お試しください"
-  },
-  "commercialTrial": {
-    "title": "商用試用期間が終了しました",
-    "description": "2 週間の商用試用期間が終了しました。",
-    "body": "商用目的で NullFrame を使用する場合は、続行するために商用ライセンスを購入する必要があります。個人利用は引き続き無料でお使いいただけます。",
-    "understandButton": "了解しました",
-    "failed": "確認の保存に失敗しました",
     "tryAgain": "もう一度お試しください"
   },
   "permissionDialog": {
@@ -2927,7 +2895,6 @@
     "systemProxyUnreachable": "システムプロキシ {{proxy}} 経由で接続できませんでした。システムのネットワーク設定でプロキシを修正するか無効にしてから、もう一度お試しください。",
     "profileRouteRequired": "このプロファイルにはプロキシも VPN もありません。設定の「プライバシー」で、これらなしの起動がブロックされています。",
     "profileRouteUnavailable": "このプロファイルのプロキシまたは VPN が利用できないため、IP アドレスを隠すために起動を停止しました。動作するプロキシまたは VPN をプロファイルに割り当ててください。",
-    "wayfernLaunchArgsRequiresPro": "カスタム起動引数には Pro 以上のプランが必要です。引数を削除するか、プランをアップグレードしてください。",
     "wayfernLaunchArgInvalid": "各引数には --name または --name=value を使用してください。制御文字は使用できません。",
     "wayfernLaunchArgReserved": "{{argument}} は NullFrame が管理します。この引数を削除してください。",
     "wayfernLaunchArgNotAllowed": "{{argument}} は対応していない起動引数です。削除してください。",
@@ -3235,8 +3202,6 @@
       "incomplete_expired": "期限切れ",
       "paused": "一時停止中"
     },
-    "seePlans": "プランを見る",
-    "manageSubscription": "サブスクリプションを管理",
     "hoursLeftOf": "残り {{left}} 時間（{{total}} 時間中）",
     "benefits": {
       "sync": "プロファイル、プロキシ、グループをデバイス間で同期",
@@ -3404,20 +3369,7 @@
       "grant": "アクセスを許可",
       "requesting": "リクエスト中…"
     },
-    "license": {
-      "title": "ライセンス",
-      "body": "NullFrame はオープンソースで、無料で利用できます。",
-      "agree": "了解しました",
-      "personalTitle": "個人利用",
-      "personalDesc": "永久に無料です。",
-      "commercialTitle": "商用利用",
-      "commercialDesc": "2週間の評価期間は無料です。その後は有料プランが必要で、これによりプロジェクトの維持と発展が支えられます。"
-    },
     "progress": "セットアップの進行状況"
-  },
-  "wayfernBlocked": {
-    "title": "プライマリデバイスではありません",
-    "description": "ブラウザの自動化と別のオペレーティングシステムのプロファイルは、プライマリデバイスでのみ実行できます。ほかのコンピューターで NullFrame からサインアウトしてから、もう一度お試しください。"
   },
   "profileGenerationLimit": {
     "title": "1時間あたりのプロファイル上限に達しました",
@@ -3511,10 +3463,6 @@
       "schedule": "スケジュール",
       "activity": "アクティビティ",
       "team": "チーム"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot は選んだ時刻にリモートマシンでプロファイルをウォームアップするため、お使いのコンピューターを起動していなくても Cookie と履歴が維持されます。"
     },
     "empty": {
       "title": "登録されたプロファイルはありません",
@@ -3766,7 +3714,6 @@
     },
     "actionBar": {
       "enrol": "Cookie Bot に登録",
-      "proRequired": "Cookie Bot には有料プランが必要です",
       "noneEligible": "選択したプロファイルはいずれもリモートでウォームアップできません"
     },
     "actions": {
@@ -4074,8 +4021,6 @@
       "signedOutTitle": "エージェントと連携するにはサインインしてください",
       "signedOutBody": "エージェントは NullFrame アカウントを通じて NullFrame に接続します。接続するにはサインインしてください。",
       "signedOutAction": "アカウントを開く",
-      "planTitle": "ご利用のプランにはリモート制御が含まれていません",
-      "planBody": "独自のエージェントを接続するには、リモート制御を含むプランが必要です。",
       "planAction": "アカウントを開く",
       "remoteOffTitle": "リモート制御がオフです",
       "remoteOffBody": "エージェントはリモート制御を通じて NullFrame に接続します。オンにしてから、エージェントに NullFrame を追加してください。",
@@ -4251,7 +4196,6 @@
       "deleted": "レシピを削除しました",
       "deleteTitle": "{{name}} を削除しますか？",
       "deleteDescription": "レシピはすべての端末から削除されます。",
-      "needsAutomation": "レシピはブラウザを開いて操作するため、Pro プラン以上が必要です。エージェントは引き続きプロファイル、プロキシ、グループを管理できます。",
       "runAria": "{{name}} を今すぐ実行",
       "runTitle": "{{name}} を実行",
       "runDescription": "NullFrame クラウドが、選んだプロファイルでステップを 1 回再生します。",
@@ -4270,7 +4214,6 @@
       "new": "新しいスケジュール",
       "empty": "スケジュールはまだありません。",
       "needsRecipe": "先に「レシピ」タブでレシピを作成してください。スケジュールはレシピを実行します。",
-      "needsPlan": "スケジュールされたレシピは予定どおりに、リモートフリートまたはこのコンピューターで実行されます。Solo、Pro、Team、Enterprise に含まれます。",
       "name": "名前",
       "namePlaceholder": "夜間チェック",
       "recipe": "レシピ",
@@ -4469,8 +4412,7 @@
         "weekly": "毎週",
         "custom": "カスタム",
         "day": "曜日",
-        "at": "時刻",
-        "needsPlan": "スケジュールには有料プランが必要です"
+        "at": "時刻"
       },
       "host": {
         "save": "新しいルーティン",
@@ -4938,7 +4880,7 @@
       "network": "ネットワーク",
       "privacy": "プライバシーとデータ",
       "connect": "連携",
-      "plan": "プランに含まれる機能"
+      "features": "機能"
     },
     "progress": "{{total}} 件中 {{read}} 件既読",
     "unread": "未読",
@@ -5353,8 +5295,6 @@
   },
   "previews": {
     "description": "プレビューをクリックすると、そのウィンドウを前面に出します。",
-    "locked": "実行中のプロファイルのライブプレビューは Pro 以上のプランに含まれます。",
-    "seePlans": "プランを見る",
     "empty": "実行中のプロファイルはありません",
     "emptyBody": "プロファイルを起動すると、そのウィンドウがここに表示されます。"
   },

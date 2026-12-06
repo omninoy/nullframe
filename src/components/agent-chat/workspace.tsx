@@ -233,7 +233,6 @@ export function AgentWorkspace({
   profiles,
   agentConsole,
   consoleState,
-  canSchedule,
   seed,
   onConnectAgent,
   onOpenAccount,
@@ -245,7 +244,6 @@ export function AgentWorkspace({
   profiles: BrowserProfile[];
   agentConsole: AgentConsole;
   consoleState: ConnectedAgentsState;
-  canSchedule: boolean;
   seed: ChatSeed | null;
   onConnectAgent: () => void;
   onOpenAccount: () => void;
@@ -316,7 +314,7 @@ export function AgentWorkspace({
     select({ kind: "new" });
     setFill({
       text: t(`agent.templates.items.${template.id}.prompt`),
-      repeat: templateRepeat(template, canSchedule),
+      repeat: templateRepeat(template),
       nonce: Date.now(),
     });
   };
@@ -418,8 +416,6 @@ export function AgentWorkspace({
     profiles: usable,
     groups,
     batches,
-    canSchedule,
-    onUpgrade: onOpenAccount,
     onOpen: select,
   };
 
@@ -427,8 +423,6 @@ export function AgentWorkspace({
     <Composer
       chat={shown}
       profileCount={chosen.length}
-      canSchedule={canSchedule}
-      onUpgrade={onOpenAccount}
       disabled={!shown && chosen.length === 0}
       focusKey={focusKey}
       onSend={send}
@@ -474,7 +468,6 @@ export function AgentWorkspace({
           agentConsole={agentConsole}
           profiles={profiles}
           onConnectAgent={onConnectAgent}
-          onOpenAccount={onOpenAccount}
         />
       );
     }
@@ -506,8 +499,6 @@ export function AgentWorkspace({
           lead={<SidebarToggle />}
           profiles={usable}
           groups={groups}
-          canSchedule={canSchedule}
-          onUpgrade={onOpenAccount}
           finishedRuns={finishedRuns}
           onSaved={(saved) => {
             adoptRoutines((current) => upsertRoutine(current, saved));
@@ -547,8 +538,6 @@ export function AgentWorkspace({
                 initial={selection.draft}
                 profiles={usable}
                 groups={groups}
-                canSchedule={canSchedule}
-                onUpgrade={onOpenAccount}
                 onCancel={() => {
                   select({ kind: "new" });
                 }}

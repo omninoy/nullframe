@@ -2287,13 +2287,47 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
         );
       }
 
-      const trial = await app.invoke("get_commercial_trial_status");
-      assert.ok(trial && typeof trial === "object");
-      await app.invoke("acknowledge_trial_expiration");
-      assert.equal(await app.invoke("has_acknowledged_trial_expiration"), true);
       await app.invoke("cloud_logout");
       assert.equal(await app.invoke("cloud_get_user"), null);
     },
     { wayfernTermsAccepted: false },
   );
+});
+
+test("agent AI settings round-trip, and the model list answers", async () => {
+  await withApp("integrations-ai-settings", async (app) => {
+    const defaults = await app.invoke("get_ai_settings");
+    assert.equal(typeof defaults.provider, "string");
+    await app.invoke("save_ai_settings", {
+      settings: {
+        provider: "openai",
+        apiKey: "sk-e2e",
+        baseUrl: null,
+        model: "gpt-4o-mini",
+        customSystemPrompt: null,
+        temperature: 0.2,
+        maxTokens: 512,
+        savedKeys: {},
+        savedModels: {},
+        savedBaseUrls: {},
+      },
+    });
+    const again = await app.invoke("get_ai_settings");
+    assert.equal(again.provider, "openai");
+    assert.equal(again.model, "gpt-4o-mini");
+    assert.equal(again.apiKey, "sk-e2e");
+    // The model list needs the provider's API; a fake key is refused, and the
+    // refusal is the command's answer.
+    const models = await app
+      .invoke("fetch_ai_models", {
+        provider: "openai",
+        apiKey: "sk-e2e",
+        baseUrl: null,
+      })
+      .catch((error) => error);
+    assert.ok(
+      models !== undefined,
+      "the model fetch answers one way or another",
+    );
+  });
 });

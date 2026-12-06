@@ -189,15 +189,6 @@
       "requiresTeamOwner": "加密同步需要团队所有者账户",
       "requiresProOrOwner": "Pro 计划或团队所有者可用"
     },
-    "commercial": {
-      "title": "商业许可",
-      "trialActive": "试用期：剩余 {{days}} 天 {{hours}} 小时",
-      "trialActiveDescription": "试用期内商业使用免费。试用期结束后，所有功能继续正常使用。个人使用仍然免费，只有商业使用需要许可证。",
-      "trialExpired": "试用期已过期",
-      "trialExpiredDescription": "个人使用仍然免费。商业使用需要许可证。",
-      "subscriptionActive": "{{plan}} 套餐已生效",
-      "subscriptionActiveDescription": "您的 NullFrame 订阅已激活。在订阅有效期内允许商业使用。"
-    },
     "advanced": {
       "title": "高级",
       "clearCache": "清除所有版本缓存",
@@ -558,7 +549,6 @@
       "copyCookies": "复制 Cookie",
       "runSelected": "运行所选",
       "stopSelected": "停止所选",
-      "proRequired": "批量运行/停止需要 Pro 套餐",
       "distributeProxies": "分配代理",
       "runCount": "运行 {{count}} 个",
       "stopCount": "停止 {{count}} 个",
@@ -967,9 +957,7 @@
       "disabledToast": "同步已禁用",
       "syncQueued": "同步已排队",
       "syncNow": "立即同步",
-      "lastSynced": "上次同步",
-      "notConfigured": "同步服务未配置。",
-      "configureService": "配置同步服务"
+      "lastSynced": "上次同步"
     },
     "title": "同步服务",
     "config": {
@@ -1150,7 +1138,6 @@
       "remoteDescription": "直接调用远程 MCP 端点，或将其添加到列表中没有的客户端。",
       "response": "响应",
       "language": "语言",
-      "paid": "需要付费套餐",
       "tokenIncluded": "复制的代码包含你的完整令牌。妥善保管。",
       "credentialIncluded": "复制的代码包含你的完整凭据。妥善保管。",
       "languages": {
@@ -1677,8 +1664,7 @@
     "launchArgs": "启动参数",
     "launchArgsDescription": "每行输入一个参数，格式为 --name 或 --name=value。只接受受支持的参数，例如 --disable-gpu、--mute-audio 或 --disable-features=Name。配置文件、代理、窗口和调试参数由 NullFrame 管理。",
     "launchArgsSkipped": "{{profile}} 未使用自定义启动参数。{{reason}}",
-    "readingDevice": "正在读取此配置文件的指纹…",
-    "proFeature": "这是 Pro 功能"
+    "readingDevice": "正在读取此配置文件的指纹…"
   },
   "warnings": {
     "windowResizeTitle": "自定义窗口尺寸",
@@ -1704,7 +1690,6 @@
   "crossOs": {
     "viewOnly": "此配置文件在 {{os}} 上创建，不受此系统支持",
     "cannotLaunch": "此配置文件在 {{os}} 上创建，不受此系统支持",
-    "cannotModify": "无法修改跨操作系统配置文件的同步设置",
     "cannotLaunchUnknown": "此配置文件在其他操作系统上创建，无法在此启动"
   },
   "profileInfo": {
@@ -1827,10 +1812,7 @@
       "unlockedDescription": "在你锁定之前，其数据保持解密状态。"
     },
     "fingerprint": {
-      "notSupported": "指纹编辑仅适用于 Wayfern 配置文件。",
-      "lockedTitle": "查看和编辑指纹是 Pro 功能",
-      "lockedDescription": "每个配置文件中都会保护你的设备信息。查看和编辑配置文件的指纹需要有效的付费方案。",
-      "customValuesKept": "你的自定义指纹值已保留。当账户拥有有效的 Pro 套餐时生效。"
+      "notSupported": "指纹编辑仅适用于 Wayfern 配置文件。"
     },
     "syncStatusValue": {
       "waiting": "等待中",
@@ -2007,13 +1989,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "指纹编辑是 Pro 功能",
-    "cookieCopyLocked": "Cookie 复制是 Pro 功能",
-    "cookieImportLocked": "Cookie 导入是 Pro 功能",
-    "cookieExportLocked": "Cookie 导出是 Pro 功能",
-    "cookieManagementLocked": "Cookie 管理是 Pro 功能",
-    "seePlans": "Pro 功能。查看套餐"
+    "cookieManagementLocked": "Cookie 管理是 Pro 功能"
   },
   "dnsBlocklist": {
     "title": "DNS 拦截列表",
@@ -2398,14 +2374,6 @@
     "acceptButton": "我接受",
     "acceptSuccess": "已成功接受条款",
     "acceptFailed": "接受条款失败",
-    "tryAgain": "重试"
-  },
-  "commercialTrial": {
-    "title": "商业试用期已过期",
-    "description": "你的 2 周商业试用期已结束。",
-    "body": "如果你将 NullFrame 用于商业目的,需要购买商业许可证才能继续。你仍然可以免费用于个人用途。",
-    "understandButton": "我明白了",
-    "failed": "保存确认失败",
     "tryAgain": "重试"
   },
   "permissionDialog": {
@@ -2927,7 +2895,6 @@
     "systemProxyUnreachable": "NullFrame 无法通过系统代理 {{proxy}} 连接。在系统网络设置中修正或关闭该代理，然后重试。",
     "profileRouteRequired": "此配置文件没有代理或 VPN。设置的“隐私”中已阻止在没有它们的情况下启动。",
     "profileRouteUnavailable": "此配置文件的代理或 VPN 不可用，为隐藏您的 IP 地址已停止启动。为该配置文件分配可用的代理或 VPN。",
-    "wayfernLaunchArgsRequiresPro": "自定义启动参数需要 Pro 或更高套餐。清除参数或升级套餐。",
     "wayfernLaunchArgInvalid": "每个参数使用 --name 或 --name=value 格式。不允许使用控制字符。",
     "wayfernLaunchArgReserved": "{{argument}} 由 NullFrame 管理。移除此参数。",
     "wayfernLaunchArgNotAllowed": "{{argument}} 不是受支持的启动参数。移除它。",
@@ -3235,8 +3202,6 @@
       "incomplete_expired": "已过期",
       "paused": "已暂停"
     },
-    "seePlans": "查看套餐",
-    "manageSubscription": "管理订阅",
     "hoursLeftOf": "剩余 {{left}} 小时，共 {{total}} 小时",
     "benefits": {
       "sync": "在设备之间同步配置文件、代理和分组",
@@ -3404,20 +3369,7 @@
       "grant": "允许访问",
       "requesting": "正在请求…"
     },
-    "license": {
-      "title": "许可",
-      "body": "NullFrame 是开源软件，可免费使用。",
-      "agree": "我知道了",
-      "personalTitle": "个人使用",
-      "personalDesc": "永久免费。",
-      "commercialTitle": "商业使用",
-      "commercialDesc": "在 2 周评估期内免费。之后需要付费方案，这有助于本项目的持续维护与发展。"
-    },
     "progress": "设置进度"
-  },
-  "wayfernBlocked": {
-    "title": "不是您的主设备",
-    "description": "浏览器自动化和其他操作系统的配置文件只能在您的主设备上运行。在其他电脑上退出 NullFrame 登录，然后重试。"
   },
   "profileGenerationLimit": {
     "title": "已达到每小时的配置文件上限",
@@ -3511,10 +3463,6 @@
       "schedule": "计划",
       "activity": "活动",
       "team": "团队"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot 会在你选择的时间于远程机器上养号，无需开着你的电脑也能保住 Cookie 和历史记录。"
     },
     "empty": {
       "title": "尚未加入任何配置文件",
@@ -3766,7 +3714,6 @@
     },
     "actionBar": {
       "enrol": "加入 Cookie Bot",
-      "proRequired": "Cookie Bot 需要付费套餐",
       "noneEligible": "所选配置文件都无法远程养号"
     },
     "actions": {
@@ -4074,8 +4021,6 @@
       "signedOutTitle": "登录后即可与你的智能体协作",
       "signedOutBody": "你的智能体通过你的 NullFrame 账户连接到 NullFrame。登录以连接它。",
       "signedOutAction": "打开账户",
-      "planTitle": "你的套餐不包含远程控制",
-      "planBody": "连接你自己的智能体需要包含远程控制的套餐。",
       "planAction": "打开账户",
       "remoteOffTitle": "远程控制已关闭",
       "remoteOffBody": "你的智能体通过远程控制连接到 NullFrame。先开启远程控制，然后将 NullFrame 添加到你的智能体。",
@@ -4251,7 +4196,6 @@
       "deleted": "已删除配方",
       "deleteTitle": "删除 {{name}}？",
       "deleteDescription": "配方会从所有设备上删除。",
-      "needsAutomation": "配方会打开并操控浏览器，因此需要 Pro 或更高方案。你的智能体仍可管理配置文件、代理和分组。",
       "runAria": "立即运行 {{name}}",
       "runTitle": "运行 {{name}}",
       "runDescription": "NullFrame 云会在你选择的配置文件上回放这些步骤一次。",
@@ -4270,7 +4214,6 @@
       "new": "新建计划",
       "empty": "还没有计划。",
       "needsRecipe": "先在“配方”标签页创建配方：计划会运行配方。",
-      "needsPlan": "计划配方会按日程在远程机群或此电脑上运行。包含在 Solo、Pro、Team 和 Enterprise 中。",
       "name": "名称",
       "namePlaceholder": "夜间检查",
       "recipe": "配方",
@@ -4469,8 +4412,7 @@
         "weekly": "每周",
         "custom": "自定义",
         "day": "星期",
-        "at": "时间",
-        "needsPlan": "定时运行需要付费套餐"
+        "at": "时间"
       },
       "host": {
         "save": "新建例程",
@@ -4938,7 +4880,7 @@
       "network": "网络",
       "privacy": "隐私与数据",
       "connect": "连接",
-      "plan": "您的套餐已包含"
+      "features": "功能"
     },
     "progress": "已读 {{read}} / {{total}}",
     "unread": "未读",
@@ -5353,8 +5295,6 @@
   },
   "previews": {
     "description": "点击预览即可将其窗口置于前台。",
-    "locked": "运行中配置文件的实时预览包含在 Pro 及更高套餐中。",
-    "seePlans": "查看套餐",
     "empty": "没有正在运行的配置文件",
     "emptyBody": "运行一个配置文件即可在此处看到它的窗口。"
   },

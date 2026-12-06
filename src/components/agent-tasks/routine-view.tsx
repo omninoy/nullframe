@@ -246,8 +246,6 @@ export function RoutineView({
   lead,
   profiles,
   groups,
-  canSchedule,
-  onUpgrade,
   finishedRuns,
   onSaved,
   onRan,
@@ -257,8 +255,6 @@ export function RoutineView({
   lead: ReactNode;
   profiles: BrowserProfile[];
   groups: GroupWithCount[];
-  canSchedule: boolean;
-  onUpgrade: () => void;
   /** Moves when a run finishes, so the history is read again. */
   finishedRuns: number;
   onSaved: (routine: AgentRoutine) => void;
@@ -379,8 +375,6 @@ export function RoutineView({
               initial={routine}
               profiles={profiles}
               groups={groups}
-              canSchedule={canSchedule}
-              onUpgrade={onUpgrade}
               onCancel={() => {
                 setEditing(false);
               }}

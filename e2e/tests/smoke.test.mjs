@@ -430,8 +430,8 @@ test("tray labels, hide-to-tray, and confirmed quit follow the native lifecycle"
 
 // NullFrame's own requests go through the proxy set in Settings > Network, for
 // people whose network reaches NullFrame's servers only through one. A local
-// CONNECT proxy records each tunnel, so a tunnel to nullframe.app proves
-// the app used it.
+// CONNECT proxy records each tunnel, so a tunnel to the version file's host
+// proves the app used it.
 test("NullFrame's own requests go through the proxy set for it", async () => {
   const tunnels = [];
   const proxy = net.createServer((client) => {
@@ -488,7 +488,9 @@ test("NullFrame's own requests go through the proxy set for it", async () => {
     });
     assert.equal(set, `http://127.0.0.1:${port}`, "no credentials come back");
     assert.ok(
-      tunnels.some((t) => t.target === "nullframe.app:443" && t.authorized),
+      tunnels.some(
+        (t) => t.target === "raw.githubusercontent.com:443" && t.authorized,
+      ),
       "the check reaches NullFrame's servers through the proxy, with its login",
     );
 
@@ -500,7 +502,9 @@ test("NullFrame's own requests go through the proxy set for it", async () => {
       browserStr: "wayfern",
     });
     assert.ok(
-      tunnels.slice(before).some((t) => t.target === "nullframe.app:443"),
+      tunnels
+        .slice(before)
+        .some((t) => t.target === "raw.githubusercontent.com:443"),
       "the version check goes through the proxy",
     );
 

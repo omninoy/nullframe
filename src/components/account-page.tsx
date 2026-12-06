@@ -1,12 +1,10 @@
 "use client";
 
 import { invoke } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuArrowRight,
-  LuArrowUpRight,
   LuCheck,
   LuCircleCheck,
   LuCloud,
@@ -49,15 +47,11 @@ import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
 import { translateBackendError } from "@/lib/backend-errors";
 import {
-  canUseCookieBot,
   canViewTeamActivity,
   effectivePlanOf,
-  getEntitlements,
   isTeamOwner,
 } from "@/lib/entitlements";
 import {
-  ACCOUNT_URL,
-  PRICING_URL,
   periodLabel,
   planLabel,
   subscriptionStatusLabel,
@@ -96,7 +90,7 @@ export function AccountPage({
   // the controls that spend them. Until this landed, `remote-sessions/quota`
   // had no caller anywhere and a customer's first sight of their allowance was
   // a refused launch.
-  const remoteHoursVisible = isLoggedIn && canUseCookieBot(user);
+  const remoteHoursVisible = isLoggedIn;
   const showTeamUsage = remoteHoursVisible && isTeamOwner(user);
   const showTeamActivity = isLoggedIn && canViewTeamActivity(user);
   // A member's own row says "free" because the owner pays. The plan the seat
@@ -284,16 +278,6 @@ export function AccountPage({
     return "muted";
   };
 
-  // Only the person who pays manages the subscription; a seat on a team does
-  // not see the action.
-  const planAction =
-    !isLoggedIn || !user || isTeamSeat
-      ? null
-      : effectivePlan === "free"
-        ? { label: t("account.seePlans"), url: PRICING_URL }
-        : user.teamId && user.teamRole !== "owner"
-          ? null
-          : { label: t("account.manageSubscription"), url: ACCOUNT_URL };
   const tabCount =
     1 +
     (showTeamUsage ? 1 : 0) +
@@ -475,25 +459,14 @@ export function AccountPage({
                           </LoadingButton>
                         </>
                       ) : (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="soft"
-                            onClick={() => void openUrl(PRICING_URL)}
-                            className="h-8 gap-1.5 rounded-lg text-xs"
-                          >
-                            {t("account.seePlans")}
-                            <LuArrowUpRight className="size-3.5" />
-                          </Button>
-                          <RippleButton
-                            size="sm"
-                            onClick={onOpenSignIn}
-                            className="h-8 gap-1.5 rounded-lg text-xs"
-                          >
-                            <LuCloud className="size-3.5" />
-                            {t("account.signIn")}
-                          </RippleButton>
-                        </>
+                        <RippleButton
+                          size="sm"
+                          onClick={onOpenSignIn}
+                          className="h-8 gap-1.5 rounded-lg text-xs"
+                        >
+                          <LuCloud className="size-3.5" />
+                          {t("account.signIn")}
+                        </RippleButton>
                       )}
                     </div>
                   </div>
@@ -533,18 +506,14 @@ export function AccountPage({
                     </dl>
                   )}
 
+                  {isLoggedIn && user && user.isPrimaryDevice === false && (
+                    <p className="flex items-start gap-2 text-xs text-warning-text">
+                      <LuTriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                      {t("account.automationPrimaryOnly")}
+                    </p>
+                  )}
                   {isLoggedIn &&
                     user &&
-                    getEntitlements(user).browserAutomation &&
-                    user.isPrimaryDevice === false && (
-                      <p className="flex items-start gap-2 text-xs text-warning-text">
-                        <LuTriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-                        {t("account.automationPrimaryOnly")}
-                      </p>
-                    )}
-                  {isLoggedIn &&
-                    user &&
-                    getEntitlements(user).browserAutomation &&
                     user.isPrimaryDevice === true &&
                     (user.deviceCount ?? 1) > 1 && (
                       <p className="flex items-start gap-2 text-xs text-success-text">
@@ -553,24 +522,8 @@ export function AccountPage({
                       </p>
                     )}
 
-                  {planAction && (
-                    <Button
-                      size="sm"
-                      variant="soft"
-                      data-slot="account-plan-action"
-                      onClick={() => void openUrl(planAction.url)}
-                      className="h-8 gap-1.5 self-start rounded-lg text-xs"
-                    >
-                      {planAction.label}
-                      <LuArrowUpRight className="size-3.5" />
-                    </Button>
-                  )}
-
                   {isLoggedIn && user && (
-                    <AccountSyncServer
-                      paid={getEntitlements(user).cloudBackup}
-                      teamSeat={Boolean(user.teamId)}
-                    />
+                    <AccountSyncServer teamSeat={Boolean(user.teamId)} />
                   )}
                 </SettingsPanel>
 

@@ -352,7 +352,7 @@ export function wireGuardFixture() {
 export function extensionZipBase64() {
   // A deterministic Manifest V3 ZIP containing only manifest.json. Generated
   // once and kept inline so the suite has no archiver dependency.
-  return "UEsDBBQAAAAAAE8K9Fxo1IfNawAAAGsAAAANAAAAbWFuaWZlc3QuanNvbnsibWFuaWZlc3RfdmVyc2lvbiI6MywibmFtZSI6IkRvbnV0IEUyRSBGaXh0dXJlIiwidmVyc2lvbiI6IjEuMC4wIiwiZGVzY3JpcHRpb24iOiJJc29sYXRlZCB0ZXN0IGV4dGVuc2lvbiJ9UEsBAhQDFAAAAAAATwr0XGjUh81rAAAAawAAAA0AAAAAAAAAAAAAAIABAAAAAG1hbmlmZXN0Lmpzb25QSwUGAAAAAAEAAQA7AAAAlgAAAAAA";
+  return "UEsDBBQAAAAAAAAAIQCnZtNbbwAAAG8AAAANAAAAbWFuaWZlc3QuanNvbnsibWFuaWZlc3RfdmVyc2lvbiI6MywibmFtZSI6Ik51bGxGcmFtZSBFMkUgRml4dHVyZSIsInZlcnNpb24iOiIxLjAuMCIsImRlc2NyaXB0aW9uIjoiSXNvbGF0ZWQgdGVzdCBleHRlbnNpb24ifVBLAQIUABQAAAAAAAAAIQCnZtNbbwAAAG8AAAANAAAAAAAAAAAAAAAAAAAAAABtYW5pZmVzdC5qc29uUEsFBgAAAAABAAEAOwAAAJoAAAAAAA==";
 }
 
 // 1980-01-01 00:00, the earliest timestamp the ZIP format can carry. Fixed so

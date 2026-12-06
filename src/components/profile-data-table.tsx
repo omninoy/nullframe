@@ -139,7 +139,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ProBadge } from "@/components/ui/pro-badge";
 import {
   Table,
   TableBody,
@@ -190,7 +189,6 @@ import {
   DNS_BLOCKLIST_LEVELS,
   dnsBlocklistLabelKey,
 } from "@/lib/dns-blocklist-levels";
-import { canUseCookieBot } from "@/lib/entitlements";
 import { extractCountryCode, formatRelativeTime } from "@/lib/flag-utils";
 import { formatBytes } from "@/lib/format-bytes";
 import {
@@ -372,7 +370,6 @@ interface TableMeta {
   syncStatuses: Record<string, { status: string; error?: string }>;
   onOpenProfileSyncDialog?: (profile: BrowserProfile) => void;
   onToggleProfileSync?: (profile: BrowserProfile) => void;
-  syncUnlocked?: boolean;
 
   // Country proxy creation (inline in proxy dropdown): the countries that
   // have no proxy yet.
@@ -408,7 +405,6 @@ interface TableMeta {
   onLaunchWithSync: (profile: BrowserProfile) => void;
 
   // Cookie Bot
-  cookieBotUnlocked: boolean;
   /** Narrow container: the bot column shows its state mark without the label. */
   cookieBotCompact: boolean;
   getProfileBotState: (profileId: string) => ProfileBotState;
@@ -2139,12 +2135,10 @@ interface ProfilesDataTableProps {
   onBulkStop?: () => void;
   /** Start an agent task on the selection. Set only when the agent is on. */
   onRunAgentTask?: () => void;
-  bulkActionsUnlocked?: boolean;
   onBulkExtensionGroupAssignment?: () => void;
   onAssignExtensionGroup?: (profileIds: string[]) => void;
   onOpenProfileSyncDialog?: (profile: BrowserProfile) => void;
   onToggleProfileSync?: (profile: BrowserProfile) => void;
-  syncUnlocked?: boolean;
   getProfileSyncInfo?: (profileId: string) =>
     | {
         session: SyncSessionInfo;
@@ -2220,12 +2214,10 @@ export function ProfilesDataTable({
   onBulkRun,
   onBulkStop,
   onRunAgentTask,
-  bulkActionsUnlocked = false,
   onBulkExtensionGroupAssignment,
   onAssignExtensionGroup,
   onOpenProfileSyncDialog,
   onToggleProfileSync,
-  syncUnlocked = false,
   getProfileSyncInfo,
   onLaunchWithSync,
   onSetPassword,
@@ -2345,12 +2337,11 @@ export function ProfilesDataTable({
 
   // Cookie Bot. Enrolments and live runs both live server-side, so the table
   // reads them from the shared store rather than from BrowserProfile.
-  const cookieBotUnlocked = canUseCookieBot(user);
   const {
     scheduleFor,
     liveSessionFor,
     refresh: refreshCookieBotState,
-  } = useCookieBot(cookieBotUnlocked, cookieBotScopeFor(user));
+  } = useCookieBot(true, cookieBotScopeFor(user));
   const [botPendingProfiles, setBotPendingProfiles] = React.useState<
     Set<string>
   >(new Set());
@@ -3178,7 +3169,6 @@ export function ProfilesDataTable({
       syncStatuses,
       onOpenProfileSyncDialog,
       onToggleProfileSync,
-      syncUnlocked,
 
       // Country proxy creation
       creatableCountries,
@@ -3199,7 +3189,6 @@ export function ProfilesDataTable({
       onLaunchWithSync: launchWithSync,
 
       // Cookie Bot
-      cookieBotUnlocked,
       cookieBotCompact,
       getProfileBotState,
       botPendingProfiles,
@@ -3271,7 +3260,6 @@ export function ProfilesDataTable({
       syncStatuses,
       onOpenProfileSyncDialog,
       onToggleProfileSync,
-      syncUnlocked,
       creatableCountries,
       loadCountries,
       handleCreateCountryProxy,
@@ -3280,7 +3268,6 @@ export function ProfilesDataTable({
       handoffFor,
       getProfileSyncInfo,
       launchWithSync,
-      cookieBotUnlocked,
       cookieBotCompact,
       getProfileBotState,
       botPendingProfiles,
@@ -4202,7 +4189,6 @@ export function ProfilesDataTable({
     const compactBot = containerWidth < BOT_LABEL_WIDTH;
     const candidates: FitColumn[] = [];
     for (const column of FIT_COLUMNS) {
-      if (column.id === "bot" && !cookieBotUnlocked) continue;
       if (choices[column.id] === false) continue;
       // The bot column has two shapes: a labelled state at full width, a
       // bare 28px mark when the table is narrow.
@@ -4229,7 +4215,6 @@ export function ProfilesDataTable({
     );
   }, [
     containerWidth,
-    cookieBotUnlocked,
     contentWants,
     view.preferences.visibility,
     view.preferences.sizing,
@@ -4254,11 +4239,9 @@ export function ProfilesDataTable({
       { id: "proxy", label: t("profiles.table.proxy") },
       { id: "ext", label: t("profiles.table.ext") },
       { id: "dns", label: t("profiles.table.dns") },
-      ...(cookieBotUnlocked
-        ? [{ id: "bot", label: t("profiles.table.bot") }]
-        : []),
+      { id: "bot", label: t("profiles.table.bot") },
     ],
-    [t, cookieBotUnlocked],
+    [t],
   );
   const configuredColumns = React.useMemo<ColumnDef<BrowserProfile>[]>(
     () =>
@@ -4335,7 +4318,7 @@ export function ProfilesDataTable({
         columnVisibility,
         view.preferences.visibility,
         ["select", "actions", "name", "settings"],
-        cookieBotUnlocked ? ["created_at"] : ["created_at", "bot"],
+        ["created_at"],
       ),
       columnSizing: view.preferences.sizing,
     },
@@ -5215,16 +5198,12 @@ export function ProfilesDataTable({
             <DataTableActionBarAction
               data-bulk-action="run"
               data-count={bulkCounts.run}
-              tooltip={
-                bulkActionsUnlocked
-                  ? t("profiles.actionBar.runSelected")
-                  : t("profiles.actionBar.proRequired")
-              }
+              tooltip={t("profiles.actionBar.runSelected")}
               label={t("profiles.actionBar.runCount", {
                 count: bulkCounts.run,
               })}
-              onClick={bulkActionsUnlocked ? onBulkRun : undefined}
-              disabled={!bulkActionsUnlocked || bulkCounts.run === 0}
+              onClick={onBulkRun}
+              disabled={bulkCounts.run === 0}
             >
               <LuPlay className="fill-current" />
             </DataTableActionBarAction>
@@ -5235,16 +5214,12 @@ export function ProfilesDataTable({
             <DataTableActionBarAction
               data-bulk-action="stop"
               data-count={bulkCounts.stop}
-              tooltip={
-                bulkActionsUnlocked
-                  ? t("profiles.actionBar.stopSelected")
-                  : t("profiles.actionBar.proRequired")
-              }
+              tooltip={t("profiles.actionBar.stopSelected")}
               label={t("profiles.actionBar.stopCount", {
                 count: bulkCounts.stop,
               })}
-              onClick={bulkActionsUnlocked ? onBulkStop : undefined}
-              disabled={!bulkActionsUnlocked || bulkCounts.stop === 0}
+              onClick={onBulkStop}
+              disabled={bulkCounts.stop === 0}
             >
               <LuSquare className="fill-current" />
             </DataTableActionBarAction>
@@ -5339,15 +5314,9 @@ export function ProfilesDataTable({
                 {t("profiles.actionBar.enableSync")}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem
-              disabled={!cookieBotUnlocked}
-              onSelect={() => {
-                if (cookieBotUnlocked) handleBulkCookieBotEnrol();
-              }}
-            >
+            <DropdownMenuItem onSelect={handleBulkCookieBotEnrol}>
               <LuMoon />
               {t("cookieBot.actionBar.enrol")}
-              {!cookieBotUnlocked && <ProBadge />}
             </DropdownMenuItem>
             {onBulkDelete && (
               <>

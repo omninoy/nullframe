@@ -37,16 +37,10 @@ function hostOf(server: string): string {
 
 /**
  * Where a signed-in account syncs, as one line of the account card. Several
- * stored servers make it a choice; on a paid plan, Change opens the address
- * of the account's own server.
+ * stored servers make it a choice; Change opens the address of the account's
+ * own server.
  */
-export function AccountSyncServer({
-  paid,
-  teamSeat,
-}: {
-  paid: boolean;
-  teamSeat: boolean;
-}) {
+export function AccountSyncServer({ teamSeat }: { teamSeat: boolean }) {
   const { t } = useTranslation();
   const formId = useId();
   const [source, setSource] = useState<SyncSourceState | null>(null);
@@ -80,8 +74,7 @@ export function AccountSyncServer({
   const selfHostedHost = source?.self_hosted_server
     ? hostOf(source.self_hosted_server)
     : null;
-  const showAccount =
-    accountHost !== null && (paid || source?.active === "account");
+  const showAccount = accountHost !== null;
   const options: { value: SyncSourceKind; label: string }[] = [
     { value: "cloud", label: t("account.ownServer.nullframeCloud") },
   ];
@@ -182,7 +175,7 @@ export function AccountSyncServer({
     [source, restartSync, t],
   );
 
-  if (!source || (!paid && options.length < 2)) return null;
+  if (!source) return null;
 
   const active = source.active ?? "cloud";
   const probeTone = {
@@ -224,21 +217,19 @@ export function AccountSyncServer({
         ) : (
           <span className="text-xs font-medium">{options[0].label}</span>
         )}
-        {paid && (
-          <Button
-            type="button"
-            size="sm"
-            variant="subtle"
-            aria-expanded={editing}
-            aria-controls={formId}
-            onClick={() => {
-              setEditing((open) => !open);
-            }}
-            className="ml-auto h-7 rounded-lg px-2 text-xs"
-          >
-            {t("account.ownServer.change")}
-          </Button>
-        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="subtle"
+          aria-expanded={editing}
+          aria-controls={formId}
+          onClick={() => {
+            setEditing((open) => !open);
+          }}
+          className="ml-auto h-7 rounded-lg px-2 text-xs"
+        >
+          {t("account.ownServer.change")}
+        </Button>
       </div>
 
       {(editing || active !== "cloud") && (
@@ -247,7 +238,7 @@ export function AccountSyncServer({
         </p>
       )}
 
-      <AnimatedDisclosureContent open={editing && paid}>
+      <AnimatedDisclosureContent open={editing}>
         <div id={formId} className="flex flex-col gap-3">
           <SoftFields>
             <div className="space-y-1.5">

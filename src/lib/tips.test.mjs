@@ -8,7 +8,6 @@ import {
   actionStaysOn,
   inlineTipCandidates,
   isKnownTip,
-  isPlanTip,
   pickInlineTip,
   pinnedTipFate,
   TIP_SECTIONS,
@@ -32,29 +31,9 @@ const IDLE = {
   noted: [],
 };
 
-const ALL_PLAN = {
-  active: true,
-  cloudBackup: true,
-  cookieBot: true,
-  crossOsFingerprints: true,
-  browserAutomation: true,
-  teamCollaboration: true,
-  remoteControl: true,
-};
-
 function ids(tips) {
   return tips.map((tip) => tip.id);
 }
-
-const NONE = {
-  active: false,
-  cloudBackup: false,
-  cookieBot: false,
-  crossOsFingerprints: false,
-  browserAutomation: false,
-  teamCollaboration: false,
-  remoteControl: false,
-};
 
 test("tip ids are unique and every tip has copy in every locale", () => {
   const ids = TIPS.map((tip) => tip.id);
@@ -87,30 +66,14 @@ test("tip ids are unique and every tip has copy in every locale", () => {
   }
 });
 
-test("a free install is offered every essential and no plan tip", () => {
-  const offered = tipsFor(NONE);
+test("every tip is offered to an install that uses nothing", () => {
+  const offered = tipsFor();
+  assert.equal(offered.length, TIPS.length);
   assert.ok(offered.length > 0);
-  assert.ok(offered.every((tip) => !isPlanTip(tip)));
-  assert.equal(offered.length, TIPS.filter((tip) => !isPlanTip(tip)).length);
-});
-
-test("a plan tip needs an active plan with that capability", () => {
-  const solo = { ...NONE, active: true, cloudBackup: true, cookieBot: true };
-  const offered = tipsFor(solo).map((tip) => tip.id);
-  assert.ok(offered.includes("cloudBackup"));
-  assert.ok(offered.includes("cookieBot"));
-  assert.ok(!offered.includes("team"), "solo has no team collaboration");
-  assert.ok(!offered.includes("remoteControl"));
-
-  const lapsed = { ...solo, active: false };
-  assert.ok(
-    tipsFor(lapsed).every((tip) => !isPlanTip(tip)),
-    "a lapsed plan is offered only the essentials",
-  );
 });
 
 test("a launcher seat is not offered tips for features it may not change", () => {
-  const launcher = ids(tipsFor(ALL_PLAN, true));
+  const launcher = ids(tipsFor(true));
   for (const id of [
     "groups",
     "statuses",
@@ -124,30 +87,30 @@ test("a launcher seat is not offered tips for features it may not change", () =>
     assert.ok(launcher.includes(id), `${id} works on a launcher seat`);
   }
   assert.deepEqual(
-    ids(tipsFor(ALL_PLAN, true)),
-    ids(tipsFor(ALL_PLAN).filter((tip) => !tip.editsTeamData)),
+    ids(tipsFor(true)),
+    ids(tipsFor().filter((tip) => !tip.editsTeamData)),
   );
 });
 
 test("a pinned tip the seat lost is released, an unknown one closed", () => {
-  const free = tipsFor(NONE);
-  assert.equal(pinnedTipFate("trash", free), "check");
+  const all = tipsFor();
+  assert.equal(pinnedTipFate("trash", all), "check");
   assert.equal(
-    pinnedTipFate("cookieBot", free),
+    pinnedTipFate("crossOs", tipsFor(true)),
     "release",
-    "a plan tip after the plan is gone goes back to the pool unread",
+    "a team-data tip a launcher seat may not change goes back to the pool unread",
   );
-  assert.equal(pinnedTipFate("cookieBot", tipsFor(ALL_PLAN)), "check");
-  assert.equal(pinnedTipFate("retiredTip", free), "close");
+  assert.equal(pinnedTipFate("cookieBot", all), "check");
+  assert.equal(pinnedTipFate("retiredTip", all), "close");
 });
 
 test("only ids in the catalog count as known tips", () => {
-  assert.ok(isKnownTip("cookieBot"), "a plan tip is known without the plan");
+  assert.ok(isKnownTip("cookieBot"));
   assert.ok(!isKnownTip("retiredTip"));
 });
 
 test("the inline flow picks one unseen tip at random", () => {
-  const offered = tipsFor(NONE);
+  const offered = tipsFor();
   assert.equal(
     pickInlineTip(offered, [], IDLE, () => 0),
     offered[0],
@@ -178,12 +141,12 @@ test("the inline flow picks one unseen tip at random", () => {
 });
 
 test("an install that uses nothing yet is offered every unseen tip", () => {
-  const offered = tipsFor(ALL_PLAN);
+  const offered = tipsFor();
   assert.deepEqual(ids(inlineTipCandidates(offered, [], IDLE)), ids(offered));
 });
 
 test("a tip for a feature already in use is skipped", () => {
-  const offered = tipsFor(ALL_PLAN);
+  const offered = tipsFor();
   const skipped = (usage) =>
     ids(offered).filter(
       (id) => !ids(inlineTipCandidates(offered, [], usage)).includes(id),
@@ -279,16 +242,13 @@ test("a tip for a feature already in use is skipped", () => {
   }
 });
 
-test("every tip has a section, and the plan section is exactly the plan tips", () => {
+test("every tip has a section, and the features section holds the feature tips", () => {
   for (const tip of TIPS) {
     assert.ok(TIP_SECTIONS.includes(tip.section), `${tip.id}: ${tip.section}`);
-    assert.equal(
-      tip.section === "plan",
-      isPlanTip(tip),
-      `${tip.id} is in the plan section only if a plan unlocks it`,
-    );
     assert.equal(typeof tip.inUse, "function", `${tip.id} has a usage check`);
   }
+  const featureSection = TIPS.filter((tip) => tip.section === "features");
+  assert.ok(featureSection.length > 0, "the features section is not empty");
   const order = TIPS.map((tip) => TIP_SECTIONS.indexOf(tip.section));
   assert.deepEqual(
     order,
@@ -307,7 +267,7 @@ test("an action stays on the page only when it names that page", () => {
 });
 
 test("the pick skips tips in use and gives up when nothing is left", () => {
-  const offered = tipsFor(NONE);
+  const offered = tipsFor();
   const unseen = ["dnsBlocklist", "trash"];
   const seen = ids(offered).filter((id) => !unseen.includes(id));
   const dnsOn = { ...IDLE, profiles: [{ dns_blocklist: "light" }] };

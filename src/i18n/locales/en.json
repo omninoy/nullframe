@@ -189,15 +189,6 @@
       "requiresTeamOwner": "Encrypted sync requires a Team owner account",
       "requiresProOrOwner": "Available with a Pro plan or as a Team owner"
     },
-    "commercial": {
-      "title": "Commercial license",
-      "trialActive": "Trial: {{days}} days, {{hours}} hours remaining",
-      "trialActiveDescription": "Commercial use is free during the trial. When the trial ends, all features keep working. Personal use stays free. Only commercial use needs a license.",
-      "trialExpired": "Trial expired",
-      "trialExpiredDescription": "Personal use remains free. Commercial use requires a license.",
-      "subscriptionActive": "{{plan}} plan is active",
-      "subscriptionActiveDescription": "Your NullFrame subscription is active. Commercial use is licensed for the duration of your plan."
-    },
     "advanced": {
       "title": "Advanced",
       "clearCache": "Clear all version cache",
@@ -558,7 +549,6 @@
       "copyCookies": "Copy cookies",
       "runSelected": "Run selected",
       "stopSelected": "Stop selected",
-      "proRequired": "Pro plan required for bulk run/stop",
       "distributeProxies": "Distribute proxies",
       "runCount": "Run {{count}}",
       "stopCount": "Stop {{count}}",
@@ -967,9 +957,7 @@
       "disabledToast": "Sync disabled",
       "syncQueued": "Sync queued",
       "syncNow": "Sync Now",
-      "lastSynced": "Last Synced",
-      "notConfigured": "Sync service not configured.",
-      "configureService": "Configure Sync Service"
+      "lastSynced": "Last Synced"
     },
     "title": "Account",
     "config": {
@@ -1150,7 +1138,6 @@
       "remoteDescription": "Call the remote MCP endpoint directly, or add it to a client that is not in the list.",
       "response": "Response",
       "language": "Language",
-      "paid": "Needs a paid plan",
       "tokenIncluded": "Copied code includes your full token. Keep it private.",
       "credentialIncluded": "Copied code includes your full credential. Keep it private.",
       "languages": {
@@ -1677,8 +1664,7 @@
     "launchArgs": "Launch arguments",
     "launchArgsDescription": "Enter one argument per line, as --name or --name=value. Only supported arguments are accepted, for example --disable-gpu, --mute-audio or --disable-features=Name. NullFrame controls the profile, proxy, window and debugging arguments.",
     "launchArgsSkipped": "Custom launch arguments were not used for {{profile}}. {{reason}}",
-    "readingDevice": "Reading this profile's fingerprint…",
-    "proFeature": "This is a Pro feature"
+    "readingDevice": "Reading this profile's fingerprint…"
   },
   "warnings": {
     "windowResizeTitle": "Custom Window Dimensions",
@@ -1704,7 +1690,6 @@
   "crossOs": {
     "viewOnly": "This profile was created on {{os}} and is not supported on this system",
     "cannotLaunch": "This profile was created on {{os}} and is not supported on this system",
-    "cannotModify": "Cannot modify sync settings for a cross-OS profile",
     "cannotLaunchUnknown": "This profile was created on a different operating system and can't be launched here"
   },
   "profileInfo": {
@@ -1827,10 +1812,7 @@
       "unlockedDescription": "Its data stays decrypted until you lock it."
     },
     "fingerprint": {
-      "notSupported": "Fingerprint editing is only available for Wayfern profiles.",
-      "lockedTitle": "Viewing & editing the fingerprint is a Pro feature",
-      "lockedDescription": "Your device information is protected in every profile. Viewing and editing a profile's fingerprint requires an active paid plan.",
-      "customValuesKept": "Your custom fingerprint values are kept. They apply when the account has an active Pro plan."
+      "notSupported": "Fingerprint editing is only available for Wayfern profiles."
     },
     "syncStatusValue": {
       "waiting": "Waiting",
@@ -2007,13 +1989,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "Fingerprint editing is a Pro feature",
-    "cookieCopyLocked": "Cookie copying is a Pro feature",
-    "cookieImportLocked": "Cookie import is a Pro feature",
-    "cookieExportLocked": "Cookie export is a Pro feature",
-    "cookieManagementLocked": "Cookie management is a Pro feature",
-    "seePlans": "Pro feature. See plans"
+    "cookieManagementLocked": "Cookie management is a Pro feature"
   },
   "dnsBlocklist": {
     "title": "DNS blocklist",
@@ -2398,14 +2374,6 @@
     "acceptButton": "I Accept",
     "acceptSuccess": "Terms accepted successfully",
     "acceptFailed": "Could not accept terms",
-    "tryAgain": "Try again"
-  },
-  "commercialTrial": {
-    "title": "Commercial Trial Expired",
-    "description": "Your 2-week commercial trial period has ended.",
-    "body": "If you are using NullFrame for business purposes, you need to purchase a commercial license to continue. You can still use it for personal use for free.",
-    "understandButton": "I Understand",
-    "failed": "Could not save acknowledgment",
     "tryAgain": "Try again"
   },
   "permissionDialog": {
@@ -2927,7 +2895,6 @@
     "systemProxyUnreachable": "NullFrame could not connect through the system proxy {{proxy}}. Fix or turn off the proxy in your system network settings, then try again.",
     "profileRouteRequired": "This profile has no proxy or VPN. Launches without one are blocked in Settings, under Privacy.",
     "profileRouteUnavailable": "The proxy or VPN of this profile is not available, so the launch was stopped to keep your IP address hidden. Assign a working proxy or VPN to the profile.",
-    "wayfernLaunchArgsRequiresPro": "Custom launch arguments require Pro or a higher plan. Clear the arguments or upgrade your plan.",
     "wayfernLaunchArgInvalid": "Use --name or --name=value for each argument. Control characters are not permitted.",
     "wayfernLaunchArgReserved": "NullFrame controls {{argument}}. Remove this argument.",
     "wayfernLaunchArgNotAllowed": "{{argument}} is not a supported launch argument. Remove it.",
@@ -3235,8 +3202,6 @@
       "incomplete_expired": "Expired",
       "paused": "Paused"
     },
-    "seePlans": "See plans",
-    "manageSubscription": "Manage subscription",
     "hoursLeftOf": "{{left}} h left of {{total}} h",
     "benefits": {
       "sync": "Sync profiles, proxies and groups between your devices",
@@ -3404,20 +3369,7 @@
       "grant": "Allow access",
       "requesting": "Requesting…"
     },
-    "license": {
-      "title": "Licensing",
-      "body": "NullFrame is open source and free to use.",
-      "agree": "I understand",
-      "personalTitle": "Personal use",
-      "personalDesc": "Free forever.",
-      "commercialTitle": "Commercial use",
-      "commercialDesc": "Free for a 2-week evaluation. After that, a paid plan keeps the project maintained and thriving."
-    },
     "progress": "Setup progress"
-  },
-  "wayfernBlocked": {
-    "title": "Not your primary device",
-    "description": "Browser automation and profiles for another operating system run only on your primary device. Sign out of NullFrame on your other computers, then try again."
   },
   "profileGenerationLimit": {
     "title": "Hourly profile limit reached",
@@ -3511,10 +3463,6 @@
       "schedule": "Schedule",
       "activity": "Activity",
       "team": "Team"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot warms your profiles on a remote machine at the times you pick, so they keep their cookies and their history without your computer being on."
     },
     "empty": {
       "title": "No profiles are enrolled",
@@ -3766,7 +3714,6 @@
     },
     "actionBar": {
       "enrol": "Enrol in Cookie Bot",
-      "proRequired": "Cookie Bot requires a paid plan",
       "noneEligible": "None of the selected profiles can be warmed remotely"
     },
     "actions": {
@@ -4074,8 +4021,6 @@
       "signedOutTitle": "Sign in to work with your agent",
       "signedOutBody": "Your agent reaches NullFrame through your NullFrame account. Sign in to connect it.",
       "signedOutAction": "Open account",
-      "planTitle": "Remote control is not part of your plan",
-      "planBody": "Connecting your own agent needs a plan that includes remote control.",
       "planAction": "Open account",
       "remoteOffTitle": "Remote control is off",
       "remoteOffBody": "Your agent connects to NullFrame through remote control. Turn it on, then add NullFrame to your agent.",
@@ -4251,7 +4196,6 @@
       "deleted": "Recipe deleted",
       "deleteTitle": "Delete {{name}}?",
       "deleteDescription": "The recipe is removed from every device.",
-      "needsAutomation": "Recipes open and drive browsers, so they need the Pro plan or higher. Your agent can still manage profiles, proxies and groups.",
       "runAria": "Run {{name}} now",
       "runTitle": "Run {{name}}",
       "runDescription": "NullFrame cloud replays the steps once on the profile you choose.",
@@ -4270,7 +4214,6 @@
       "new": "New schedule",
       "empty": "No schedules yet.",
       "needsRecipe": "Make a recipe on the Recipes tab first: a schedule runs one.",
-      "needsPlan": "Scheduled recipes run on a calendar, on the remote fleet or on this computer. They are part of Solo, Pro, Team and Enterprise.",
       "name": "Name",
       "namePlaceholder": "Nightly check",
       "recipe": "Recipe",
@@ -4469,8 +4412,7 @@
         "weekly": "Every week",
         "custom": "Custom",
         "day": "Day",
-        "at": "Time",
-        "needsPlan": "Schedules need a paid plan"
+        "at": "Time"
       },
       "host": {
         "save": "New routine",
@@ -4938,7 +4880,7 @@
       "network": "Network",
       "privacy": "Privacy and data",
       "connect": "Connect",
-      "plan": "Included in your plan"
+      "features": "Features"
     },
     "progress": "{{read}} of {{total}} read",
     "unread": "Not read yet",
@@ -5353,8 +5295,6 @@
   },
   "previews": {
     "description": "Click a preview to bring its window to the front.",
-    "locked": "Live previews of running profiles are part of Pro and higher plans.",
-    "seePlans": "See plans",
     "empty": "No profile is running",
     "emptyBody": "Run a profile to see its window here."
   },

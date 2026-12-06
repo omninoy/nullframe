@@ -9,7 +9,6 @@ import {
   LuArrowLeft,
   LuCalendarClock,
   LuHourglass,
-  LuLock,
   LuMessagesSquare,
   LuPause,
   LuPlay,
@@ -48,15 +47,9 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
-import { ProBadge } from "@/components/ui/pro-badge";
 import { Textarea } from "@/components/ui/textarea";
 import type { AgentConsole } from "@/hooks/use-agent-console";
 import { MAX_TEXT_CHARS, profileRollup, quotaLeft } from "@/lib/agent-console";
-import {
-  canUseRemoteControl,
-  canUseScheduledAutomation,
-  getEntitlements,
-} from "@/lib/entitlements";
 import type { McpRemoteStatus } from "@/lib/mcp";
 import { showSuccessToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
@@ -140,11 +133,7 @@ export function useConnectedAgents({
   }, []);
 
   const signedIn = cloudUser !== null;
-  const blocker: "signedOut" | "plan" | null = !signedIn
-    ? "signedOut"
-    : !canUseRemoteControl(cloudUser)
-      ? "plan"
-      : null;
+  const blocker: "signedOut" | null = !signedIn ? "signedOut" : null;
 
   const effectiveSessionId =
     selectedSessionId !== null &&
@@ -167,9 +156,6 @@ export function useConnectedAgents({
     remote,
     remoteKnown,
     blocker,
-    automation: getEntitlements(cloudUser).browserAutomation,
-    // Solo keeps recipes for the schedules it pays for, without on-demand runs.
-    scheduled: canUseScheduledAutomation(cloudUser),
     sessionId: effectiveSessionId,
     setSessionId: setSelectedSessionId,
     composerProfileId,
@@ -448,36 +434,6 @@ export function ConnectedAgentsNav({
   );
 }
 
-function PlanPanel({
-  testId,
-  title,
-  body,
-  onOpenAccount,
-}: {
-  testId: string;
-  title: string;
-  body: string;
-  onOpenAccount: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <SetupPanel testId={testId} icon={<LuLock />} title={title} body={body}>
-      <div className="flex items-center gap-2">
-        <ProBadge />
-        <Button
-          size="sm"
-          variant="soft"
-          className="h-8 rounded-lg text-xs"
-          data-testid={`${testId}-account`}
-          onClick={onOpenAccount}
-        >
-          {t("agent.setup.planAction")}
-        </Button>
-      </div>
-    </SetupPanel>
-  );
-}
-
 /** The console's main pane: the view chosen in its sidebar. */
 export function ConnectedAgentsPane({
   tab,
@@ -486,7 +442,6 @@ export function ConnectedAgentsPane({
   agentConsole,
   profiles,
   onConnectAgent,
-  onOpenAccount,
 }: {
   tab: ConsoleTab;
   onTab: (tab: ConsoleTab) => void;
@@ -494,7 +449,6 @@ export function ConnectedAgentsPane({
   agentConsole: AgentConsole;
   profiles: BrowserProfile[];
   onConnectAgent: () => void;
-  onOpenAccount: () => void;
 }) {
   const { t } = useTranslation();
   const profileNames = useMemo(
@@ -513,16 +467,6 @@ export function ConnectedAgentsPane({
   };
 
   const body = () => {
-    if (blocker === "plan") {
-      return (
-        <PlanPanel
-          testId="agent-setup-plan"
-          title={t("agent.setup.planTitle")}
-          body={t("agent.setup.planBody")}
-          onOpenAccount={onOpenAccount}
-        />
-      );
-    }
     switch (tab) {
       case "conversation": {
         const ready = agentConsole.loaded && remoteKnown;
@@ -653,34 +597,14 @@ export function ConnectedAgentsPane({
           />
         );
       case "recipes":
-        return state.automation || state.scheduled ? (
+        return (
           <AgentRecipes
             profiles={profiles}
-            canRunOnDesktop={state.automation}
             desktopConnected={remote?.connected ?? false}
-          />
-        ) : (
-          <PlanPanel
-            testId="agent-recipes-plan"
-            title={t("agent.tabs.recipes")}
-            body={t("agent.recipes.needsAutomation")}
-            onOpenAccount={onOpenAccount}
           />
         );
       case "schedules":
-        return state.scheduled ? (
-          <AgentSchedules
-            profiles={profiles}
-            canRunOnDesktop={state.automation}
-          />
-        ) : (
-          <PlanPanel
-            testId="agent-schedules-plan"
-            title={t("agent.tabs.schedules")}
-            body={t("agent.schedules.needsPlan")}
-            onOpenAccount={onOpenAccount}
-          />
-        );
+        return <AgentSchedules profiles={profiles} />;
     }
   };
 
@@ -690,12 +614,7 @@ export function ConnectedAgentsPane({
       data-tab={tab}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
     >
-      <PaneHeader
-        lead={<SidebarToggle />}
-        title={
-          blocker === "plan" ? t("agent.console.title") : t(`agent.tabs.${tab}`)
-        }
-      />
+      <PaneHeader lead={<SidebarToggle />} title={t(`agent.tabs.${tab}`)} />
       {blocker === null && <PausedBanner agentConsole={agentConsole} />}
       <div className="flex min-h-0 flex-1 flex-col">{body()}</div>
     </section>

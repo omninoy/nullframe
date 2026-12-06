@@ -33,7 +33,6 @@ import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
 import { useSyncPasswordSet } from "@/hooks/use-sync-password";
 import { translateBackendError } from "@/lib/backend-errors";
-import { getEntitlements } from "@/lib/entitlements";
 import { MOTION_SPRING } from "@/lib/motion";
 import {
   type RemoteHandoffState,
@@ -98,8 +97,8 @@ export async function lockProfileNow(
 
 /**
  * Whether the account and the profile allow opening it on a leased host: a
- * plan with interactive remote sessions, and Regular sync, so the host can
- * pull the profile and hand it back.
+ * signed-in account, and Regular sync, so the host can pull the profile and
+ * hand it back.
  */
 export function useCanRunRemote(
   profile: BrowserProfile,
@@ -107,12 +106,9 @@ export function useCanRunRemote(
   handoffState: RemoteHandoffState | null | undefined,
 ): boolean {
   const { user } = useCloudAuth();
-  const entitlements = getEntitlements(user);
   const syncPasswordSet = useSyncPasswordSet();
   return (
     Boolean(user) &&
-    entitlements.active &&
-    entitlements.remoteInteractive &&
     profile.browser === "wayfern" &&
     profile.ephemeral !== true &&
     profile.sync_mode === "Regular" &&

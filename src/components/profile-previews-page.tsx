@@ -1,16 +1,13 @@
 "use client";
 
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLayoutGrid } from "react-icons/lu";
 import { EntityEmptyState } from "@/components/entity-empty-state";
-import { Button } from "@/components/ui/button";
 import { FOCUS_RING } from "@/components/ui/focus-ring";
 import { useProfilePreviews } from "@/hooks/use-profile-previews";
 import { showProfileWindow } from "@/lib/agent-console";
 import { translateBackendError } from "@/lib/backend-errors";
-import { PRICING_URL } from "@/lib/plan-labels";
 import { showErrorToast } from "@/lib/toast-utils";
 import { cn } from "@/lib/utils";
 import type { BrowserProfile } from "@/types";
@@ -18,12 +15,9 @@ import type { BrowserProfile } from "@/types";
 export function ProfilePreviewsPage({
   profiles,
   runningProfileIds,
-  unlocked,
 }: {
   profiles: BrowserProfile[];
   runningProfileIds: ReadonlySet<string>;
-  /** Live previews come with browser automation (Pro and up). */
-  unlocked: boolean;
 }) {
   const { t } = useTranslation();
   const running = useMemo(
@@ -35,7 +29,7 @@ export function ProfilePreviewsPage({
   );
   const previews = useProfilePreviews(
     running.map((profile) => profile.id),
-    unlocked,
+    true,
   );
 
   const show = (profile: BrowserProfile) => {
@@ -50,21 +44,7 @@ export function ProfilePreviewsPage({
       className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-8"
     >
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4">
-        {!unlocked ? (
-          <EntityEmptyState
-            entity="previews"
-            icon={LuLayoutGrid}
-            title={t("previews.locked")}
-          >
-            <Button
-              variant="soft"
-              size="sm"
-              onClick={() => void openUrl(PRICING_URL)}
-            >
-              {t("previews.seePlans")}
-            </Button>
-          </EntityEmptyState>
-        ) : running.length === 0 ? (
+        {running.length === 0 ? (
           <EntityEmptyState
             entity="previews"
             icon={LuLayoutGrid}

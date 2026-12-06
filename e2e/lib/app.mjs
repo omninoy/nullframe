@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
@@ -117,6 +118,30 @@ export class AppSession {
       );
     }
     return path.join(this.root, "xdg", "config", "Wayfern", "license-accepted");
+  }
+
+  // Tiling Wayland compositors size new windows from their layout and keep
+  // them there, so the motion suite's /window/rect requests land on nothing.
+  // Flip the window to floating once per session; hosts without hyprctl keep
+  // whatever their compositor does with a resize request.
+  async floatOnTilingWayland() {
+    if (process.platform !== "linux") return;
+    const clients = spawnSync("hyprctl", ["clients", "-j"], {
+      encoding: "utf8",
+    });
+    if (clients.status !== 0) return;
+    const target = JSON.parse(clients.stdout).find(
+      (client) => client.class === "nullframe-e2e" && client.mapped,
+    );
+    if (!target || target.floating) return;
+    spawnSync(
+      "hyprctl",
+      [
+        "eval",
+        `hl.dsp.window.float({ action = "toggle", window = "address:${target.address}" })`,
+      ],
+      { encoding: "utf8" },
+    );
   }
 
   async start() {
@@ -293,6 +318,7 @@ export class AppSession {
       headless: process.env.NULLFRAME_E2E_HEADLESS === "1",
     });
     await this.session.setTimeouts();
+    await this.floatOnTilingWayland();
     await this.waitFor(
       async () => {
         const ready = await this.execute(

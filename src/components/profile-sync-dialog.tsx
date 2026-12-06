@@ -17,27 +17,24 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
-import { effectivePlanOf, getEntitlements } from "@/lib/entitlements";
+import { effectivePlanOf } from "@/lib/entitlements";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
-import type { BrowserProfile, SyncMode, SyncSettings } from "@/types";
+import type { BrowserProfile, SyncMode } from "@/types";
 import { isSyncEnabled } from "@/types";
 
 interface ProfileSyncDialogProps {
   isOpen: boolean;
   onClose: () => void;
   profile: BrowserProfile | null;
-  onSyncConfigOpen: () => void;
 }
 
 export function ProfileSyncDialog({
   isOpen,
   onClose,
   profile,
-  onSyncConfigOpen,
 }: ProfileSyncDialogProps) {
   const { t } = useTranslation();
   const { user: cloudUser } = useCloudAuth();
-  const isCloudSyncEligible = getEntitlements(cloudUser).cloudBackup;
   // Encryption available to everyone except team members who aren't owners
   const canUseEncryption =
     cloudUser == null ||
@@ -48,24 +45,17 @@ export function ProfileSyncDialog({
   const [syncMode, setSyncMode] = useState<SyncMode>(
     profile?.sync_mode ?? "Disabled",
   );
-  const [hasSelfHostedConfig, setHasSelfHostedConfig] = useState(false);
   const [hasE2ePassword, setHasE2ePassword] = useState(false);
   const [isCheckingConfig, setIsCheckingConfig] = useState(false);
   const [userChangedMode, setUserChangedMode] = useState(false);
 
-  const hasConfig = isCloudSyncEligible || hasSelfHostedConfig;
-
   const checkSyncConfig = useCallback(async () => {
     setIsCheckingConfig(true);
     try {
-      const settings = await invoke<SyncSettings>("get_sync_settings");
-      setHasSelfHostedConfig(
-        Boolean(settings.sync_server_url && settings.sync_token),
-      );
       const hasPassword = await invoke<boolean>("check_has_e2e_password");
       setHasE2ePassword(hasPassword);
     } catch {
-      setHasSelfHostedConfig(false);
+      setHasE2ePassword(false);
     } finally {
       setIsCheckingConfig(false);
     }
@@ -91,13 +81,6 @@ export function ProfileSyncDialog({
   const handleModeChange = useCallback(
     async (newMode: string) => {
       if (!profile) return;
-
-      if (!hasConfig) {
-        showErrorToast(t("sync.mode.noPasswordWarning"));
-        onSyncConfigOpen();
-        onClose();
-        return;
-      }
 
       if (newMode === "Encrypted" && !canUseEncryption) {
         showErrorToast(t("settings.encryption.requiresTeamOwner"));
@@ -129,26 +112,11 @@ export function ProfileSyncDialog({
         setIsSaving(false);
       }
     },
-    [
-      profile,
-      hasConfig,
-      hasE2ePassword,
-      canUseEncryption,
-      onSyncConfigOpen,
-      onClose,
-      t,
-    ],
+    [profile, hasE2ePassword, canUseEncryption, t],
   );
 
   const handleSyncNow = useCallback(async () => {
     if (!profile) return;
-
-    if (!hasConfig) {
-      showErrorToast(t("sync.mode.noPasswordWarning"));
-      onSyncConfigOpen();
-      onClose();
-      return;
-    }
 
     setIsSyncing(true);
     try {
@@ -160,7 +128,7 @@ export function ProfileSyncDialog({
     } finally {
       setIsSyncing(false);
     }
-  }, [profile, hasConfig, onSyncConfigOpen, onClose, t]);
+  }, [profile, t]);
 
   const formatLastSync = (timestamp?: number) => {
     if (!timestamp) return t("common.labels.never");
@@ -190,107 +158,87 @@ export function ProfileSyncDialog({
             </div>
           ) : (
             <div className="grid gap-4 py-4">
-              {!hasConfig && (
-                <div className="rounded-md bg-muted p-3 text-sm">
-                  <p className="mb-2">{t("sync.mode.notConfigured")}</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      onSyncConfigOpen();
-                      onClose();
-                    }}
-                  >
-                    {t("sync.mode.configureService")}
-                  </Button>
+              <RadioGroup
+                value={syncMode}
+                onValueChange={handleModeChange}
+                disabled={isSaving}
+                className="grid gap-3"
+              >
+                <div className="flex items-start gap-x-3">
+                  <RadioGroupItem value="Disabled" id="sync-disabled" />
+                  <Label htmlFor="sync-disabled" className="cursor-pointer">
+                    <span className="font-medium">
+                      {t("sync.mode.disabled")}
+                    </span>
+                    <p className="text-sm text-muted-foreground">
+                      {t("sync.mode.disabledDescription")}
+                    </p>
+                  </Label>
                 </div>
-              )}
 
-              {hasConfig && (
-                <>
-                  <RadioGroup
-                    value={syncMode}
-                    onValueChange={handleModeChange}
-                    disabled={isSaving}
-                    className="grid gap-3"
+                <div className="flex items-start gap-x-3">
+                  <RadioGroupItem value="Regular" id="sync-regular" />
+                  <Label htmlFor="sync-regular" className="cursor-pointer">
+                    <span className="font-medium">
+                      {t("sync.mode.regular")}
+                    </span>
+                    <p className="text-sm text-muted-foreground">
+                      {t("sync.mode.regularDescription")}
+                    </p>
+                  </Label>
+                </div>
+
+                <div className="flex items-start gap-x-3">
+                  <RadioGroupItem
+                    value="Encrypted"
+                    id="sync-encrypted"
+                    disabled={!canUseEncryption}
+                  />
+                  <Label
+                    htmlFor="sync-encrypted"
+                    className={
+                      canUseEncryption
+                        ? "cursor-pointer"
+                        : "cursor-not-allowed opacity-50"
+                    }
                   >
-                    <div className="flex items-start gap-x-3">
-                      <RadioGroupItem value="Disabled" id="sync-disabled" />
-                      <Label htmlFor="sync-disabled" className="cursor-pointer">
-                        <span className="font-medium">
-                          {t("sync.mode.disabled")}
-                        </span>
-                        <p className="text-sm text-muted-foreground">
-                          {t("sync.mode.disabledDescription")}
-                        </p>
-                      </Label>
-                    </div>
+                    <span className="font-medium">
+                      {t("sync.mode.encrypted")}
+                    </span>
+                    <p className="text-sm text-muted-foreground">
+                      {canUseEncryption
+                        ? t("sync.mode.encryptedDescription")
+                        : t("settings.encryption.requiresTeamOwner")}
+                    </p>
+                  </Label>
+                </div>
+              </RadioGroup>
 
-                    <div className="flex items-start gap-x-3">
-                      <RadioGroupItem value="Regular" id="sync-regular" />
-                      <Label htmlFor="sync-regular" className="cursor-pointer">
-                        <span className="font-medium">
-                          {t("sync.mode.regular")}
-                        </span>
-                        <p className="text-sm text-muted-foreground">
-                          {t("sync.mode.regularDescription")}
-                        </p>
-                      </Label>
-                    </div>
-
-                    <div className="flex items-start gap-x-3">
-                      <RadioGroupItem
-                        value="Encrypted"
-                        id="sync-encrypted"
-                        disabled={!canUseEncryption}
-                      />
-                      <Label
-                        htmlFor="sync-encrypted"
-                        className={
-                          canUseEncryption
-                            ? "cursor-pointer"
-                            : "cursor-not-allowed opacity-50"
-                        }
-                      >
-                        <span className="font-medium">
-                          {t("sync.mode.encrypted")}
-                        </span>
-                        <p className="text-sm text-muted-foreground">
-                          {canUseEncryption
-                            ? t("sync.mode.encryptedDescription")
-                            : t("settings.encryption.requiresTeamOwner")}
-                        </p>
-                      </Label>
-                    </div>
-                  </RadioGroup>
-
-                  {syncMode === "Encrypted" &&
-                    !hasE2ePassword &&
-                    userChangedMode && (
-                      <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive-text">
-                        {t("sync.mode.noPasswordWarning")}
-                      </div>
-                    )}
-
-                  <div className="space-y-2">
-                    <Label>{t("sync.mode.lastSynced")}</Label>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline">
-                        {formatLastSync(profile.last_sync)}
-                      </Badge>
-                      {isSyncEnabled(profile) && (
-                        <Badge
-                          variant={profile.last_sync ? "default" : "secondary"}
-                        >
-                          {profile.last_sync
-                            ? t("common.status.synced")
-                            : t("common.status.pending")}
-                        </Badge>
-                      )}
-                    </div>
+              {syncMode === "Encrypted" &&
+                !hasE2ePassword &&
+                userChangedMode && (
+                  <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive-text">
+                    {t("sync.mode.noPasswordWarning")}
                   </div>
-                </>
-              )}
+                )}
+
+              <div className="space-y-2">
+                <Label>{t("sync.mode.lastSynced")}</Label>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline">
+                    {formatLastSync(profile.last_sync)}
+                  </Badge>
+                  {isSyncEnabled(profile) && (
+                    <Badge
+                      variant={profile.last_sync ? "default" : "secondary"}
+                    >
+                      {profile.last_sync
+                        ? t("common.status.synced")
+                        : t("common.status.pending")}
+                    </Badge>
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -299,7 +247,7 @@ export function ProfileSyncDialog({
           <Button variant="outline" onClick={onClose}>
             {t("common.buttons.close")}
           </Button>
-          {hasConfig && isSyncEnabled(profile) && (
+          {isSyncEnabled(profile) && (
             <LoadingButton onClick={handleSyncNow} isLoading={isSyncing}>
               {t("sync.mode.syncNow")}
             </LoadingButton>

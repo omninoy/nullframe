@@ -263,10 +263,6 @@ pub struct AppSettings {
   /// `set_account_sync_server`, never by a settings save.
   #[serde(default)]
   pub sync_source: Option<crate::sync::account_server::SyncSourceKind>,
-  #[serde(default)]
-  pub first_launch_timestamp: Option<u64>, // Unix epoch seconds when app was first launched
-  #[serde(default)]
-  pub commercial_trial_acknowledged: bool, // Has user dismissed the trial expiration modal
   /// Let NullFrame cloud drive this installation's MCP tools over an outbound
   /// bridge, so an agent on the website can control this browser.
   ///
@@ -601,8 +597,6 @@ impl Default for AppSettings {
       sync_server_url: None,
       account_sync_server_url: None,
       sync_source: None,
-      first_launch_timestamp: None,
-      commercial_trial_acknowledged: false,
       mcp_remote_enabled: false,
       mcp_remote_key: None,
       mcp_remote_key_id: None,
@@ -2204,8 +2198,6 @@ mod tests {
       sync_server_url: None,
       account_sync_server_url: None,
       sync_source: None,
-      first_launch_timestamp: None,
-      commercial_trial_acknowledged: false,
       mcp_remote_enabled: false,
       mcp_remote_key: None,
       mcp_remote_key_id: None,

@@ -189,15 +189,6 @@
       "requiresTeamOwner": "암호화된 동기화는 팀 소유자 계정이 필요합니다",
       "requiresProOrOwner": "Pro 플랜 또는 팀 소유자만 사용할 수 있습니다"
     },
-    "commercial": {
-      "title": "상업용 라이선스",
-      "trialActive": "체험판: {{days}}일 {{hours}}시간 남음",
-      "trialActiveDescription": "체험 기간 동안 상업적 사용은 무료입니다. 체험이 종료되면 모든 기능은 계속 작동합니다. 개인 사용은 무료로 유지되며 상업적 사용만 라이선스가 필요합니다.",
-      "trialExpired": "체험판이 만료되었습니다",
-      "trialExpiredDescription": "개인 사용은 무료로 유지됩니다. 상업적 사용에는 라이선스가 필요합니다.",
-      "subscriptionActive": "{{plan}} 요금제가 활성화되어 있습니다",
-      "subscriptionActiveDescription": "NullFrame 구독이 활성 상태입니다. 플랜 기간 동안 상업적 사용이 라이선스됩니다."
-    },
     "advanced": {
       "title": "고급",
       "clearCache": "모든 버전 캐시 지우기",
@@ -558,7 +549,6 @@
       "copyCookies": "쿠키 복사",
       "runSelected": "선택 실행",
       "stopSelected": "선택 중지",
-      "proRequired": "대량 실행/중지하려면 Pro 플랜이 필요합니다",
       "distributeProxies": "프록시 배분",
       "runCount": "{{count}}개 실행",
       "stopCount": "{{count}}개 중지",
@@ -967,9 +957,7 @@
       "disabledToast": "동기화 사용 안 함",
       "syncQueued": "동기화 대기 중",
       "syncNow": "지금 동기화",
-      "lastSynced": "마지막 동기화",
-      "notConfigured": "동기화 서비스가 구성되지 않았습니다.",
-      "configureService": "동기화 서비스 구성"
+      "lastSynced": "마지막 동기화"
     },
     "title": "계정",
     "config": {
@@ -1150,7 +1138,6 @@
       "remoteDescription": "원격 MCP 엔드포인트를 직접 호출하거나 목록에 없는 클라이언트에 추가하세요.",
       "response": "응답",
       "language": "언어",
-      "paid": "유료 요금제가 필요합니다",
       "tokenIncluded": "복사한 코드에는 전체 토큰이 포함됩니다. 다른 사람과 공유하지 마세요.",
       "credentialIncluded": "복사한 코드에는 전체 자격 증명이 포함됩니다. 다른 사람과 공유하지 마세요.",
       "languages": {
@@ -1677,8 +1664,7 @@
     "launchArgs": "실행 인수",
     "launchArgsDescription": "한 줄에 하나의 인수를 --name 또는 --name=value 형식으로 입력하세요. 지원되는 인수만 사용할 수 있습니다(예: --disable-gpu, --mute-audio, --disable-features=Name). 프로필, 프록시, 창 및 디버깅 인수는 NullFrame이 관리합니다.",
     "launchArgsSkipped": "{{profile}}에 사용자 지정 실행 인수가 적용되지 않았습니다. {{reason}}",
-    "readingDevice": "이 프로필의 핑거프린트를 읽는 중…",
-    "proFeature": "Pro 전용 기능입니다"
+    "readingDevice": "이 프로필의 핑거프린트를 읽는 중…"
   },
   "warnings": {
     "windowResizeTitle": "사용자 지정 창 크기",
@@ -1704,7 +1690,6 @@
   "crossOs": {
     "viewOnly": "이 프로필은 {{os}}에서 생성되었으며 이 시스템에서는 지원되지 않습니다",
     "cannotLaunch": "이 프로필은 {{os}}에서 생성되었으며 이 시스템에서는 지원되지 않습니다",
-    "cannotModify": "교차 OS 프로필의 동기화 설정을 수정할 수 없습니다",
     "cannotLaunchUnknown": "이 프로필은 다른 운영 체제에서 생성되어 여기에서 실행할 수 없습니다"
   },
   "profileInfo": {
@@ -1827,10 +1812,7 @@
       "unlockedDescription": "잠글 때까지 데이터가 복호화된 상태로 유지됩니다."
     },
     "fingerprint": {
-      "notSupported": "핑거프린트 편집은 Wayfern 프로필에서만 사용할 수 있습니다.",
-      "lockedTitle": "핑거프린트 보기 및 편집은 Pro 기능입니다",
-      "lockedDescription": "기기 정보는 모든 프로필에서 보호됩니다. 프로필의 핑거프린트를 보고 편집하려면 활성 유료 요금제가 필요합니다.",
-      "customValuesKept": "사용자 지정 지문 값은 보관됩니다. 계정에 활성 Pro 요금제가 있으면 적용됩니다."
+      "notSupported": "핑거프린트 편집은 Wayfern 프로필에서만 사용할 수 있습니다."
     },
     "syncStatusValue": {
       "waiting": "대기 중",
@@ -2007,13 +1989,7 @@
     }
   },
   "pro": {
-    "badge": "PRO",
-    "fingerprintLocked": "핑거프린트 편집은 Pro 기능입니다",
-    "cookieCopyLocked": "쿠키 복사는 Pro 기능입니다",
-    "cookieImportLocked": "쿠키 가져오기는 Pro 기능입니다",
-    "cookieExportLocked": "쿠키 내보내기는 Pro 기능입니다",
-    "cookieManagementLocked": "쿠키 관리는 Pro 기능입니다",
-    "seePlans": "Pro 기능. 요금제 보기"
+    "cookieManagementLocked": "쿠키 관리는 Pro 기능입니다"
   },
   "dnsBlocklist": {
     "title": "DNS 차단 목록",
@@ -2398,14 +2374,6 @@
     "acceptButton": "동의함",
     "acceptSuccess": "약관에 동의했습니다",
     "acceptFailed": "약관 동의 실패",
-    "tryAgain": "다시 시도하세요"
-  },
-  "commercialTrial": {
-    "title": "상업용 체험판 만료됨",
-    "description": "2주 상업용 체험판 기간이 종료되었습니다.",
-    "body": "NullFrame를 비즈니스 용도로 사용하는 경우 계속 사용하려면 상업용 라이선스를 구매해야 합니다. 개인 용도로는 계속 무료로 사용할 수 있습니다.",
-    "understandButton": "이해했습니다",
-    "failed": "확인 저장 실패",
     "tryAgain": "다시 시도하세요"
   },
   "permissionDialog": {
@@ -2927,7 +2895,6 @@
     "systemProxyUnreachable": "시스템 프록시 {{proxy}}를 통해 연결하지 못했습니다. 시스템 네트워크 설정에서 프록시를 수정하거나 끈 다음 다시 시도하세요.",
     "profileRouteRequired": "이 프로필에는 프록시나 VPN이 없습니다. 설정의 개인정보 보호에서 이 경우의 실행이 차단되어 있습니다.",
     "profileRouteUnavailable": "이 프로필의 프록시나 VPN을 사용할 수 없어 IP 주소를 숨기기 위해 실행을 중단했습니다. 작동하는 프록시나 VPN을 프로필에 지정하세요.",
-    "wayfernLaunchArgsRequiresPro": "사용자 지정 실행 인수에는 Pro 이상의 요금제가 필요합니다. 인수를 지우거나 요금제를 업그레이드하세요.",
     "wayfernLaunchArgInvalid": "각 인수에 --name 또는 --name=value를 사용하세요. 제어 문자는 허용되지 않습니다.",
     "wayfernLaunchArgReserved": "{{argument}}은(는) NullFrame이 관리합니다. 이 인수를 제거하세요.",
     "wayfernLaunchArgNotAllowed": "{{argument}}은(는) 지원되지 않는 실행 인수입니다. 제거하세요.",
@@ -3235,8 +3202,6 @@
       "incomplete_expired": "만료됨",
       "paused": "일시 중지됨"
     },
-    "seePlans": "요금제 보기",
-    "manageSubscription": "구독 관리",
     "hoursLeftOf": "{{total}}시간 중 {{left}}시간 남음",
     "benefits": {
       "sync": "기기 간에 프로필, 프록시, 그룹 동기화",
@@ -3404,20 +3369,7 @@
       "grant": "액세스 허용",
       "requesting": "요청 중…"
     },
-    "license": {
-      "title": "라이선스",
-      "body": "NullFrame는 오픈 소스이며 무료로 사용할 수 있습니다.",
-      "agree": "이해했습니다",
-      "personalTitle": "개인 사용",
-      "personalDesc": "영구적으로 무료입니다.",
-      "commercialTitle": "상업적 사용",
-      "commercialDesc": "2주간의 평가 기간 동안 무료입니다. 이후에는 유료 요금제가 필요하며, 이를 통해 프로젝트가 유지되고 발전할 수 있습니다."
-    },
     "progress": "설정 진행 상황"
-  },
-  "wayfernBlocked": {
-    "title": "기본 기기가 아님",
-    "description": "브라우저 자동화와 다른 운영체제용 프로필은 기본 기기에서만 실행됩니다. 다른 컴퓨터의 NullFrame에서 로그아웃한 후 다시 시도하세요."
   },
   "profileGenerationLimit": {
     "title": "시간당 프로필 한도에 도달했습니다",
@@ -3511,10 +3463,6 @@
       "schedule": "일정",
       "activity": "활동",
       "team": "팀"
-    },
-    "locked": {
-      "title": "Cookie Bot",
-      "hint": "Cookie Bot은 선택한 시간에 원격 머신에서 프로필을 예열해, 내 컴퓨터를 켜 두지 않아도 쿠키와 방문 기록이 유지됩니다."
     },
     "empty": {
       "title": "등록된 프로필이 없습니다",
@@ -3766,7 +3714,6 @@
     },
     "actionBar": {
       "enrol": "Cookie Bot에 등록",
-      "proRequired": "Cookie Bot에는 유료 요금제가 필요합니다",
       "noneEligible": "선택한 프로필 중 원격으로 예열할 수 있는 것이 없습니다"
     },
     "actions": {
@@ -4074,8 +4021,6 @@
       "signedOutTitle": "에이전트와 함께 작업하려면 로그인하세요",
       "signedOutBody": "에이전트는 NullFrame 계정을 통해 NullFrame에 연결됩니다. 연결하려면 로그인하세요.",
       "signedOutAction": "계정 열기",
-      "planTitle": "현재 요금제에는 원격 제어가 포함되어 있지 않습니다",
-      "planBody": "자신의 에이전트를 연결하려면 원격 제어가 포함된 요금제가 필요합니다.",
       "planAction": "계정 열기",
       "remoteOffTitle": "원격 제어가 꺼져 있습니다",
       "remoteOffBody": "에이전트는 원격 제어를 통해 NullFrame에 연결됩니다. 원격 제어를 켠 다음 에이전트에 NullFrame을 추가하세요.",
@@ -4251,7 +4196,6 @@
       "deleted": "레시피를 삭제했습니다",
       "deleteTitle": "{{name}}을(를) 삭제할까요?",
       "deleteDescription": "레시피는 모든 기기에서 삭제됩니다.",
-      "needsAutomation": "레시피는 브라우저를 열고 조작하므로 Pro 요금제 이상이 필요합니다. 에이전트는 계속해서 프로필, 프록시, 그룹을 관리할 수 있습니다.",
       "runAria": "{{name}} 지금 실행",
       "runTitle": "{{name}} 실행",
       "runDescription": "NullFrame 클라우드가 선택한 프로필에서 단계를 한 번 재생합니다.",
@@ -4270,7 +4214,6 @@
       "new": "새 일정",
       "empty": "아직 일정이 없습니다.",
       "needsRecipe": "먼저 레시피 탭에서 레시피를 만드세요. 일정은 레시피를 실행합니다.",
-      "needsPlan": "예약된 레시피는 일정에 따라 원격 플릿이나 이 컴퓨터에서 실행됩니다. Solo, Pro, Team, Enterprise에 포함됩니다.",
       "name": "이름",
       "namePlaceholder": "야간 점검",
       "recipe": "레시피",
@@ -4469,8 +4412,7 @@
         "weekly": "매주",
         "custom": "사용자 지정",
         "day": "요일",
-        "at": "시간",
-        "needsPlan": "일정에는 유료 요금제가 필요합니다"
+        "at": "시간"
       },
       "host": {
         "save": "새 루틴",
@@ -4938,7 +4880,7 @@
       "network": "네트워크",
       "privacy": "개인정보와 데이터",
       "connect": "연결",
-      "plan": "요금제에 포함"
+      "features": "기능"
     },
     "progress": "{{total}}개 중 {{read}}개 읽음",
     "unread": "읽지 않음",
@@ -5353,8 +5295,6 @@
   },
   "previews": {
     "description": "미리보기를 클릭하면 그 창이 앞으로 옵니다.",
-    "locked": "실행 중인 프로필의 실시간 미리보기는 Pro 이상 요금제에 포함됩니다.",
-    "seePlans": "요금제 보기",
     "empty": "실행 중인 프로필이 없습니다",
     "emptyBody": "프로필을 실행하면 여기에 해당 창이 표시됩니다."
   },
