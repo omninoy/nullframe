@@ -261,6 +261,45 @@ mod tests {
   async fn a_shared_client_follows_the_setting() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+    // The second half asserts a direct request fails. An ambient proxy from
+    // the environment (a dev machine's HTTP_PROXY, say) would answer
+    // example.invalid itself — a 502, not a failure — so scrub those
+    // variables for the test and put them back afterwards.
+    struct ProxyEnvGuard(Vec<(&'static str, Option<String>)>);
+    impl Drop for ProxyEnvGuard {
+      fn drop(&mut self) {
+        for (name, previous) in &self.0 {
+          match previous {
+            Some(value) => std::env::set_var(name, value),
+            None => std::env::remove_var(name),
+          }
+        }
+      }
+    }
+    const PROXY_VARS: [&str; 8] = [
+      "HTTP_PROXY",
+      "http_proxy",
+      "HTTPS_PROXY",
+      "https_proxy",
+      "ALL_PROXY",
+      "all_proxy",
+      "NO_PROXY",
+      "no_proxy",
+    ];
+    let _env_guard = ProxyEnvGuard(
+      PROXY_VARS
+        .iter()
+        .map(|name| (*name, std::env::var(name).ok()))
+        .collect(),
+    );
+    for name in PROXY_VARS {
+      std::env::remove_var(name);
+    }
+    // `*` also bypasses a system proxy (e.g. WinINet) that env scrubbing
+    // cannot see.
+    std::env::set_var("NO_PROXY", "*");
+    std::env::set_var("no_proxy", "*");
+
     // A proxy that answers every request itself, so a request that reaches
     // it proves the client went through it.
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

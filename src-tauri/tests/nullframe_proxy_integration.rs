@@ -66,17 +66,19 @@ async fn setup_test() -> Result<std::path::PathBuf, Box<dyn std::error::Error + 
     .join("debug")
     .join(proxy_binary_name);
 
-  let binary_is_current = proxy_binary.exists()
-    && std::process::Command::new(&proxy_binary)
-      .arg("--version")
-      .output()
-      .is_ok_and(|output| {
-        output.status.success()
-          && String::from_utf8_lossy(&output.stdout).trim()
-            == format!("nullframe-proxy {}", env!("BUILD_VERSION"))
-      });
+  fn reports_current_version(binary: &std::path::Path) -> bool {
+    binary.exists()
+      && std::process::Command::new(binary)
+        .arg("--version")
+        .output()
+        .is_ok_and(|output| {
+          output.status.success()
+            && String::from_utf8_lossy(&output.stdout).trim()
+              == format!("nullframe-proxy {}", env!("BUILD_VERSION"))
+        })
+  }
 
-  if !binary_is_current {
+  if !reports_current_version(&proxy_binary) {
     println!("Building nullframe-proxy binary for integration tests...");
     let build_status = std::process::Command::new("cargo")
       .args(["build", "--bin", "nullframe-proxy"])
@@ -85,6 +87,48 @@ async fn setup_test() -> Result<std::path::PathBuf, Box<dyn std::error::Error + 
 
     if !build_status.success() {
       return Err("Failed to build nullframe-proxy binary".into());
+    }
+  }
+
+  // The library runner (`proxy_runner::find_sidecar_executable`) looks in
+  // `binaries/` before `target/debug` and refuses a copy whose version is not
+  // this build's. CI copies the fresh binary there before running the suite,
+  // but a bare local `cargo test` after a version bump then fails the
+  // lifecycle tests on the stale copy. Sync the copy the same way here.
+  let target = std::env::var("TARGET")
+    .ok()
+    .filter(|value| !value.is_empty())
+    .or_else(|| {
+      let output = std::process::Command::new("rustc")
+        .arg("-vV")
+        .output()
+        .ok()?;
+      let text = String::from_utf8_lossy(&output.stdout);
+      text
+        .lines()
+        .find_map(|line| line.strip_prefix("host:"))
+        .map(|host| host.trim().to_string())
+    });
+  if let Some(target) = target {
+    let bundled_name = if cfg!(windows) {
+      format!("nullframe-proxy-{target}.exe")
+    } else {
+      format!("nullframe-proxy-{target}")
+    };
+    let bundled = project_root
+      .join("src-tauri")
+      .join("binaries")
+      .join(bundled_name);
+    if !reports_current_version(&bundled) {
+      if let Some(parent) = bundled.parent() {
+        std::fs::create_dir_all(parent)?;
+      }
+      std::fs::copy(&proxy_binary, &bundled)?;
+      #[cfg(unix)]
+      {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&bundled, std::fs::Permissions::from_mode(0o755))?;
+      }
     }
   }
 
