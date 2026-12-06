@@ -355,7 +355,7 @@ impl ApiClient {
         }
         Err(e) => {
           log::debug!("Wayfern version fetch attempt failed attempt={attempt} err=\"{e}\"");
-          proxy_err = crate::system_proxy::explain(&e);
+          proxy_err = crate::system_proxy::explain(&e, url);
           last_err = Some(e.to_string());
         }
       }

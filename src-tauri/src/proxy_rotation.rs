@@ -115,7 +115,7 @@ async fn request(client: &reqwest::Client, proxy_id: &str, url: &str) -> Rotatio
       }
     }
     Err(e) => {
-      result.error = Some(crate::system_proxy::explain(&e).unwrap_or_else(|| {
+      result.error = Some(crate::system_proxy::explain(&e, url).unwrap_or_else(|| {
         if e.is_timeout() {
           crate::backend_error("PROXY_ROTATION_TIMEOUT")
         } else {

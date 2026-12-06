@@ -391,7 +391,9 @@ impl Downloader {
           "Checksum sidecar request failed browser={browser} version={version} err=\"{}\"",
           crate::log_redaction::text(&e.to_string())
         );
-        return Err(crate::system_proxy::explain(&e).map_or_else(unavailable, Into::into));
+        return Err(
+          crate::system_proxy::explain(&e, &sidecar_url).map_or_else(unavailable, Into::into),
+        );
       }
     };
 
@@ -494,7 +496,7 @@ impl Downloader {
             // the proxy is the problem. Five more attempts would only keep the
             // bar at 0% for minutes before saying the same thing.
             if attempt > 0 {
-              if let Some(proxy_error) = crate::system_proxy::explain(&e) {
+              if let Some(proxy_error) = crate::system_proxy::explain(&e, download_url) {
                 log::warn!(
                   "Download request failed through the system proxy attempt={} err=\"{}\"",
                   attempt + 1,

@@ -324,7 +324,7 @@ async fn post(
     request = request.bearer_auth(token);
   }
   let response = request.send().await.map_err(|e| {
-    crate::system_proxy::explain(&e).unwrap_or_else(|| format!("{TRANSPORT_PREFIX}{e}"))
+    crate::system_proxy::explain(&e, &url).unwrap_or_else(|| format!("{TRANSPORT_PREFIX}{e}"))
   })?;
   let status = response.status().as_u16();
   if !(200..300).contains(&status) {
