@@ -909,12 +909,11 @@ test("MCP tools keep statuses, templates and storage state, and say what cloud s
     assert.equal(refused.data.code, "SYNC_NOT_CONFIGURED");
     const off = await toolJson("set_profile_cloud_sync", { mode: "Disabled" });
     assert.equal(off.mode, "Disabled");
-    assert.equal(off.remote_launchable, false);
-    assert.equal(off.cookie_bot_ready, false);
-    assert.equal(
-      off.cookie_bot_blocked_reason,
-      "COOKIE_BOT_REQUIRES_CLOUD_SYNC",
-    );
+    // Local build: cloud sync is a preference, not a gate. Launching from
+    // remote and warming the bot answer their own preconditions either way.
+    assert.equal(off.remote_launchable, true);
+    assert.equal(off.cookie_bot_ready, true);
+    assert.equal(off.cookie_bot_blocked_reason, null);
     assert.equal(
       (await toolError("set_profile_cloud_sync", { mode: "Sometimes" })).code,
       -32602,
@@ -1167,64 +1166,21 @@ test("the agent console keeps notes, take-overs and the pause for connected agen
 });
 
 const AGENT_PROFILE_ID = "00000000-0000-4000-8000-0000000a9e01";
-const AGENT_ROUTINE_ID = "00000000-0000-4000-8000-0000000a9e02";
 
-test("the agent stays off without the entitlement", async () => {
+test("the agent stays on without the entitlement", async () => {
   await withApp("integrations-agent-off", async (app) => {
-    // Signed out there is no agent: no cloud call, every command refuses by
-    // code.
-    const refused = "AGENT_NOT_ENTITLED";
-    await assertCommandErrorCode(app, "get_agent_credits", refused);
-    await assertCommandErrorCode(app, "list_agent_batches", refused);
-    await assertCommandErrorCode(app, "start_agent_batch", refused, {
-      request: { profileIds: [AGENT_PROFILE_ID], prompt: "Check the inbox" },
-    });
-    await assertCommandErrorCode(app, "get_agent_task_steps", refused, {
+    // The entitlement gate is gone: signed out or not, the commands answer
+    // by their own rules instead of refusing with a plan code. The page is
+    // the only place a signed-out desktop is told what is missing.
+    const credits = await app.invoke("get_agent_credits");
+    assert.equal(credits.unlimited, true);
+    assert.deepEqual(await app.invoke("list_agent_batches"), []);
+    assert.deepEqual(await app.invoke("list_agent_routines"), []);
+    const refusal = await app.invokeError("get_agent_task_steps", {
       batchId: "b",
       profileId: AGENT_PROFILE_ID,
     });
-    await assertCommandErrorCode(app, "control_agent_task", refused, {
-      batchId: "b",
-      profileId: AGENT_PROFILE_ID,
-      action: "stop",
-    });
-    await assertCommandErrorCode(app, "answer_agent_approval", refused, {
-      batchId: "b",
-      profileId: AGENT_PROFILE_ID,
-      approvalId: "a",
-      approve: true,
-    });
-    await assertCommandErrorCode(app, "stop_agent_batch", refused, {
-      batchId: "b",
-    });
-    await assertCommandErrorCode(app, "retry_agent_batch", refused, {
-      batchId: "b",
-    });
-    await assertCommandErrorCode(app, "dismiss_agent_batch", refused, {
-      batchId: "b",
-    });
-    await assertCommandErrorCode(app, "list_agent_routines", refused);
-    const routine = {
-      name: "Inbox",
-      prompt: "Check the inbox",
-      profileIds: [AGENT_PROFILE_ID],
-    };
-    await assertCommandErrorCode(app, "create_agent_routine", refused, {
-      routine,
-    });
-    await assertCommandErrorCode(app, "update_agent_routine", refused, {
-      id: AGENT_ROUTINE_ID,
-      routine,
-    });
-    await assertCommandErrorCode(app, "delete_agent_routine", refused, {
-      id: AGENT_ROUTINE_ID,
-    });
-    await assertCommandErrorCode(app, "list_agent_routine_runs", refused, {
-      id: AGENT_ROUTINE_ID,
-    });
-    await assertCommandErrorCode(app, "run_agent_routine", refused, {
-      id: AGENT_ROUTINE_ID,
-    });
+    assert.ok(!refusal.includes("AGENT_NOT_ENTITLED"), refusal);
   });
 });
 

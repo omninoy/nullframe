@@ -1382,6 +1382,17 @@ impl CloudAuthManager {
   /// limiter. `None` means no cap at all, which is what this build runs with:
   /// an agent may make as many automation calls as its task needs.
   pub async fn automation_rate_limit(&self) -> Option<(String, u64)> {
+    #[cfg(feature = "e2e")]
+    if crate::e2e_automation_enabled() {
+      if let Ok(limit) = std::env::var("NULLFRAME_E2E_REQUESTS_PER_HOUR") {
+        if let Ok(limit) = limit.parse::<u64>() {
+          if limit > 0 {
+            return Some(("e2e-automation".to_string(), limit));
+          }
+        }
+      }
+    }
+
     // Local build: never rate-limit local REST/MCP automation.
     None
   }

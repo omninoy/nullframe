@@ -126,22 +126,41 @@ export class AppSession {
   // whatever their compositor does with a resize request.
   async floatOnTilingWayland() {
     if (process.platform !== "linux") return;
-    const clients = spawnSync("hyprctl", ["clients", "-j"], {
-      encoding: "utf8",
-    });
-    if (clients.status !== 0) return;
-    const target = JSON.parse(clients.stdout).find(
-      (client) => client.class === "nullframe-e2e" && client.mapped,
-    );
-    if (!target || target.floating) return;
-    spawnSync(
-      "hyprctl",
-      [
-        "eval",
-        `hl.dsp.window.float({ action = "toggle", window = "address:${target.address}" })`,
-      ],
-      { encoding: "utf8" },
-    );
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const clients = spawnSync("hyprctl", ["clients", "-j"], {
+        encoding: "utf8",
+      });
+      if (clients.status !== 0) return;
+      const mapped = JSON.parse(clients.stdout).filter(
+        (client) => client.class === "nullframe-e2e" && client.mapped,
+      );
+      if (mapped.length === 0) {
+        // The window maps a moment after the bridge answers; give it time.
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        continue;
+      }
+      // eval builds the dispatcher without running it; dispatch executes it.
+      for (const client of mapped) {
+        if (client.floating) continue;
+        const result = spawnSync(
+          "hyprctl",
+          [
+            "dispatch",
+            `hl.dsp.window.float({ action = "toggle", window = "address:${client.address}" })`,
+          ],
+          { encoding: "utf8" },
+        );
+        if (process.env.NULLFRAME_E2E_RECT_DEBUG) {
+          console.error(
+            "float-debug",
+            client.address,
+            result.status,
+            (result.stdout || result.stderr || "").trim(),
+          );
+        }
+      }
+      return;
+    }
   }
 
   async start() {
@@ -318,7 +337,6 @@ export class AppSession {
       headless: process.env.NULLFRAME_E2E_HEADLESS === "1",
     });
     await this.session.setTimeouts();
-    await this.floatOnTilingWayland();
     await this.waitFor(
       async () => {
         const ready = await this.execute(
@@ -331,6 +349,7 @@ export class AppSession {
         timeoutMs: 60_000,
       },
     );
+    await this.floatOnTilingWayland();
     await this.dismissStartupPermissions();
     return this;
   }

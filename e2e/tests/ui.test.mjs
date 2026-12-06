@@ -287,14 +287,15 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
       }));
     `);
       assert.equal(osOptions.length, 5, JSON.stringify(osOptions));
-      assert.deepEqual(
-        osOptions.filter((option) => !option.disabled).map((o) => o.text),
-        [hostOs],
+      // Cross-OS fingerprints need no plan: every operating system is
+      // enabled, and no option carries a plan suffix any more.
+      assert.ok(osOptions.every((option) => !option.disabled));
+      assert.ok(
+        osOptions.some((option) => option.text === hostOs),
+        JSON.stringify(osOptions),
       );
       assert.ok(
-        osOptions
-          .filter((option) => option.disabled)
-          .every((option) => option.text.endsWith("PRO")),
+        osOptions.every((option) => !option.text.endsWith("PRO")),
         JSON.stringify(osOptions),
       );
       await app.pressShortcut({ key: "Escape" });
@@ -1599,6 +1600,11 @@ test("management tables share search, filters, selection, and saved views", asyn
       roles: ["tab"],
       exact: false,
     });
+    // Manual VPN configs live behind the WireGuard sub-tab of the VPNs tab.
+    await app.clickText(en.vpnSubscriptions.tabs.wireguard, {
+      roles: ["button"],
+      exact: false,
+    });
     await app.waitFor(async () => (await tableRows(app, "vpns")).length === 2, {
       description: "VPN table",
     });
@@ -2131,23 +2137,25 @@ test("soft table and creation surfaces stay quiet and readable in every theme", 
     { seedDownloadedBrowser: true },
   );
 });
-test("the integrations page ships only the Local API tab and never names remote control for a regular desktop", async () => {
+test("the integrations page ships the Local API and Remote MCP tabs for any desktop", async () => {
   await withApp("ui-integrations", async (app) => {
     const modifier =
       process.platform === "darwin" ? { meta: true } : { ctrl: true };
     await app.clickSelector('[aria-label="Integrations"]');
     await app.waitForText(en.integrations.tabApi);
 
-    // Local MCP is gone, and remote control is an Enterprise feature that a
-    // desktop without the entitlement is never told about. This session is
-    // signed out, so a second tab here means the gate opened for everyone.
+    // Local MCP is gone, and remote control is no longer an Enterprise
+    // secret: a signed-out desktop sees the second tab like everyone else.
     const tabs = async () =>
       app.execute(
         `return [...document.querySelectorAll('[role="tab"]')].map((node) => node.textContent.trim());`,
       );
-    assert.deepEqual(await tabs(), [en.integrations.tabApi]);
-    // The whole document, not just the painted text: a hidden trigger or an
-    // unmounted-looking panel is still a mention.
+    assert.deepEqual(await tabs(), [
+      en.integrations.tabApi,
+      en.integrations.tabRemote,
+    ]);
+    // The whole document, not just the painted text: the remote panel is
+    // named whether or not a bridge is configured.
     const html = await app.html();
     for (const phrase of [
       en.integrations.tabRemote,
@@ -2156,8 +2164,8 @@ test("the integrations page ships only the Local API tab and never names remote 
       en.integrations.remote.endpointLabel,
     ]) {
       assert.ok(
-        !html.includes(phrase),
-        `remote control must stay out of sight: ${JSON.stringify(phrase)}`,
+        html.includes(phrase),
+        `remote control stays in sight: ${JSON.stringify(phrase)}`,
       );
     }
     assert.equal(
@@ -2166,8 +2174,7 @@ test("the integrations page ships only the Local API tab and never names remote 
       "opening the page must not open the bridge",
     );
 
-    // Mod+I flips to Remote MCP only for an entitled account, so here it
-    // never lands on a tab that is not offered.
+    // Mod+I flips to Remote MCP now that the tab is offered to everyone.
     const activeTab = async () =>
       app.execute(
         `return document.querySelector('[role="tab"][data-state="active"]')?.textContent.trim() ?? null;`,
@@ -2175,8 +2182,11 @@ test("the integrations page ships only the Local API tab and never names remote 
     assert.equal(await activeTab(), en.integrations.tabApi);
     await app.pressShortcut({ key: "i", ...modifier });
     await new Promise((resolve) => setTimeout(resolve, 500));
-    assert.equal(await activeTab(), en.integrations.tabApi);
-    assert.deepEqual(await tabs(), [en.integrations.tabApi]);
+    assert.equal(await activeTab(), en.integrations.tabRemote);
+    assert.deepEqual(await tabs(), [
+      en.integrations.tabApi,
+      en.integrations.tabRemote,
+    ]);
 
     await dismissSurface(app);
   });
@@ -5467,6 +5477,11 @@ test("entity pages teach when empty, label protocols neutrally, and reach row ac
       roles: ["tab"],
       exact: false,
     });
+    // The empty state for manual VPNs sits behind the WireGuard sub-tab.
+    await app.clickText(en.vpnSubscriptions.tabs.wireguard, {
+      roles: ["button"],
+      exact: false,
+    });
     await app.waitForText(en.entities.empty.vpns.title);
     await app.clickText(en.proxies.management.tabProxies, {
       roles: ["tab"],
@@ -6111,23 +6126,28 @@ test("tips open from the rail, walk the catalog, and deep-link into the feature"
       await app.visibleTextIncludes(en.tips.items.commandPalette.title),
     );
 
-    // Every essential is listed, in its section; a plan tip needs a plan,
-    // and there is none.
+    // Every tip is listed, in its section; nothing needs a plan now.
     const listed = await app.execute(
       `return [...document.querySelectorAll('[data-slot="tips-list-item"]')].map((node) => node.dataset.tipId);`,
     );
-    for (const id of ["dnsBlocklist", "trash", "vpn", "searchSyntax", "totp"]) {
+    for (const id of [
+      "dnsBlocklist",
+      "trash",
+      "vpn",
+      "searchSyntax",
+      "totp",
+      "cookieBot",
+      "synchronizer",
+      "team",
+    ]) {
       assert.ok(listed.includes(id), `${id} is listed`);
     }
-    assert.ok(!listed.includes("cookieBot"));
-    assert.ok(!listed.includes("synchronizer"));
-    assert.ok(!listed.includes("team"));
     assert.equal(
       await app.execute(
         `return document.querySelectorAll('[data-slot="tips-section"]').length;`,
       ),
-      4,
-      "four sections, and no plan section without a plan",
+      5,
+      "five sections: the features one is open to everyone",
     );
     assert.equal(
       await app.execute(`return document.activeElement?.dataset.slot;`),
