@@ -3089,7 +3089,12 @@
     "backupArchiveInvalid": "이 파일은 읽을 수 있는 백업 아카이브가 아닙니다.",
     "backupTooNew": "이 백업은 더 최신 버전의 NullFrame으로 만들어졌습니다(형식 {{version}}). 앱을 업데이트한 뒤 다시 시도하세요.",
     "backupUnsafeArchive": "백업 아카이브에 안전하지 않은 경로가 있어 복원하지 않았습니다.",
-    "backupEmpty": "백업할 프로필이 없습니다."
+    "backupEmpty": "백업할 프로필이 없습니다.",
+    "browserUpdateCheckFailed": "브라우저 업데이트를 확인하지 못했습니다: {{detail}}",
+    "browserUpdateDismissFailed": "업데이트 알림을 닫지 못했습니다: {{detail}}",
+    "browserUpdateCompleteFailed": "브라우저 업데이트를 완료하지 못했습니다: {{detail}}",
+    "appUpdateCheckFailed": "앱 업데이트를 확인하지 못했습니다: {{detail}}",
+    "appUpdateDownloadFailed": "앱 업데이트를 다운로드하고 준비하지 못했습니다: {{detail}}"
   },
   "rail": {
     "profiles": "프로필",

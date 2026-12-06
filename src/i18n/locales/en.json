@@ -3089,7 +3089,12 @@
     "backupArchiveInvalid": "That file is not a readable backup archive.",
     "backupTooNew": "This backup was made by a newer version of NullFrame (format {{version}}). Update this app and try again.",
     "backupUnsafeArchive": "The backup archive contains unsafe paths and was not restored.",
-    "backupEmpty": "There are no profiles to back up."
+    "backupEmpty": "There are no profiles to back up.",
+    "browserUpdateCheckFailed": "Failed to check for browser updates: {{detail}}",
+    "browserUpdateDismissFailed": "Failed to dismiss the update notification: {{detail}}",
+    "browserUpdateCompleteFailed": "Failed to complete the browser update: {{detail}}",
+    "appUpdateCheckFailed": "Failed to check for app updates: {{detail}}",
+    "appUpdateDownloadFailed": "Failed to download and prepare the app update: {{detail}}"
   },
   "rail": {
     "profiles": "Profiles",

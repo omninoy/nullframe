@@ -2372,7 +2372,7 @@ pub async fn check_for_app_updates() -> Result<Option<AppUpdateInfo>, String> {
     .check_for_updates()
     .await
     .map(with_install_policy)
-    .map_err(|e| format!("Failed to check for app updates: {e}"))
+    .map_err(|e| crate::backend_error_with_detail("APP_UPDATE_CHECK_FAILED", e))
 }
 
 /// Every install hears about a new version, also a portable one and one with
@@ -2405,7 +2405,7 @@ pub async fn download_and_prepare_app_update(
       if msg.starts_with('{') {
         msg
       } else {
-        format!("Failed to download and prepare app update: {msg}")
+        crate::backend_error_with_detail("APP_UPDATE_DOWNLOAD_FAILED", msg)
       }
     })
 }
@@ -2434,7 +2434,7 @@ pub async fn check_for_app_updates_manual() -> Result<Option<AppUpdateInfo>, Str
     .check(true)
     .await
     .map(with_install_policy)
-    .map_err(|e| format!("Failed to check for app updates: {e}"))
+    .map_err(|e| crate::backend_error_with_detail("APP_UPDATE_CHECK_FAILED", e))
 }
 
 // Global singleton instance

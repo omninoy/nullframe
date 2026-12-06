@@ -3109,7 +3109,12 @@
     "backupArchiveInvalid": "Ese archivo no es un archivo de copia legible.",
     "backupTooNew": "Esta copia fue creada por una versión más reciente de NullFrame (formato {{version}}). Actualiza la app e inténtalo de nuevo.",
     "backupUnsafeArchive": "El archivo de copia contiene rutas no seguras y no se restauró.",
-    "backupEmpty": "No hay perfiles para copiar."
+    "backupEmpty": "No hay perfiles para copiar.",
+    "browserUpdateCheckFailed": "No se pudieron buscar actualizaciones del navegador: {{detail}}",
+    "browserUpdateDismissFailed": "No se pudo descartar la notificación de actualización: {{detail}}",
+    "browserUpdateCompleteFailed": "No se pudo completar la actualización del navegador: {{detail}}",
+    "appUpdateCheckFailed": "No se pudieron buscar actualizaciones de la aplicación: {{detail}}",
+    "appUpdateDownloadFailed": "No se pudo descargar ni preparar la actualización de la aplicación: {{detail}}"
   },
   "rail": {
     "profiles": "Perfiles",

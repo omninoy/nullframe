@@ -3109,7 +3109,12 @@
     "backupArchiveInvalid": "Ce fichier n'est pas une archive de sauvegarde lisible.",
     "backupTooNew": "Cette sauvegarde a été créée par une version plus récente de NullFrame (format {{version}}). Mettez l'application à jour et réessayez.",
     "backupUnsafeArchive": "L'archive de sauvegarde contient des chemins dangereux et n'a pas été restaurée.",
-    "backupEmpty": "Aucun profil à sauvegarder."
+    "backupEmpty": "Aucun profil à sauvegarder.",
+    "browserUpdateCheckFailed": "Impossible de vérifier les mises à jour du navigateur : {{detail}}",
+    "browserUpdateDismissFailed": "Impossible de fermer la notification de mise à jour : {{detail}}",
+    "browserUpdateCompleteFailed": "Impossible de terminer la mise à jour du navigateur : {{detail}}",
+    "appUpdateCheckFailed": "Impossible de vérifier les mises à jour de l'application : {{detail}}",
+    "appUpdateDownloadFailed": "Impossible de télécharger et de préparer la mise à jour de l'application : {{detail}}"
   },
   "rail": {
     "profiles": "Profils",

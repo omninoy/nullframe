@@ -3089,7 +3089,12 @@
     "backupArchiveInvalid": "该文件不是可读取的备份归档。",
     "backupTooNew": "此备份由更新版本的 NullFrame 生成（格式 {{version}}）。请更新应用后再试。",
     "backupUnsafeArchive": "备份归档包含不安全的路径，未执行恢复。",
-    "backupEmpty": "没有可备份的配置文件。"
+    "backupEmpty": "没有可备份的配置文件。",
+    "browserUpdateCheckFailed": "无法检查浏览器更新：{{detail}}",
+    "browserUpdateDismissFailed": "无法关闭更新通知：{{detail}}",
+    "browserUpdateCompleteFailed": "无法完成浏览器更新：{{detail}}",
+    "appUpdateCheckFailed": "无法检查应用更新：{{detail}}",
+    "appUpdateDownloadFailed": "无法下载并准备应用更新：{{detail}}"
   },
   "rail": {
     "profiles": "配置文件",

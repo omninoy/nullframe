@@ -3089,7 +3089,12 @@
     "backupArchiveInvalid": "Bu dosya okunabilir bir yedek arşivi değil.",
     "backupTooNew": "Bu yedek daha yeni bir NullFrame sürümüyle yapılmış (biçim {{version}}). Uygulamayı güncelleyip yeniden deneyin.",
     "backupUnsafeArchive": "Yedek arşivi güvenli olmayan yollar içeriyor ve geri yüklenmedi.",
-    "backupEmpty": "Yedeklenecek profil yok."
+    "backupEmpty": "Yedeklenecek profil yok.",
+    "browserUpdateCheckFailed": "Tarayıcı güncellemeleri denetlenemedi: {{detail}}",
+    "browserUpdateDismissFailed": "Güncelleme bildirimi kapatılamadı: {{detail}}",
+    "browserUpdateCompleteFailed": "Tarayıcı güncellemesi tamamlanamadı: {{detail}}",
+    "appUpdateCheckFailed": "Uygulama güncellemeleri denetlenemedi: {{detail}}",
+    "appUpdateDownloadFailed": "Uygulama güncellemesi indirilip hazırlanamadı: {{detail}}"
   },
   "rail": {
     "profiles": "Profiller",

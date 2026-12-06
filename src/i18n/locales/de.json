@@ -3089,7 +3089,12 @@
     "backupArchiveInvalid": "Diese Datei ist kein lesbares Backup-Archiv.",
     "backupTooNew": "Dieses Backup stammt von einer neueren NullFrame-Version (Format {{version}}). Aktualisiere die App und versuche es erneut.",
     "backupUnsafeArchive": "Das Backup-Archiv enthält unsichere Pfade und wurde nicht wiederhergestellt.",
-    "backupEmpty": "Es gibt keine Profile zum Sichern."
+    "backupEmpty": "Es gibt keine Profile zum Sichern.",
+    "browserUpdateCheckFailed": "Browser-Updates konnten nicht geprüft werden: {{detail}}",
+    "browserUpdateDismissFailed": "Update-Benachrichtigung konnte nicht verworfen werden: {{detail}}",
+    "browserUpdateCompleteFailed": "Browser-Update konnte nicht abgeschlossen werden: {{detail}}",
+    "appUpdateCheckFailed": "App-Updates konnten nicht geprüft werden: {{detail}}",
+    "appUpdateDownloadFailed": "App-Update konnte nicht heruntergeladen und vorbereitet werden: {{detail}}"
   },
   "rail": {
     "profiles": "Profile",

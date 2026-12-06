@@ -3129,7 +3129,12 @@
     "backupArchiveInvalid": "Этот файл — не читаемый архив резервной копии.",
     "backupTooNew": "Копия создана более новой версией NullFrame (формат {{version}}). Обновите приложение и попробуйте снова.",
     "backupUnsafeArchive": "Архив содержит небезопасные пути — восстановление не выполнено.",
-    "backupEmpty": "Нет профилей для резервного копирования."
+    "backupEmpty": "Нет профилей для резервного копирования.",
+    "browserUpdateCheckFailed": "Не удалось проверить обновления браузера: {{detail}}",
+    "browserUpdateDismissFailed": "Не удалось закрыть уведомление об обновлении: {{detail}}",
+    "browserUpdateCompleteFailed": "Не удалось завершить обновление браузера: {{detail}}",
+    "appUpdateCheckFailed": "Не удалось проверить обновления приложения: {{detail}}",
+    "appUpdateDownloadFailed": "Не удалось скачать и подготовить обновление приложения: {{detail}}"
   },
   "rail": {
     "profiles": "Профили",

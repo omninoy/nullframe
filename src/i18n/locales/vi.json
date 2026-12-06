@@ -3089,7 +3089,12 @@
     "backupArchiveInvalid": "Tệp này không phải là tệp sao lưu đọc được.",
     "backupTooNew": "Bản sao lưu này được tạo bằng phiên bản NullFrame mới hơn (định dạng {{version}}). Hãy cập nhật ứng dụng rồi thử lại.",
     "backupUnsafeArchive": "Tệp sao lưu chứa đường dẫn không an toàn nên không được khôi phục.",
-    "backupEmpty": "Không có hồ sơ để sao lưu."
+    "backupEmpty": "Không có hồ sơ để sao lưu.",
+    "browserUpdateCheckFailed": "Không thể kiểm tra bản cập nhật trình duyệt: {{detail}}",
+    "browserUpdateDismissFailed": "Không thể đóng thông báo cập nhật: {{detail}}",
+    "browserUpdateCompleteFailed": "Không thể hoàn tất cập nhật trình duyệt: {{detail}}",
+    "appUpdateCheckFailed": "Không thể kiểm tra bản cập nhật ứng dụng: {{detail}}",
+    "appUpdateDownloadFailed": "Không thể tải xuống và chuẩn bị bản cập nhật ứng dụng: {{detail}}"
   },
   "rail": {
     "profiles": "Profile",

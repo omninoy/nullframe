@@ -3109,7 +3109,12 @@
     "backupArchiveInvalid": "Esse arquivo não é um backup legível.",
     "backupTooNew": "Este backup foi feito por uma versão mais recente do NullFrame (formato {{version}}). Atualize o aplicativo e tente de novo.",
     "backupUnsafeArchive": "O arquivo de backup contém caminhos inseguros e não foi restaurado.",
-    "backupEmpty": "Não há perfis para salvar."
+    "backupEmpty": "Não há perfis para salvar.",
+    "browserUpdateCheckFailed": "Falha ao verificar atualizações do navegador: {{detail}}",
+    "browserUpdateDismissFailed": "Falha ao dispensar a notificação de atualização: {{detail}}",
+    "browserUpdateCompleteFailed": "Falha ao concluir a atualização do navegador: {{detail}}",
+    "appUpdateCheckFailed": "Falha ao verificar atualizações do aplicativo: {{detail}}",
+    "appUpdateDownloadFailed": "Falha ao baixar e preparar a atualização do aplicativo: {{detail}}"
   },
   "rail": {
     "profiles": "Perfis",

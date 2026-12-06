@@ -122,6 +122,11 @@ export type BackendErrorCode =
   | "PROFILE_ROUTE_UNAVAILABLE"
   | "UPDATE_PROFILES_RUNNING"
   | "UPDATE_PREPARATION_FAILED"
+  | "BROWSER_UPDATE_CHECK_FAILED"
+  | "BROWSER_UPDATE_DISMISS_FAILED"
+  | "BROWSER_UPDATE_COMPLETE_FAILED"
+  | "APP_UPDATE_CHECK_FAILED"
+  | "APP_UPDATE_DOWNLOAD_FAILED"
   | "PORTABLE_UPDATE_FAILED"
   | "PROFILE_NAME_EXISTS"
   | "IMPORT_SOURCE_NOT_FOUND"
@@ -782,6 +787,26 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.updateProfilesRunning");
     case "UPDATE_PREPARATION_FAILED":
       return t("backendErrors.updatePreparationFailed");
+    case "BROWSER_UPDATE_CHECK_FAILED":
+      return t("backendErrors.browserUpdateCheckFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "BROWSER_UPDATE_DISMISS_FAILED":
+      return t("backendErrors.browserUpdateDismissFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "BROWSER_UPDATE_COMPLETE_FAILED":
+      return t("backendErrors.browserUpdateCompleteFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "APP_UPDATE_CHECK_FAILED":
+      return t("backendErrors.appUpdateCheckFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
+    case "APP_UPDATE_DOWNLOAD_FAILED":
+      return t("backendErrors.appUpdateDownloadFailed", {
+        detail: parsed.params?.detail ?? "",
+      });
     case "PORTABLE_UPDATE_FAILED":
       return t("backendErrors.portableUpdateFailed");
     case "PROFILE_NAME_EXISTS":

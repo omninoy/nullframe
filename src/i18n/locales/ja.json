@@ -3089,7 +3089,12 @@
     "backupArchiveInvalid": "このファイルは読み取り可能なバックアップアーカイブではありません。",
     "backupTooNew": "このバックアップは新しいバージョンの NullFrame で作成されています（形式 {{version}}）。アプリを更新してからもう一度お試しください。",
     "backupUnsafeArchive": "バックアップアーカイブに安全でないパスが含まれているため、復元しませんでした。",
-    "backupEmpty": "バックアップするプロフィールがありません。"
+    "backupEmpty": "バックアップするプロフィールがありません。",
+    "browserUpdateCheckFailed": "ブラウザのアップデートを確認できませんでした: {{detail}}",
+    "browserUpdateDismissFailed": "アップデート通知を閉じられませんでした: {{detail}}",
+    "browserUpdateCompleteFailed": "ブラウザのアップデートを完了できませんでした: {{detail}}",
+    "appUpdateCheckFailed": "アプリのアップデートを確認できませんでした: {{detail}}",
+    "appUpdateDownloadFailed": "アプリのアップデートをダウンロードして準備できませんでした: {{detail}}"
   },
   "rail": {
     "profiles": "プロファイル",
