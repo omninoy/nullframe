@@ -12,6 +12,119 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
+/// The agent's turn notices in one of the app's languages; English for any other.
+#[derive(Clone, Copy)]
+struct AiNotices {
+  no_key_step: &'static str,
+  no_key_result: &'static str,
+  /// Substitutes {{provider}} and {{model}}.
+  connecting: &'static str,
+  /// Substitutes {{provider}}.
+  unknown_provider: &'static str,
+}
+
+fn notices() -> AiNotices {
+  notices_for(&super::locale())
+}
+
+fn notices_for(language: &str) -> AiNotices {
+  let code = language
+    .split(['-', '_'])
+    .next()
+    .unwrap_or("en")
+    .to_ascii_lowercase();
+  match code.as_str() {
+    "de" => AiNotices {
+      no_key_step: "Externer API-Schlüssel nicht konfiguriert",
+      no_key_result: "👋 Für den Agenten wird ein API-Schlüssel eines externen Modells benötigt.\n\n\
+Unterstützt: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (lokal) und jede OpenAI-kompatible API.\n\n\
+Klicke auf die Modellauswahl oben am Bildschirm oder öffne die Agenten-Einstellungen, um einen Schlüssel einzugeben und ein Modell zu wählen.",
+      connecting: "Verbindung zu {{provider}} ({{model}}) und Antwort wird vorbereitet...",
+      unknown_provider: "Unbekannter Anbieter: {{provider}}",
+    },
+    "es" => AiNotices {
+      no_key_step: "La clave de API externa no está configurada",
+      no_key_result: "👋 Para usar el agente se necesita la clave API de un modelo externo.\n\n\
+Compatible: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (local) y cualquier API compatible con OpenAI.\n\n\
+Pulsa el selector de modelo en la parte superior de la pantalla o abre los ajustes del agente para introducir una clave y elegir un modelo.",
+      connecting: "Conectando a {{provider}} ({{model}}) y preparando la respuesta...",
+      unknown_provider: "Proveedor desconocido: {{provider}}",
+    },
+    "fr" => AiNotices {
+      no_key_step: "Clé API externe non configurée",
+      no_key_result: "👋 Pour utiliser l'agent, une clé API de modèle externe est nécessaire.\n\n\
+Pris en charge : **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (local) et toute API compatible OpenAI.\n\n\
+Appuyez sur le sélecteur de modèle en haut de l'écran ou ouvrez les réglages de l'agent pour saisir une clé et choisir un modèle.",
+      connecting: "Connexion à {{provider}} ({{model}}) et préparation de la réponse...",
+      unknown_provider: "Fournisseur inconnu : {{provider}}",
+    },
+    "ja" => AiNotices {
+      no_key_step: "サードパーティ API キーが未設定",
+      no_key_result: "👋 エージェントを使うには、外部モデルの API キーが必要です。\n\n\
+対応プロバイダー: **OpenAI**、**Anthropic Claude**、**Google Gemini**、**OpenRouter**、**Ollama**（ローカル）、および OpenAI 互換 API。\n\n\
+画面上部のモデル選択タップか、エージェント設定を開いてキーを入力し、モデルを選択してください。",
+      connecting: "{{provider}} ({{model}}) に接続し、回答を準備中...",
+      unknown_provider: "不明なプロバイダー: {{provider}}",
+    },
+    "ko" => AiNotices {
+      no_key_step: "서드파티 API 키가 설정되지 않음",
+      no_key_result: "👋 에이전트를 사용하려면 외부 모델의 API 키가 필요합니다.\n\n\
+지원: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (로컬) 및 OpenAI 호환 API.\n\n\
+화면 상단의 모델 선택기를 누르거나 에이전트 설정을 열어 키를 입력하고 모델을 선택하세요.",
+      connecting: "{{provider}} ({{model}})에 연결하고 응답을 준비 중...",
+      unknown_provider: "알 수 없는 제공자: {{provider}}",
+    },
+    "pt" => AiNotices {
+      no_key_step: "Chave de API externa não configurada",
+      no_key_result: "👋 Para usar o agente, é necessária uma chave API de um modelo externo.\n\n\
+Suportados: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (local) e qualquer API compatível com OpenAI.\n\n\
+Toque no seletor de modelo no topo da tela ou abra as configurações do agente para inserir uma chave e escolher um modelo.",
+      connecting: "Conectando a {{provider}} ({{model}}) e preparando a resposta...",
+      unknown_provider: "Provedor desconhecido: {{provider}}",
+    },
+    "ru" => AiNotices {
+      no_key_step: "Сторонний API ключ не настроен",
+      no_key_result: "👋 Для работы с агентом необходимо указать API ключ сторонней модели.\n\n\
+Поддерживаются: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (локально) и любые OpenAI-совместимые API.\n\n\
+Нажмите на плашку выбора модели в верхней части экрана или откройте настройки агента, чтобы ввести ключ и выбрать модель.",
+      connecting: "Подключение к {{provider}} ({{model}}) и подготовка ответа...",
+      unknown_provider: "Неизвестный провайдер: {{provider}}",
+    },
+    "tr" => AiNotices {
+      no_key_step: "Harici API anahtarı yapılandırılmamış",
+      no_key_result: "👋 Ajanın çalışması için harici bir model API anahtarı gerekir.\n\n\
+Desteklenenler: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (yerel) ve OpenAI ile uyumlu herhangi bir API.\n\n\
+Ekranın üstündeki model seçicisine dokunun veya ajan ayarlarını açıp anahtar girin ve bir model seçin.",
+      connecting: "{{provider}} ({{model}}) bağlanıyor ve yanıt hazırlanıyor...",
+      unknown_provider: "Bilinmeyen sağlayıcı: {{provider}}",
+    },
+    "vi" => AiNotices {
+      no_key_step: "Khóa API bên ngoài chưa được cấu hình",
+      no_key_result: "👋 Để agent hoạt động, cần khóa API của mô hình bên ngoài.\n\n\
+Hỗ trợ: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (cục bộ) và mọi API tương thích OpenAI.\n\n\
+Nhấn vào bộ chọn mô hình ở đầu màn hình hoặc mở cài đặt agent để nhập khóa và chọn mô hình.",
+      connecting: "Đang kết nối tới {{provider}} ({{model}}) và chuẩn bị câu trả lời...",
+      unknown_provider: "Nhà cung cấp không xác định: {{provider}}",
+    },
+    "zh" => AiNotices {
+      no_key_step: "第三方 API 密钥未配置",
+      no_key_result: "👋 使用代理需要填写第三方模型的 API 密钥。\n\n\
+支持：**OpenAI**、**Anthropic Claude**、**Google Gemini**、**OpenRouter**、**Ollama**（本地）以及任何 OpenAI 兼容 API。\n\n\
+点击屏幕顶部的模型选择牌，或打开代理设置，输入密钥并选择模型。",
+      connecting: "正在连接 {{provider}} ({{model}}) 并准备回答...",
+      unknown_provider: "未知的提供方：{{provider}}",
+    },
+    _ => AiNotices {
+      no_key_step: "Third-party API key is not configured",
+      no_key_result: "👋 To use the agent, a third-party model API key is required.\n\n\
+Supported: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (local) and any OpenAI-compatible API.\n\n\
+Tap the model picker at the top of the screen or open the agent settings to enter a key and choose a model.",
+      connecting: "Connecting to {{provider}} ({{model}}) and preparing a response...",
+      unknown_provider: "Unknown provider: {{provider}}",
+    },
+  }
+}
+
 pub const DEFAULT_NULLFRAME_SYSTEM_PROMPT: &str = r#"Ты — официальный автономный ИИ-агент браузера NullFrame (NullFrame AI Agent).
 
 Твоя роль и компетенции:
@@ -429,6 +542,7 @@ fn parse_llm_output(raw: &str) -> ParsedResponse {
 
 pub async fn run_ai_turn(chat_id: String, turn_id: String) {
   let settings = get_settings();
+  let notices = notices();
 
   let (profile_id, text, history) = {
     let store = chat::chats();
@@ -462,17 +576,12 @@ pub async fn run_ai_turn(chat_id: String, turn_id: String) {
         turn.task.steps.push_back(Step {
           index: 0,
           kind: "observe".to_string(),
-          text: "Сторонний API ключ не настроен".to_string(),
+          text: notices.no_key_step.to_string(),
           url: None,
           tool: None,
           at: now_ms(),
         });
-        turn.task.result = Some(
-          "👋 Для работы с агентом необходимо указать API ключ сторонней модели.\n\n\
-           Поддерживаются: **OpenAI**, **Anthropic Claude**, **Google Gemini**, **OpenRouter**, **Ollama** (локально) и любые OpenAI-совместимые API.\n\n\
-           Нажмите на плашку выбора модели в верхней части экрана или откройте настройки агента, чтобы ввести ключ и выбрать модель."
-            .to_string(),
-        );
+        turn.task.result = Some(notices.no_key_result.to_string());
       }
       store.changed(&chat_id, false);
     }
@@ -490,10 +599,10 @@ pub async fn run_ai_turn(chat_id: String, turn_id: String) {
         turn.task.steps.push_back(Step {
           index: 0,
           kind: "think".to_string(),
-          text: format!(
-            "Подключение к {} ({}) и подготовка ответа...",
-            settings.provider, settings.model
-          ),
+          text: notices
+            .connecting
+            .replace("{{provider}}", &settings.provider)
+            .replace("{{model}}", &settings.model),
           url: None,
           tool: None,
           at: now_ms(),
@@ -664,7 +773,7 @@ pub async fn run_ai_turn(chat_id: String, turn_id: String) {
           .ok_or_else(|| "Empty text from Gemini response".to_string())?;
         Ok(part_text.to_string())
       }
-      _ => Err(format!("Неизвестный провайдер: {}", settings.provider)),
+      _ => Err(notices.unknown_provider.replace("{{provider}}", &settings.provider)),
     }
   }
   .await;

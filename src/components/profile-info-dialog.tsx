@@ -810,9 +810,9 @@ function ProfileInfoContents({
     ? (vpnConfigs.find((v) => v.id === profile.vpn_id)?.name ?? null)
     : null;
   const networkLabel = matchingChain
-    ? `Цепочка: ${matchingChain.name}`
+    ? `${t("proxyChains.label")}: ${matchingChain.name}`
     : profile.relay_proxy_id
-      ? "Цепочка"
+      ? t("proxyChains.label")
       : subNode
         ? `VPN: ${subNode.name}`
         : vpnName

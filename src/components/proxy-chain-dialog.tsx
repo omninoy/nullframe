@@ -207,9 +207,9 @@ export function ProxyChainDialog({
 
           <div className="flex justify-center items-center py-0.5">
             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted/60 text-xs font-mono text-muted-foreground border">
-              <span>Хоп 1</span>
+              <span>{t("proxyChains.dialog.hop1Label")}</span>
               <LuArrowRight className="size-3.5 text-primary" />
-              <span>Хоп 2 (Выход)</span>
+              <span>{t("proxyChains.dialog.hop2Label")}</span>
             </div>
           </div>
 

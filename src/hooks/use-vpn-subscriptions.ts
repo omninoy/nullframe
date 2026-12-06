@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import i18n from "@/i18n";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import {
   vpnSubscriptionList,
@@ -109,7 +110,10 @@ export function useVpnSubscriptions() {
           autoUpdate,
         });
         showSuccessToast(
-          `Подписка "${newSub.name}" успешно добавлена (${newSub.node_count} серверов)`,
+          i18n.t("vpnSubscriptions.subAdded", {
+            name: newSub.name,
+            count: newSub.node_count,
+          }),
         );
         try {
           await emit("vpn-subscriptions-changed", {});
@@ -150,7 +154,10 @@ export function useVpnSubscriptions() {
           },
         );
         showSuccessToast(
-          `Подписка "${updated.name}" обновлена (${updated.node_count} серверов)`,
+          i18n.t("vpnSubscriptions.subUpdated", {
+            name: updated.name,
+            count: updated.node_count,
+          }),
         );
         try {
           await emit("vpn-subscriptions-changed", {});
@@ -173,7 +180,7 @@ export function useVpnSubscriptions() {
   const deleteSubscription = useCallback(async (id: string) => {
     try {
       await invoke("delete_vpn_subscription", { subscriptionId: id });
-      showSuccessToast("Подписка удалена");
+      showSuccessToast(i18n.t("vpnSubscriptions.subDeleted"));
       try {
         await emit("vpn-subscriptions-changed", {});
       } catch {}
@@ -202,7 +209,10 @@ export function useVpnSubscriptions() {
       await vpnSubscriptionNodesList.refresh();
       const available = pingedNodes.filter((n) => n.is_valid).length;
       toast.info(
-        `Пинг завершён: ${available} из ${pingedNodes.length} узлов доступны`,
+        i18n.t("vpnSubscriptions.pingDone", {
+          available,
+          total: pingedNodes.length,
+        }),
       );
       return pingedNodes;
     } catch (error) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuCode,
   LuPalette,
@@ -21,19 +22,21 @@ type TabId = "themes" | "css" | "plugins" | "security" | "devtools";
 
 interface TabItem {
   id: TabId;
-  label: string;
+  label?: string;
+  labelKey?: string;
   icon: typeof LuPalette;
 }
 
 const TABS: TabItem[] = [
-  { id: "themes", label: "Темы", icon: LuPalette },
+  { id: "themes", labelKey: "addons.tabs.themes", icon: LuPalette },
   { id: "css", label: "CSS", icon: LuCode },
-  { id: "plugins", label: "Плагины", icon: LuPuzzle },
-  { id: "security", label: "Безопасность", icon: LuShieldAlert },
-  { id: "devtools", label: "Разработчику", icon: LuTerminal },
+  { id: "plugins", labelKey: "addons.tabs.plugins", icon: LuPuzzle },
+  { id: "security", labelKey: "addons.tabs.security", icon: LuShieldAlert },
+  { id: "devtools", labelKey: "addons.tabs.devtools", icon: LuTerminal },
 ];
 
 export function AddonsSettingsPage() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabId>("themes");
 
   // Wire plugin toasts to Sonner
@@ -70,7 +73,7 @@ export function AddonsSettingsPage() {
               }`}
             >
               <Icon className="size-3.5" />
-              <span>{tab.label}</span>
+              <span>{tab.labelKey ? t(tab.labelKey) : tab.label}</span>
             </button>
           );
         })}

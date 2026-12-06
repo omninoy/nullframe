@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuCheck,
   LuDownload,
@@ -19,6 +20,7 @@ import { themeEngine } from "@/lib/addons/theme-engine";
 import type { InstalledAddon, ThemeManifest } from "@/lib/addons/types";
 
 export function ThemesTab() {
+  const { t } = useTranslation();
   const [installedThemes, setInstalledThemes] = useState<
     InstalledAddon<ThemeManifest>[]
   >([]);
@@ -76,19 +78,17 @@ export function ThemesTab() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-foreground text-base">
-              Установленные темы
+              {t("addons.installedThemes")}
             </h3>
             <p className="text-muted-foreground text-xs">
-              Темы глубоко кастомизируют дизайн-токены, поверхности и эффекты
-              интерфейса.
+              {t("addons.themesIntro")}
             </p>
           </div>
         </div>
 
         {installedThemes.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-6 text-center text-muted-foreground">
-            Нет установленных пользовательских тем. Выберите тему из каталога
-            ниже.
+            {t("addons.themesEmpty")}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -118,7 +118,9 @@ export function ThemesTab() {
                           </span>
                         </div>
                         <p className="line-clamp-2 text-xs text-muted-foreground">
-                          {theme.manifest.description}
+                          {theme.manifest.descriptionKey
+                            ? t(theme.manifest.descriptionKey)
+                            : theme.manifest.description}
                         </p>
                       </div>
                     </div>
@@ -126,12 +128,18 @@ export function ThemesTab() {
                     <AnimatedSwitch
                       checked={isActive}
                       onCheckedChange={() => handleToggleTheme(theme)}
-                      aria-label={`Включить тему ${theme.manifest.name}`}
+                      aria-label={t("addons.enableTheme", {
+                        name: theme.manifest.name,
+                      })}
                     />
                   </div>
 
                   <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3 text-xs text-muted-foreground">
-                    <span>Автор: {theme.manifest.author}</span>
+                    <span>
+                      {t("addons.authorLabel", {
+                        author: theme.manifest.author,
+                      })}
+                    </span>
                     <div className="flex items-center gap-1.5">
                       {theme.manifest.settings &&
                         theme.manifest.settings.length > 0 && (
@@ -142,7 +150,7 @@ export function ThemesTab() {
                             onClick={() => setSelectedThemeForSettings(theme)}
                           >
                             <LuSlidersHorizontal className="size-3" />
-                            Параметры
+                            {t("addons.settings")}
                           </Button>
                         )}
                       <Button
@@ -171,7 +179,9 @@ export function ThemesTab() {
             <div className="flex items-center gap-2">
               <LuSlidersHorizontal className="size-4 text-primary" />
               <span className="font-semibold text-foreground">
-                Настройки темы: {selectedThemeForSettings.manifest.name}
+                {t("addons.themeSettingsTitle", {
+                  name: selectedThemeForSettings.manifest.name,
+                })}
               </span>
             </div>
             <Button
@@ -179,7 +189,7 @@ export function ThemesTab() {
               size="sm"
               onClick={() => setSelectedThemeForSettings(null)}
             >
-              Закрыть
+              {t("common.buttons.close")}
             </Button>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -190,7 +200,9 @@ export function ThemesTab() {
               return (
                 <div key={setting.key} className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-xs font-medium text-foreground">
-                    <span>{setting.label}</span>
+                    <span>
+                      {setting.labelKey ? t(setting.labelKey) : setting.label}
+                    </span>
                     <span className="font-mono text-muted-foreground">
                       {String(currentVal)}
                     </span>
@@ -241,7 +253,7 @@ export function ThemesTab() {
       {/* 3. Community Theme Catalog */}
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold text-foreground text-base">
-          Каталог проверенных тем
+          {t("addons.catalogTitle")}
         </h3>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {catalogThemes.map((item) => {
@@ -260,16 +272,18 @@ export function ThemesTab() {
                     </span>
                     <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] text-success font-medium">
                       ★ {item.rating} · {item.downloads.toLocaleString()}{" "}
-                      скачиваний
+                      {t("addons.downloads")}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {item.description}
+                    {item.descriptionKey
+                      ? t(item.descriptionKey)
+                      : item.description}
                   </p>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3">
                   <span className="text-xs text-muted-foreground">
-                    Автор: {item.author}
+                    {t("addons.authorLabel", { author: item.author })}
                   </span>
                   {isInstalled ? (
                     <Button
@@ -279,7 +293,7 @@ export function ThemesTab() {
                       className="h-7 text-xs gap-1"
                     >
                       <LuCheck className="size-3 text-success" />
-                      Установлено
+                      {t("addons.installedBadge")}
                     </Button>
                   ) : (
                     <Button
@@ -289,7 +303,7 @@ export function ThemesTab() {
                       onClick={() => handleInstallFromCatalog(item)}
                     >
                       <LuDownload className="size-3" />
-                      Установить
+                      {t("addons.install")}
                     </Button>
                   )}
                 </div>

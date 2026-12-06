@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { auditLogger } from "./audit-logger.ts";
 import type { PermissionId, PluginManifest } from "./types.ts";
 
@@ -24,7 +25,7 @@ export const PermissionGuard = {
         addonName: manifest.name,
         level: "security",
         category: "permission",
-        message: `Заблокирована попытка вызова API без разрешения «${required}»`,
+        message: i18n.t("addons.blockedCall", { perm: required }),
         details: { permission: required },
       });
       throw new SecurityException(required, manifest.id);

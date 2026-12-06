@@ -611,7 +611,7 @@ export function ProxyVpnSelector({
       const chain = chains.find((c) => c.id === value);
       if (chain) {
         return {
-          name: `Цепочка — ${chain.name}`,
+          name: `${t("proxyChains.label")} — ${chain.name}`,
           isChain: true,
         };
       }
@@ -661,7 +661,7 @@ export function ProxyVpnSelector({
     }
 
     return null;
-  }, [value, chains, vpnConfigs, allSubNodes, storedProxies]);
+  }, [value, chains, vpnConfigs, allSubNodes, storedProxies, t]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

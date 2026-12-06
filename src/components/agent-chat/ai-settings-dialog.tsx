@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuBot,
   LuCheck,
@@ -47,8 +48,10 @@ interface AiSettingsDialogProps {
 
 const PROVIDERS: {
   id: AiProvider;
-  name: string;
-  desc: string;
+  name?: string;
+  nameKey?: string;
+  desc?: string;
+  descKey?: string;
   icon: string;
 }[] = [
   { id: "openai", name: "OpenAI", desc: "GPT-4o, o1, o3-mini", icon: "🟢" },
@@ -67,19 +70,19 @@ const PROVIDERS: {
   {
     id: "openrouter",
     name: "OpenRouter",
-    desc: "Все модели через единый API",
+    descKey: "agent.ai.providers.openrouterDesc",
     icon: "🌐",
   },
   {
     id: "ollama",
-    name: "Ollama / Локально",
-    desc: "Локальные модели на ПК",
+    nameKey: "agent.ai.providers.ollamaName",
+    descKey: "agent.ai.providers.ollamaDesc",
     icon: "🦙",
   },
   {
     id: "custom",
-    name: "Пользовательский (OpenAI API)",
-    desc: "Любой OpenAI-совместимый эндпоинт",
+    nameKey: "agent.ai.providers.customName",
+    descKey: "agent.ai.providers.customDesc",
     icon: "⚙️",
   },
 ];
@@ -89,6 +92,7 @@ export function AiSettingsDialog({
   onOpenChange,
   onSettingsSaved,
 }: AiSettingsDialogProps) {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
   const [_loading, setLoading] = useState(false);
   const [fetchingModels, setFetchingModels] = useState(false);
@@ -116,14 +120,12 @@ export function AiSettingsDialog({
         }
       } catch (err: unknown) {
         console.warn("Failed to fetch models:", err);
-        showErrorToast(
-          "Не удалось автоматически загрузить модели. Проверьте ключ или введите модель вручную.",
-        );
+        showErrorToast(t("agent.ai.modelsUnavailable"));
       } finally {
         setFetchingModels(false);
       }
     },
-    [],
+    [t],
   );
 
   useEffect(() => {
@@ -209,16 +211,19 @@ export function AiSettingsDialog({
         },
       };
       await saveAiSettings(finalSettings);
-      showSuccessToast("Настройки ИИ-модели успешно сохранены");
+      showSuccessToast(t("agent.ai.saved"));
       onSettingsSaved?.(finalSettings);
       onOpenChange(false);
     } catch (err: unknown) {
-      showErrorToast(`Ошибка сохранения: ${String(err)}`);
+      showErrorToast(t("agent.ai.failed", { error: String(err) }));
     }
   };
 
   const currentProviderInfo =
     PROVIDERS.find((p) => p.id === settings.provider) ?? PROVIDERS[0];
+  const currentProviderLabel = currentProviderInfo.nameKey
+    ? t(currentProviderInfo.nameKey)
+    : currentProviderInfo.name;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -230,11 +235,10 @@ export function AiSettingsDialog({
             </div>
             <div>
               <DialogTitle className="text-lg font-semibold">
-                Подключение сторонней ИИ-модели
+                {t("agent.ai.title")}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Агент NullFrame работает через сторонние API без привязки к
-                облаку
+                {t("agent.ai.dialogDesc")}
               </DialogDescription>
             </div>
           </div>
@@ -243,7 +247,9 @@ export function AiSettingsDialog({
         <div className="flex flex-col gap-4 py-2 text-sm">
           {/* Provider Selection */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-xs font-medium">Провайдер API</Label>
+            <Label className="text-xs font-medium">
+              {t("agent.ai.providerLabel")}
+            </Label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {PROVIDERS.map((p) => {
                 const active = settings.provider === p.id;
@@ -260,10 +266,10 @@ export function AiSettingsDialog({
                   >
                     <div className="flex items-center gap-1.5 text-xs font-medium">
                       <span>{p.icon}</span>
-                      <span>{p.name}</span>
+                      <span>{p.nameKey ? t(p.nameKey) : p.name}</span>
                     </div>
                     <span className="text-[11px] text-muted-foreground truncate w-full">
-                      {p.desc}
+                      {p.descKey ? t(p.descKey) : p.desc}
                     </span>
                   </button>
                 );
@@ -276,10 +282,12 @@ export function AiSettingsDialog({
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-medium">
-                  API Ключ ({currentProviderInfo.name})
+                  {t("agent.ai.apiKeyLabel", {
+                    provider: currentProviderLabel,
+                  })}
                 </Label>
                 <span className="text-[11px] text-muted-foreground">
-                  Сохраняется локально на вашем ПК
+                  {t("agent.ai.keyLocalHint")}
                 </span>
               </div>
               <div className="relative">
@@ -292,7 +300,7 @@ export function AiSettingsDialog({
                         ? "sk-ant-..."
                         : settings.provider === "gemini"
                           ? "AIza..."
-                          : "Вставьте ваш API ключ"
+                          : t("agent.ai.apiKeyPlaceholder")
                   }
                   value={settings.apiKey}
                   onChange={(e) =>
@@ -318,7 +326,7 @@ export function AiSettingsDialog({
           {/* Base URL (Optional / Custom) */}
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs font-medium">
-              Базовый URL эндпоинта (Base URL)
+              {t("agent.ai.baseUrlLabel")}
             </Label>
             <Input
               type="text"
@@ -342,7 +350,9 @@ export function AiSettingsDialog({
           {/* Model Selection */}
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium">Выбор модели</Label>
+              <Label className="text-xs font-medium">
+                {t("agent.ai.model")}
+              </Label>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -362,14 +372,18 @@ export function AiSettingsDialog({
                   <LuRefreshCw
                     className={`size-3 mr-1 ${fetchingModels ? "animate-spin" : ""}`}
                   />
-                  {fetchingModels ? "Загрузка..." : "Обновить список моделей"}
+                  {fetchingModels
+                    ? t("agent.ai.loading")
+                    : t("agent.ai.refreshModels")}
                 </Button>
                 <button
                   type="button"
                   onClick={() => setCustomModelMode(!customModelMode)}
                   className="text-[11px] text-primary hover:underline"
                 >
-                  {customModelMode ? "Выбрать из списка" : "Ввести вручную"}
+                  {customModelMode
+                    ? t("agent.ai.pickFromList")
+                    : t("agent.ai.enterManually")}
                 </button>
               </div>
             </div>
@@ -377,7 +391,7 @@ export function AiSettingsDialog({
             {customModelMode ? (
               <Input
                 type="text"
-                placeholder="Например: gpt-4o, claude-3-7-sonnet, deepseek-chat..."
+                placeholder={t("agent.ai.modelPlaceholder")}
                 value={settings.model}
                 onChange={(e) =>
                   setSettings({ ...settings, model: e.target.value })
@@ -392,7 +406,7 @@ export function AiSettingsDialog({
                 }
               >
                 <SelectTrigger className="w-full text-xs font-mono">
-                  <SelectValue placeholder="Выберите модель" />
+                  <SelectValue placeholder={t("agent.ai.chooseModel")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-60">
                   {availableModels.map((m) => (
@@ -414,7 +428,7 @@ export function AiSettingsDialog({
             >
               <span className="flex items-center gap-1.5">
                 <LuSparkles className="size-3.5 text-primary" />
-                Системный промпт (поведение агента NullFrame)
+                {t("agent.ai.systemPromptLabel")}
               </span>
               {showPromptDetails ? (
                 <LuChevronUp className="size-4" />
@@ -425,14 +439,11 @@ export function AiSettingsDialog({
             {showPromptDetails && (
               <div className="flex flex-col gap-2 mt-2 pt-2 border-t border-border/50">
                 <p className="text-[11px] text-muted-foreground">
-                  Модели автоматически передается официальный системный промпт
-                  NullFrame, задающий роль агента браузера, структурирование
-                  мыслей (&lt;think&gt;) и действий (&lt;act&gt;). Вы можете
-                  добавить свои правила или переопределить его:
+                  {t("agent.ai.systemPromptHint")}
                 </p>
                 <Textarea
                   rows={6}
-                  placeholder="Оставьте пустым для использования стандартного промпта агента NullFrame..."
+                  placeholder={t("agent.ai.systemPromptPlaceholder")}
                   value={settings.customSystemPrompt ?? ""}
                   onChange={(e) =>
                     setSettings({
@@ -455,7 +466,7 @@ export function AiSettingsDialog({
                       })
                     }
                   >
-                    Сбросить к стандарту NullFrame
+                    {t("agent.ai.resetPrompt")}
                   </Button>
                 )}
               </div>
@@ -470,11 +481,11 @@ export function AiSettingsDialog({
             size="sm"
             onClick={() => onOpenChange(false)}
           >
-            Отмена
+            {t("common.buttons.cancel")}
           </Button>
           <Button type="button" size="sm" onClick={handleSave}>
             <LuCheck className="size-4 mr-1.5" />
-            Сохранить настройки
+            {t("common.buttons.saveSettings")}
           </Button>
         </DialogFooter>
       </DialogContent>

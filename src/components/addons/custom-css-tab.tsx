@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuCode,
   LuDownload,
@@ -36,6 +37,7 @@ const SUGGESTED_TOKENS = [
 ];
 
 export function CustomCssTab() {
+  const { t } = useTranslation();
   const [snippets, setSnippets] = useState<CustomCssSnippet[]>([]);
   const [activeSnippetId, setActiveSnippetId] = useState<string | null>(null);
   const [editorName, setEditorName] = useState("");
@@ -62,8 +64,8 @@ export function CustomCssTab() {
 
   const handleCreateNew = () => {
     const created = customCssService.addSnippet(
-      "Новый стиль",
-      "/* Введите ваш CSS код здесь */\n",
+      t("addons.newStyle"),
+      "/* Custom CSS */\n",
     );
     selectSnippet(created);
   };
@@ -136,7 +138,7 @@ export function CustomCssTab() {
       <div className="flex flex-col gap-3 lg:col-span-4">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-foreground text-sm">
-            Сниппеты ({snippets.length})
+            {t("addons.snippetsCount", { count: snippets.length })}
           </span>
           <div className="flex items-center gap-1">
             <Button
@@ -146,7 +148,7 @@ export function CustomCssTab() {
               onClick={handleCreateNew}
             >
               <LuPlus className="size-3.5 mr-1" />
-              Добавить
+              {t("common.buttons.add")}
             </Button>
             <label className="cursor-pointer">
               <input
@@ -203,13 +205,17 @@ export function CustomCssTab() {
                   <AnimatedSwitch
                     checked={snippet.enabled}
                     onCheckedChange={() => handleToggle(snippet)}
-                    aria-label={`Включить ${snippet.name}`}
+                    aria-label={t("addons.enableSnippet", {
+                      name: snippet.name,
+                    })}
                   />
                   <button
                     type="button"
                     onClick={() => handleDelete(snippet.id)}
                     className="p-1 hover:text-destructive text-muted-foreground transition-colors cursor-pointer"
-                    aria-label={`Удалить ${snippet.name}`}
+                    aria-label={t("addons.removeSnippet", {
+                      name: snippet.name,
+                    })}
                   >
                     <LuTrash2 className="size-3.5" />
                   </button>
@@ -232,16 +238,16 @@ export function CustomCssTab() {
                   setIsDirty(true);
                 }}
                 className="h-8 max-w-sm text-xs font-medium"
-                placeholder="Название стиля"
+                placeholder={t("addons.styleName")}
               />
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground select-none">
                   <AnimatedSwitch
                     checked={livePreview}
                     onCheckedChange={setLivePreview}
-                    aria-label="Live Preview"
+                    aria-label={t("addons.livePreview")}
                   />
-                  <span>Live Preview</span>
+                  <span>{t("addons.livePreview")}</span>
                 </div>
                 <Button
                   size="sm"
@@ -250,7 +256,7 @@ export function CustomCssTab() {
                   onClick={handleSave}
                 >
                   <LuSave className="size-3.5" />
-                  Сохранить
+                  {t("common.buttons.save")}
                 </Button>
               </div>
             </div>
@@ -258,7 +264,8 @@ export function CustomCssTab() {
             {/* Token Suggestions Helper Bar */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none text-[11px]">
               <span className="flex items-center gap-1 font-semibold text-muted-foreground shrink-0">
-                <LuSparkles className="size-3 text-primary" /> Токены:
+                <LuSparkles className="size-3 text-primary" />{" "}
+                {t("addons.tokens")}
               </span>
               {SUGGESTED_TOKENS.map((token) => (
                 <button
@@ -277,19 +284,19 @@ export function CustomCssTab() {
               <textarea
                 value={editorCss}
                 onChange={(e) => handleCodeChange(e.target.value)}
-                placeholder="/* Вставьте ваш CSS сюда. Поддерживается live-preview. */"
+                placeholder={t("addons.editorPlaceholder")}
                 spellCheck={false}
                 className="w-full h-full resize-none p-3 bg-transparent text-foreground outline-none leading-relaxed"
               />
             </div>
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>Символов: {editorCss.length}</span>
-              <span>Изменения применяются мгновенно без перезагрузки</span>
+              <span>{t("addons.chars", { count: editorCss.length })}</span>
+              <span>{t("addons.instantHint")}</span>
             </div>
           </>
         ) : (
           <div className="flex h-64 items-center justify-center text-muted-foreground">
-            Выберите или создайте CSS-сниппет для редактирования
+            {t("addons.emptyHint")}
           </div>
         )}
       </div>

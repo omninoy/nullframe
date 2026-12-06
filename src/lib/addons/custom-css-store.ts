@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { auditLogger } from "./audit-logger.ts";
 import type { CustomCssSnippet } from "./types.ts";
 
@@ -26,8 +27,8 @@ class CustomCssService {
         this.snippets = [
           {
             id: "snippet-compact-ui",
-            name: "Компактные отступы таблицы",
-            css: "/* Пример пользовательского CSS */\n.data-table > tbody > tr[data-table-row] > td {\n  padding-top: 6px;\n  padding-bottom: 6px;\n}",
+            name: i18n.t("addons.compactSpacing"),
+            css: "/* Example custom CSS */\n.data-table > tbody > tr[data-table-row] > td {\n  padding-top: 6px;\n  padding-bottom: 6px;\n}",
             enabled: false,
             order: 0,
             createdAt: Date.now(),
@@ -73,7 +74,7 @@ class CustomCssService {
       addonName: newSnippet.name,
       level: "info",
       category: "ui",
-      message: `CSS-сниппет создан и активирован`,
+      message: i18n.t("addons.snippetCreated"),
     });
     return newSnippet;
   }
@@ -109,7 +110,7 @@ class CustomCssService {
         addonName: snippet.name,
         level: "info",
         category: "ui",
-        message: `CSS-сниппет удален`,
+        message: i18n.t("addons.snippetRemoved"),
       });
     }
   }
@@ -199,7 +200,11 @@ class CustomCssService {
     try {
       const parsed = JSON.parse(jsonString);
       if (!Array.isArray(parsed)) {
-        return { success: false, count: 0, error: "Ожидался массив сниппетов" };
+        return {
+          success: false,
+          count: 0,
+          error: i18n.t("addons.snippetsExpected"),
+        };
       }
       let count = 0;
       for (const item of parsed) {

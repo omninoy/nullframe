@@ -26,6 +26,15 @@ bui = "bui"
 Alle = "Alle"
 cours = "cours"
 nullframe = "nullframe"
+# German, French and Portuguese words in the agent turn notices (ai_service.rs).
+ein = "ein"
+lokal = "lokal"
+Modell = "Modell"
+Modells = "Modells"
+oder = "oder"
+Pris = "Pris"
+seletor = "seletor"
+sur = "sur"
 
 [default.extend-identifiers]
 # Chrome Web Store extension name in the known-VPN list.

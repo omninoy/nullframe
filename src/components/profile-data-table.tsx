@@ -3841,7 +3841,7 @@ export function ProfilesDataTable({
           let countryCode: string | undefined;
 
           if (matchingChain) {
-            displayName = `Цепочка — ${matchingChain.name}`;
+            displayName = `${meta.t("proxyChains.label")} — ${matchingChain.name}`;
             const hop2Id = matchingChain.hop2_proxy_id;
             if (hop2Id.startsWith("subnode-")) {
               const n = meta.allSubNodes.find((x) => x.id === hop2Id.slice(8));
@@ -3860,7 +3860,7 @@ export function ProfilesDataTable({
                   : undefined) || undefined;
             }
           } else if (effectiveRelayProxyId) {
-            displayName = "Цепочка";
+            displayName = meta.t("proxyChains.label");
           } else if (effectiveVpn) {
             displayName = `WG — ${effectiveVpn.name}`;
             countryCode =
@@ -4122,7 +4122,7 @@ export function ProfilesDataTable({
     for (const profile of profiles) {
       const vpn = profile.vpn_id ? vpnNames.get(profile.vpn_id) : undefined;
       if (vpn) tunnels.push(vpn);
-      else if (profile.relay_proxy_id) routes.push("Цепочка");
+      else if (profile.relay_proxy_id) routes.push(t("proxyChains.label"));
       else if (profile.proxy_id?.startsWith("subnode-")) {
         const n = allSubNodes.find((x) => x.id === profile.proxy_id?.slice(8));
         routes.push(n?.name ?? "VPN");

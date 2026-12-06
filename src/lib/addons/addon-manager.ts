@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { auditLogger } from "./audit-logger";
 import { customCssService } from "./custom-css-store";
 import { PluginSandboxInstance } from "./plugin-sandbox";
@@ -55,8 +56,7 @@ class AddonManagerService {
         addonName: "System",
         level: "warn",
         category: "lifecycle",
-        message:
-          "Приложение запущено в Безопасном Режиме (Safe Mode). Все сторонние аддоны деактивированы.",
+        message: i18n.t("addons.safeModeToast"),
       });
     }
   }
@@ -108,8 +108,8 @@ class AddonManagerService {
         name: "Cyberpunk Glow",
         version: "1.0.0",
         author: "NullFrame Community",
-        description:
-          "Высококонтрастная неоновая тема со светящимися границами карточек",
+        description: "High-contrast neon theme with glowing card borders",
+        descriptionKey: "addons.neonDesc",
         type: "theme",
         entry: `
           [data-active-addon-theme="theme-cyberpunk-neon"] {
@@ -123,7 +123,8 @@ class AddonManagerService {
         settings: [
           {
             key: "neonIntensity",
-            label: "Интенсивность неона",
+            label: "Neon intensity",
+            labelKey: "addons.neonIntensity",
             type: "range",
             min: 1,
             max: 10,
@@ -143,7 +144,8 @@ class AddonManagerService {
         version: "1.0.0",
         author: "NullFrame Team",
         description:
-          "Пример плагина: выводит уведомления о статусах и действиях в приложении",
+          "Example plugin: shows status and action notifications in the app",
+        descriptionKey: "addons.notifierDesc",
         type: "plugin",
         entry: `
           return {
@@ -152,8 +154,8 @@ class AddonManagerService {
             },
             onEnable: function(ctx) {
               ctx.ui.showToast({
-                title: "Notifier активирован",
-                description: "Плагин готов к работе в песочнице",
+                title: "Notifier enabled",
+                description: "The plugin is ready in the sandbox",
                 variant: "success"
               });
             },
@@ -163,8 +165,16 @@ class AddonManagerService {
           };
         `,
         permissions: [
-          { id: "ui:toast", description: "Показ системных тостов" },
-          { id: "storage:local", description: "Сохранение настроек плагина" },
+          {
+            id: "ui:toast",
+            description: "Shows system toasts",
+            descriptionKey: "addons.notifierPermUiDesc",
+          },
+          {
+            id: "storage:local",
+            description: "Saves plugin settings",
+            descriptionKey: "addons.notifierPermStorageDesc",
+          },
         ],
       },
       enabled: false,
@@ -201,7 +211,9 @@ class AddonManagerService {
             addonName: addon.manifest.name,
             level: "error",
             category: "lifecycle",
-            message: `Сбой при автозапуске аддона: ${(err as Error).message}`,
+            message: i18n.t("addons.addonStartFail", {
+              error: (err as Error).message,
+            }),
           });
         }
       }
@@ -280,7 +292,9 @@ class AddonManagerService {
       addonName: installed.manifest.name,
       level: "info",
       category: "lifecycle",
-      message: `Аддон «${installed.manifest.name}» успешно установлен`,
+      message: i18n.t("addons.addonInstalled", {
+        name: installed.manifest.name,
+      }),
     });
     this.notify();
   }
@@ -297,7 +311,7 @@ class AddonManagerService {
       addonName: addon.manifest.name,
       level: "info",
       category: "lifecycle",
-      message: `Аддон «${addon.manifest.name}» удален`,
+      message: i18n.t("addons.addonRemoved", { name: addon.manifest.name }),
     });
     this.notify();
   }

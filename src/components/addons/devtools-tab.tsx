@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuBookOpen,
   LuCheck,
@@ -10,6 +11,7 @@ import {
 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import i18n from "@/i18n";
 import { addonManager } from "@/lib/addons/addon-manager";
 import type { PluginManifest } from "@/lib/addons/types";
 
@@ -22,13 +24,13 @@ const THEME_TEMPLATE = `/* My Custom Theme */
   --radius: 12px;
 }
 
-/* Стилизация карточек */
+/* Card styling */
 .data-table > tbody > tr[data-table-row]:hover > td {
   background-color: rgba(139, 92, 246, 0.12) !important;
 }
 `;
 
-const PLUGIN_TEMPLATE = `// My Custom Plugin
+const pluginTemplate = () => `// My Custom Plugin
 return {
   id: "my-custom-plugin",
   name: "My Custom Plugin",
@@ -40,8 +42,8 @@ return {
 
   onEnable: function(ctx) {
     ctx.ui.showToast({
-      title: "Плагин успешно запущен",
-      description: "Все хуки и таймеры активны",
+      title: "${i18n.t("addons.pluginStarted")}",
+      description: "${i18n.t("addons.hooksActive")}",
       variant: "success"
     });
   },
@@ -53,11 +55,12 @@ return {
 `;
 
 export function DevtoolsTab() {
+  const { t } = useTranslation();
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
   const [manifestId, setManifestId] = useState("my-cool-plugin");
   const [manifestName, setManifestName] = useState("My Cool Plugin");
   const [authorName, setAuthorName] = useState("Developer");
-  const [pluginCodeInput, setPluginCodeInput] = useState(PLUGIN_TEMPLATE);
+  const [pluginCodeInput, setPluginCodeInput] = useState(pluginTemplate);
 
   const copyToClipboard = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -71,12 +74,12 @@ export function DevtoolsTab() {
       name: manifestName,
       author: authorName,
       version: "1.0.0",
-      description: "Тестовый плагин, созданный через DevTools",
+      description: t("addons.testPluginDesc"),
       type: "plugin",
       entry: "index.js",
       permissions: [
-        { id: "ui:toast", description: "Показ уведомлений" },
-        { id: "storage:local", description: "Локальное хранилище" },
+        { id: "ui:toast", description: t("addons.toastDesc") },
+        { id: "storage:local", description: t("addons.localStorageDesc") },
       ],
     };
 
@@ -91,12 +94,11 @@ export function DevtoolsTab() {
         <div className="flex items-center gap-2">
           <LuFileCode className="size-4 text-primary" />
           <h3 className="font-semibold text-foreground text-base">
-            Быстрый тест плагина (Hot Sandbox Test)
+            {t("addons.hotTest")}
           </h3>
         </div>
         <p className="text-xs text-muted-foreground">
-          Создайте и запустите плагин прямо в рантайме браузера без компиляции и
-          сборки.
+          {t("addons.hotTestDesc")}
         </p>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3 mt-1">
@@ -109,13 +111,13 @@ export function DevtoolsTab() {
           <Input
             value={manifestName}
             onChange={(e) => setManifestName(e.target.value)}
-            placeholder="Название плагина"
+            placeholder={t("addons.pluginName")}
             className="h-8 text-xs"
           />
           <Input
             value={authorName}
             onChange={(e) => setAuthorName(e.target.value)}
-            placeholder="Автор"
+            placeholder={t("addons.author")}
             className="h-8 text-xs"
           />
         </div>
@@ -137,7 +139,7 @@ export function DevtoolsTab() {
             onClick={handleTestRunPlugin}
           >
             <LuPlus className="size-3.5" />
-            Загрузить и активировать в песочнице
+            {t("addons.loadSandbox")}
           </Button>
         </div>
       </section>
@@ -147,7 +149,7 @@ export function DevtoolsTab() {
         <div className="flex items-center gap-2">
           <LuBookOpen className="size-4 text-primary" />
           <h3 className="font-semibold text-foreground text-base">
-            Документация Plugin API
+            {t("addons.pluginApiDocs")}
           </h3>
         </div>
 
@@ -155,31 +157,31 @@ export function DevtoolsTab() {
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <span className="font-medium text-foreground text-xs">
-                Шаблон плагина
+                {t("addons.pluginTemplate")}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-6 px-2 text-xs gap-1"
-                onClick={() => copyToClipboard(PLUGIN_TEMPLATE, "plugin")}
+                onClick={() => copyToClipboard(pluginTemplate(), "plugin")}
               >
                 {copiedSection === "plugin" ? (
                   <LuCheck className="size-3 text-success" />
                 ) : (
                   <LuCopy className="size-3" />
                 )}
-                Копировать
+                {t("common.buttons.copy")}
               </Button>
             </div>
             <pre className="rounded bg-black/30 p-2.5 font-mono text-[11px] text-muted-foreground overflow-x-auto">
-              {PLUGIN_TEMPLATE}
+              {pluginTemplate()}
             </pre>
           </div>
 
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <span className="font-medium text-foreground text-xs">
-                Шаблон темы
+                {t("addons.themeTemplate")}
               </span>
               <Button
                 variant="ghost"
@@ -192,7 +194,7 @@ export function DevtoolsTab() {
                 ) : (
                   <LuCopy className="size-3" />
                 )}
-                Копировать
+                {t("common.buttons.copy")}
               </Button>
             </div>
             <pre className="rounded bg-black/30 p-2.5 font-mono text-[11px] text-muted-foreground overflow-x-auto">

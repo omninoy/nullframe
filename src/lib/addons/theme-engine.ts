@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { auditLogger } from "./audit-logger";
 import type { InstalledAddon, ThemeManifest } from "./types";
 
@@ -48,7 +49,7 @@ class ThemeEngineService {
       addonName: addon.manifest.name,
       level: "info",
       category: "ui",
-      message: `Тема «${addon.manifest.name}» применена`,
+      message: i18n.t("addons.themeApplied", { name: addon.manifest.name }),
     });
 
     this.notify();
@@ -74,7 +75,9 @@ class ThemeEngineService {
         addonName: oldTheme.manifest.name,
         level: "info",
         category: "ui",
-        message: `Тема «${oldTheme.manifest.name}» отключена`,
+        message: i18n.t("addons.themeDisabled", {
+          name: oldTheme.manifest.name,
+        }),
       });
     }
 
@@ -93,7 +96,10 @@ class ThemeEngineService {
       addonName: this.activeTheme.manifest.name,
       level: "info",
       category: "ui",
-      message: `Параметр темы «${key}» изменен на «${String(value)}»`,
+      message: i18n.t("addons.themeSettingChanged", {
+        key,
+        value: String(value),
+      }),
     });
   }
 

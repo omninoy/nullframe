@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuCircleAlert,
   LuInfo,
@@ -15,6 +16,7 @@ import { auditLogger } from "@/lib/addons/audit-logger";
 import type { AuditLogEntry } from "@/lib/addons/types";
 
 export function SecurityTab() {
+  const { t } = useTranslation();
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [isSafeMode, setIsSafeMode] = useState(false);
 
@@ -59,17 +61,16 @@ export function SecurityTab() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-foreground text-sm">
-                  Безопасный режим (Safe Mode)
+                  {t("addons.safeMode")}
                 </span>
                 {isSafeMode && (
                   <span className="rounded bg-warning/20 px-1.5 py-0.5 text-[10px] font-medium text-warning">
-                    АКТИВЕН
+                    {t("addons.active")}
                   </span>
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                Принудительно отключает все сторонние плагины, темы и CSS для
-                восстановления работы приложения.
+                {t("addons.safeModeDesc")}
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ export function SecurityTab() {
           <AnimatedSwitch
             checked={isSafeMode}
             onCheckedChange={handleToggleSafeMode}
-            aria-label="Переключить безопасный режим"
+            aria-label={t("addons.toggleSafeMode")}
           />
         </div>
       </section>
@@ -87,11 +88,10 @@ export function SecurityTab() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-foreground text-base">
-              Журнал безопасности и действий (Audit Log)
+              {t("addons.auditLog")}
             </h3>
             <p className="text-muted-foreground text-xs">
-              Фиксация вызовов API, сетевых запросов, изменений настроек и
-              нарушений песочницы.
+              {t("addons.auditDesc")}
             </p>
           </div>
           <Button
@@ -101,14 +101,14 @@ export function SecurityTab() {
             onClick={() => auditLogger.clear()}
           >
             <LuTrash2 className="size-3" />
-            Очистить журнал
+            {t("addons.clearLog")}
           </Button>
         </div>
 
         <div className="rounded-lg border border-border bg-black/30 overflow-hidden font-mono text-xs">
           {logs.length === 0 ? (
             <div className="p-8 text-center text-muted-foreground">
-              Журнал аудита пуст. События безопасности не зафиксированы.
+              {t("addons.auditEmpty")}
             </div>
           ) : (
             <div className="flex flex-col divide-y divide-border/40 max-h-[460px] overflow-y-auto">

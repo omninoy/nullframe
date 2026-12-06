@@ -137,8 +137,8 @@ const FALLBACK_MAX_SLOTS = 14;
 const FALLBACK_MAX_TEMPLATE_NAME = 80;
 
 const PRESET_LABEL_KEYS: Record<string, string> = {
-  light: "cookieBot.preset.light",
-  balanced: "cookieBot.preset.balanced",
+  quick: "cookieBot.preset.quick",
+  standard: "cookieBot.preset.standard",
   deep: "cookieBot.preset.deep",
 };
 
@@ -151,6 +151,22 @@ const TEMPLATE_LABEL_KEYS: Record<string, { name: string; hint: string }> = {
   "low-intent-purchaser": {
     name: "cookieBot.template.lowIntentPurchaser",
     hint: "cookieBot.template.lowIntentPurchaserHint",
+  },
+  "search-and-portals": {
+    name: "cookieBot.template.searchPortals",
+    hint: "cookieBot.template.searchPortalsHint",
+  },
+  "news-and-media": {
+    name: "cookieBot.template.newsMedia",
+    hint: "cookieBot.template.newsMediaHint",
+  },
+  ecommerce: {
+    name: "cookieBot.template.ecommerce",
+    hint: "cookieBot.template.ecommerceHint",
+  },
+  "social-entertainment": {
+    name: "cookieBot.template.socialEntertainment",
+    hint: "cookieBot.template.socialEntertainmentHint",
   },
   "geo-ru": {
     name: "cookieBot.template.geoRu",

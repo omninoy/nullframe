@@ -21,6 +21,8 @@ export type PermissionId =
 export interface AddonPermission {
   id: PermissionId;
   description: string;
+  /** Locale key for `description` when one exists. */
+  descriptionKey?: string;
 }
 
 export type AddonSettingType =
@@ -35,6 +37,8 @@ export type AddonSettingType =
 export interface AddonSettingDefinition {
   key: string;
   label: string;
+  /** Locale key for `label` when one exists. */
+  labelKey?: string;
   description?: string;
   type: AddonSettingType;
   default: unknown;
@@ -50,6 +54,8 @@ export interface BaseAddonManifest {
   version: string;
   author: string;
   description: string;
+  /** Locale key for `description` when one exists. */
+  descriptionKey?: string;
   type: AddonType;
   entry?: string;
   minAppVersion?: string;

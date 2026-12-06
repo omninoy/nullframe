@@ -3022,7 +3022,10 @@ export default function Home() {
       groupNames: new Map(groupsData.map((g) => [g.id, g.name])),
       proxyNames: new Map([
         ...storedProxies.map((p): [string, string] => [p.id, p.name]),
-        ...chains.map((c): [string, string] => [c.id, `Цепочка — ${c.name}`]),
+        ...chains.map((c): [string, string] => [
+          c.id,
+          `${t("proxyChains.label")} — ${c.name}`,
+        ]),
         ...allSubNodes.map((n): [string, string] => [
           `subnode-${n.id}`,
           `VPN — ${n.name}`,
@@ -3044,6 +3047,7 @@ export default function Home() {
     profileStatuses,
     runningProfiles,
     proxyCountries,
+    t,
   ]);
 
   const profilesInGroup = useMemo(

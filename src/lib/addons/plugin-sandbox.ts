@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { auditLogger } from "./audit-logger";
 import { PermissionGuard } from "./permission-guard";
 import type { InstalledAddon, PluginManifest, ToastOptions } from "./types";
@@ -198,7 +199,7 @@ export class PluginSandboxInstance {
       addonName: this.addon.manifest.name,
       level: "info",
       category: "lifecycle",
-      message: `Плагин активирован`,
+      message: i18n.t("addons.pluginActivated"),
     });
   }
 
@@ -212,7 +213,7 @@ export class PluginSandboxInstance {
       addonName: this.addon.manifest.name,
       level: "info",
       category: "lifecycle",
-      message: `Плагин деактивирован`,
+      message: i18n.t("addons.pluginDeactivated"),
     });
   }
 

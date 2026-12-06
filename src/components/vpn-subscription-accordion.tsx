@@ -90,10 +90,10 @@ export function VpnSubscriptionAccordion({
       if (res.is_valid && res.latency_ms !== undefined) {
         toast.success(`${node.name}: ${res.latency_ms} ms`);
       } else {
-        toast.error(`${node.name}: недоступен (таймаут)`);
+        toast.error(t("vpnSubscriptions.pingNodeTimeout", { name: node.name }));
       }
     } catch {
-      toast.error(`${node.name}: ошибка проверки`);
+      toast.error(t("vpnSubscriptions.pingNodeError", { name: node.name }));
     } finally {
       setPingingNodeId(null);
     }

@@ -158,7 +158,7 @@ function ChatView({
           type="button"
           onClick={onOpenAiSettings}
           className="flex items-center gap-1.5 rounded-full border border-border/80 bg-foreground/5 hover:bg-foreground/10 px-2.5 py-1 text-xs text-foreground transition-colors cursor-pointer"
-          title="Настройки сторонней ИИ модели"
+          title={t("agent.ai.title")}
         >
           <LuBot className="size-3.5 text-primary" />
           <span className="font-mono text-[11px] font-medium">
@@ -602,12 +602,12 @@ export function AgentWorkspace({
                   <div className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <LuBot className="size-3.5" />
                   </div>
-                  <span>Модель:</span>
+                  <span>{t("agent.ai.modelInline")}</span>
                   <span className="font-mono font-semibold text-primary">
                     {aiSettings.provider} ({aiSettings.model})
                   </span>
                   <span className="text-[11px] text-muted-foreground underline ml-1">
-                    Сменить
+                    {t("agent.ai.change")}
                   </span>
                 </button>
                 {usable.length === 0 && (

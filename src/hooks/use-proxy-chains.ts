@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
+import i18n from "@/i18n";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import { proxyChainList } from "@/lib/vpn-subscription-store";
 import type { ProxyChain } from "@/types/proxy-chain";
@@ -50,7 +51,9 @@ export function useProxyChains() {
           hop1ProxyId: hop1_proxy_id,
           hop2ProxyId: hop2_proxy_id,
         });
-        showSuccessToast(`Цепочка "${newChain.name}" успешно создана`);
+        showSuccessToast(
+          i18n.t("proxyChains.chainCreated", { name: newChain.name }),
+        );
         try {
           await emit("proxy-chains-changed", {});
         } catch {}
@@ -80,7 +83,9 @@ export function useProxyChains() {
           hop1ProxyId: options?.hop1_proxy_id ?? null,
           hop2ProxyId: options?.hop2_proxy_id ?? null,
         });
-        showSuccessToast(`Цепочка "${updated.name}" обновлена`);
+        showSuccessToast(
+          i18n.t("proxyChains.chainUpdated", { name: updated.name }),
+        );
         try {
           await emit("proxy-chains-changed", {});
         } catch {}
@@ -97,7 +102,7 @@ export function useProxyChains() {
   const deleteChain = useCallback(async (id: string) => {
     try {
       await invoke("delete_proxy_chain", { chainId: id });
-      showSuccessToast("Цепочка удалена");
+      showSuccessToast(i18n.t("proxyChains.chainDeleted"));
       try {
         await emit("proxy-chains-changed", {});
       } catch {}
@@ -124,9 +129,11 @@ export function useProxyChains() {
       } catch {}
       await proxyChainList.refresh();
       if (result.is_valid) {
-        showSuccessToast(`Цепочка доступна: ${result.latency_ms} ms`);
+        showSuccessToast(
+          i18n.t("proxyChains.chainPingOk", { ms: result.latency_ms }),
+        );
       } else {
-        showErrorToast(result.error || "Цепочка недоступна");
+        showErrorToast(result.error || i18n.t("proxyChains.chainPingFail"));
       }
       return result;
     } catch (error) {

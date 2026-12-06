@@ -6,6 +6,8 @@ export interface CatalogItem {
   author: string;
   version: string;
   description: string;
+  /** Locale key for `description` when one exists. */
+  descriptionKey?: string;
   type: "theme" | "plugin";
   downloads: number;
   rating: number;
@@ -22,7 +24,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
     author: "Enkai",
     version: "1.4.0",
     description:
-      "Атмосферная тема в стиле неонового ночного Токио с полупрозрачным акриловым размытием панелей.",
+      "Atmospheric neon night-Tokyo theme with translucent acrylic panel blur.",
+    descriptionKey: "addons.tokyoGlassDesc",
     type: "theme",
     downloads: 14200,
     rating: 4.9,
@@ -32,7 +35,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
       name: "Tokyo Night Acrylic Glass",
       version: "1.4.0",
       author: "Enkai",
-      description: "Атмосферная тема в стиле неонового ночного Токио",
+      description: "Atmospheric neon night-Tokyo theme",
+      descriptionKey: "addons.tokyoGlassDescShort",
       type: "theme",
       entry: `
         [data-active-addon-theme="theme-tokyo-night-glass"] {
@@ -49,7 +53,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
       settings: [
         {
           key: "blur",
-          label: "Размытие фона (px)",
+          label: "Background blur (px)",
+          labelKey: "addons.blurLabel",
           type: "range",
           min: 0,
           max: 30,
@@ -75,8 +80,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
     name: "Nordic Frost Ultra",
     author: "ArcticCode",
     version: "2.1.0",
-    description:
-      "Холодная северная цветовая гамма с кристально четкими линиями и ледяными акцентами.",
+    description: "Cold northern palette with crisp lines and icy accents.",
+    descriptionKey: "addons.iceDesc",
     type: "theme",
     downloads: 8900,
     rating: 4.8,
@@ -86,7 +91,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
       name: "Nordic Frost Ultra",
       version: "2.1.0",
       author: "ArcticCode",
-      description: "Ледяная палитра для максимальной концентрации",
+      description: "Ice palette for maximum focus",
+      descriptionKey: "addons.iceDescShort",
       type: "theme",
       entry: `
         [data-active-addon-theme="theme-nordic-frost"] {
@@ -112,7 +118,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
     author: "NullFrameLabs",
     version: "1.1.0",
     description:
-      "Плагин для отслеживания длительности активных профилей и вывода всплывающих уведомлений о сессиях.",
+      "Plugin that tracks how long profiles stay active and pops up session notifications.",
+    descriptionKey: "addons.watcherDesc",
     type: "plugin",
     downloads: 6300,
     rating: 4.7,
@@ -122,7 +129,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
       name: "Profile Activity Watcher",
       version: "1.1.0",
       author: "NullFrameLabs",
-      description: "Мониторинг длительности работы профилей",
+      description: "Profile duration monitoring",
+      descriptionKey: "addons.watcherDescShort",
       type: "plugin",
       entry: `
         return {
@@ -131,8 +139,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
           },
           onEnable: function(ctx) {
             ctx.ui.showToast({
-              title: "Activity Watcher запущен",
-              description: "Мониторинг профилей активирован",
+              title: "Activity Watcher started",
+              description: "Profile monitoring enabled",
               variant: "default"
             });
           },
@@ -144,11 +152,13 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
       permissions: [
         {
           id: "ui:toast",
-          description: "Показ уведомлений о статусе активности",
+          description: "Shows activity status notifications",
+          descriptionKey: "addons.watcherPermToastDesc",
         },
         {
           id: "storage:local",
-          description: "Сохранение статистики длительности сессий",
+          description: "Saves session duration statistics",
+          descriptionKey: "addons.watcherPermStorageDesc",
         },
       ],
     },
@@ -159,8 +169,8 @@ export const COMMUNITY_CATALOG: CatalogItem[] = [
         },
         onEnable: function(ctx) {
           ctx.ui.showToast({
-            title: "Activity Watcher запущен",
-            description: "Мониторинг профилей активирован",
+            title: "Activity Watcher started",
+            description: "Profile monitoring enabled",
             variant: "default"
           });
         },

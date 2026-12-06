@@ -522,7 +522,7 @@ export function CreateProfileDialog({
           extractCountryCode(undefined, selectedSubNode.name))
         : undefined;
   const proxyLabel = selectedChain
-    ? `Цепочка — ${selectedChain.name}`
+    ? `${t("proxyChains.label")} — ${selectedChain.name}`
     : selectedVpn
       ? `WG — ${selectedVpn.name}`
       : selectedSubNode

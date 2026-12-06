@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LuCheck,
   LuCircleAlert,
@@ -19,6 +20,7 @@ import {
 import type { InstalledAddon, PluginManifest } from "@/lib/addons/types";
 
 export function PluginsTab() {
+  const { t } = useTranslation();
   const [installedPlugins, setInstalledPlugins] = useState<
     InstalledAddon<PluginManifest>[]
   >([]);
@@ -63,18 +65,15 @@ export function PluginsTab() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-foreground text-base">
-              Установленные плагины
+              {t("addons.installed")}
             </h3>
-            <p className="text-muted-foreground text-xs">
-              Плагины работают в изолированной песочнице и расширяют возможности
-              браузера.
-            </p>
+            <p className="text-muted-foreground text-xs">{t("addons.intro")}</p>
           </div>
         </div>
 
         {installedPlugins.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border p-6 text-center text-muted-foreground">
-            Нет установленных плагинов. Выберите расширение из магазина ниже.
+            {t("addons.empty")}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -103,14 +102,18 @@ export function PluginsTab() {
                           </span>
                         </div>
                         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                          {plugin.manifest.description}
+                          {plugin.manifest.descriptionKey
+                            ? t(plugin.manifest.descriptionKey)
+                            : plugin.manifest.description}
                         </p>
                       </div>
                     </div>
                     <AnimatedSwitch
                       checked={plugin.enabled}
                       onCheckedChange={() => handleTogglePlugin(plugin)}
-                      aria-label={`Включить плагин ${plugin.manifest.name}`}
+                      aria-label={t("addons.enablePlugin", {
+                        name: plugin.manifest.name,
+                      })}
                     />
                   </div>
 
@@ -135,7 +138,11 @@ export function PluginsTab() {
                 </div>
 
                 <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3 text-xs text-muted-foreground">
-                  <span>Автор: {plugin.manifest.author}</span>
+                  <span>
+                    {t("addons.authorLabel", {
+                      author: plugin.manifest.author,
+                    })}
+                  </span>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -145,7 +152,7 @@ export function PluginsTab() {
                     }
                   >
                     <LuTrash2 className="size-3 mr-1" />
-                    Удалить
+                    {t("common.buttons.delete")}
                   </Button>
                 </div>
               </div>
@@ -157,7 +164,7 @@ export function PluginsTab() {
       {/* 2. Community Plugins Store */}
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold text-foreground text-base">
-          Магазин расширений
+          {t("addons.storeTitle")}
         </h3>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {catalogPlugins.map((item) => {
@@ -176,16 +183,18 @@ export function PluginsTab() {
                     </span>
                     <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] text-success font-medium">
                       ★ {item.rating} · {item.downloads.toLocaleString()}{" "}
-                      скачиваний
+                      {t("addons.downloads")}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {item.description}
+                    {item.descriptionKey
+                      ? t(item.descriptionKey)
+                      : item.description}
                   </p>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3">
                   <span className="text-xs text-muted-foreground">
-                    Автор: {item.author}
+                    {t("addons.authorLabel", { author: item.author })}
                   </span>
                   {isInstalled ? (
                     <Button
@@ -195,7 +204,7 @@ export function PluginsTab() {
                       className="h-7 text-xs gap-1"
                     >
                       <LuCheck className="size-3 text-success" />
-                      Установлен
+                      {t("addons.installedBadge")}
                     </Button>
                   ) : (
                     <Button
@@ -205,7 +214,7 @@ export function PluginsTab() {
                       onClick={() => setPendingInstallItem(item)}
                     >
                       <LuDownload className="size-3" />
-                      Установить
+                      {t("addons.install")}
                     </Button>
                   )}
                 </div>
@@ -222,15 +231,11 @@ export function PluginsTab() {
             <div className="flex items-center gap-2 text-warning">
               <LuShieldAlert className="size-5" />
               <h4 className="font-semibold text-foreground text-base">
-                Запрос разрешений
+                {t("addons.permissionsTitle")}
               </h4>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Плагин{" "}
-              <strong className="text-foreground">
-                {pendingInstallItem.name}
-              </strong>{" "}
-              запрашивает доступ к следующим возможностям:
+              {t("addons.permissionsAsk", { name: pendingInstallItem.name })}
             </p>
 
             <div className="mt-4 flex flex-col gap-2 rounded-lg border border-border/80 bg-foreground/5 p-3">
@@ -241,7 +246,9 @@ export function PluginsTab() {
                       {perm.id}
                     </span>
                     <span className="text-muted-foreground text-[11px]">
-                      {perm.description}
+                      {perm.descriptionKey
+                        ? t(perm.descriptionKey)
+                        : perm.description}
                     </span>
                   </div>
                 ),
@@ -254,14 +261,14 @@ export function PluginsTab() {
                 size="sm"
                 onClick={() => setPendingInstallItem(null)}
               >
-                Отмена
+                {t("common.buttons.cancel")}
               </Button>
               <Button
                 variant="default"
                 size="sm"
                 onClick={handleConfirmInstall}
               >
-                Доверять и установить
+                {t("addons.trustInstall")}
               </Button>
             </div>
           </div>
