@@ -581,7 +581,7 @@ test("authenticated REST API serves its complete OpenAPI contract and CRUD lifec
     const launchProfile = await app.invoke("create_browser_profile_new", {
       name: "REST Extension Profile",
       browserStr: "wayfern",
-      version: "150.0.7871.100",
+      version: "158.0.7871.100",
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
@@ -801,7 +801,7 @@ test("MCP tools keep statuses, templates and storage state, and say what cloud s
     const profile = await app.invoke("create_browser_profile_new", {
       name: "MCP Tools Profile",
       browserStr: "wayfern",
-      version: "150.0.7871.100",
+      version: "158.0.7871.100",
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
@@ -1086,7 +1086,7 @@ test("the agent console keeps notes, take-overs and the pause for connected agen
     const profile = await app.invoke("create_browser_profile_new", {
       name: "Agent Console Profile",
       browserStr: "wayfern",
-      version: "150.0.7871.100",
+      version: "158.0.7871.100",
       releaseType: "stable",
       proxyId: null,
       vpnId: null,
@@ -1198,7 +1198,7 @@ test("agent tasks and routines follow the engine contract", async () => {
         app.invoke("create_browser_profile_new", {
           name,
           browserStr: "wayfern",
-          version: "150.0.7871.100",
+          version: "158.0.7871.100",
           releaseType: "stable",
           proxyId: null,
           vpnId: null,
@@ -1910,7 +1910,7 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
       assert.deepEqual(
         await app.invoke("complete_browser_update_with_auto_update", {
           browser: "wayfern",
-          newVersion: "150.0.7871.100",
+          newVersion: "158.0.7871.100",
         }),
         [],
       );

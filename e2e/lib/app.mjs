@@ -230,7 +230,7 @@ export class AppSession {
       const seededVersion =
         typeof this.seedVersionCache === "string"
           ? this.seedVersionCache
-          : "150.0.7871.100";
+          : "158.0.7871.100";
       const versionCache = path.join(
         this.root,
         "nullframe",
@@ -260,7 +260,7 @@ export class AppSession {
       const seededVersion =
         typeof this.seedDownloadedBrowser === "string"
           ? this.seedDownloadedBrowser
-          : "150.0.7871.100";
+          : "158.0.7871.100";
       const installDir = path.join(
         this.dataRoot,
         "data",

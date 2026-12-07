@@ -77,7 +77,7 @@ async function createProfile(app, name) {
   return app.invoke("create_browser_profile_new", {
     name,
     browserStr: "wayfern",
-    version: "150.0.7871.100",
+    version: "158.0.7871.100",
     releaseType: "stable",
     proxyId: null,
     vpnId: null,

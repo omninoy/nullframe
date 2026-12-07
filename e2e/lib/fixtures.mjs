@@ -20,7 +20,7 @@ import {
   WAYFERN_DOWNLOAD_TIMEOUT_MS,
 } from "./limits.mjs";
 
-export const TEST_BROWSER_VERSION = "150.0.7871.100";
+export const TEST_BROWSER_VERSION = "158.0.7871.100";
 
 export function defaultWayfernPath(projectRoot) {
   if (process.env.NULLFRAME_E2E_WAYFERN_PATH) {
