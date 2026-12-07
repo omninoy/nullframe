@@ -914,8 +914,9 @@ async fn wait_for_cloud_delete(kind: EntityKind, id: &str) {
   if let Some(task) = task {
     if let Err(e) = task.await {
       log::warn!(
-        "Remote delete task ended abnormally kind={} id={id} err=\"{e}\"",
-        kind.key()
+        "Remote delete task ended abnormally kind={} id={} err=\"{e}\"",
+        kind.key(),
+        crate::log_redaction::Plain(id)
       );
     }
   }
@@ -1071,8 +1072,9 @@ pub async fn trash_entity(
       );
     })?;
   log::info!(
-    "Entity deleted kind={} id={id} mode={} sync_delete={} elapsed_ms={}",
+    "Entity deleted kind={} id={} mode={} sync_delete={} elapsed_ms={}",
     kind.key(),
+    crate::log_redaction::Plain(&id),
     delete_mode(trashed),
     if sync_delete { "queued" } else { "none" },
     started.elapsed().as_millis()

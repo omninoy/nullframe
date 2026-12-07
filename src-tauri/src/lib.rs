@@ -1092,7 +1092,10 @@ async fn mint_mcp_credential_and_reinstall() -> Result<McpRemoteCredentialRotati
     Ok(grant) => grant,
     Err(e) if is_mcp_key_limit(&e) => match previous.as_deref() {
       Some(id) => {
-        log::info!("Retiring MCP credential at the cap id={id}");
+        log::info!(
+          "Retiring MCP credential at the cap id={}",
+          crate::log_redaction::Plain(id)
+        );
         cloud_auth::CLOUD_AUTH.revoke_mcp_key(id).await?;
         match cloud_auth::CLOUD_AUTH.create_mcp_key(&label).await {
           Ok(grant) => grant,
@@ -1213,7 +1216,8 @@ async fn forget_mcp_remote_credential() -> Result<(), String> {
       cloud_auth::CLOUD_AUTH.revoke_mcp_key(&id).await?;
     }
     Some(id) => log::warn!(
-      "Forgot MCP credential while signed out id={id}; it stays valid until revoked on the account page"
+      "Forgot MCP credential while signed out id={}; it stays valid until revoked on the account page",
+      crate::log_redaction::Plain(&id)
     ),
     None => log::warn!(
       "Forgot MCP credential while signed out id=unknown; it stays valid until revoked on the account page"
