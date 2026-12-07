@@ -1128,10 +1128,14 @@ async fn run_session_events(app: AppHandle) {
       Err(err) => {
         let reason = err.to_string();
         if matches!(err, RemoteSessionError::NotAuthorised(_)) {
+          // A signed-out desktop is the ordinary case, not a failure: every
+          // start used to warn here and the stream comes up on sign-in anyway.
           auth_failure = true;
           attempt = attempt.max(AUTH_BACKOFF_ATTEMPT);
+          log::debug!("Remote session stream needs a sign-in err=\"{reason}\"");
+        } else {
+          STREAM_CONNECT.failed(&reason);
         }
-        STREAM_CONNECT.failed(&reason);
         emit_stream_status(&app, false, Some(&reason));
         crate::remote_handoff::finish_startup_check();
       }
