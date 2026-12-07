@@ -175,6 +175,16 @@ export function CookieBotPage({
     setActiveTab(initialTab);
   }, [initialTab]);
 
+  // The store is shared with the rail and the table and loads once at startup;
+  // a schedule created after that would stay invisible until an event happened
+  // to arrive. Opening the page re-reads it. Depends on `isOpen` alone: the
+  // refresh re-renders with a new snapshot, and a wider dependency list would
+  // re-enter this effect forever.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: open-only refresh
+  useEffect(() => {
+    if (isOpen) void refreshStore();
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) {
       hasLoadedRuns.current = false;
