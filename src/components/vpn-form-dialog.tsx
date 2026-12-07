@@ -88,9 +88,24 @@ export function VpnFormDialog({
     if (isOpen) {
       if (editingVpn) {
         setWireGuardForm({ ...defaultWireGuardForm, name: editingVpn.name });
-      } else {
-        resetForms();
+        let live = true;
+        invoke<WireGuardFormData>("get_vpn_config_fields", {
+          vpnId: editingVpn.id,
+        })
+          .then((fields) => {
+            if (live) {
+              setWireGuardForm({ ...fields, name: editingVpn.name });
+            }
+          })
+          .catch(() => {
+            // The name-only form stays usable if the stored config cannot
+            // be read back.
+          });
+        return () => {
+          live = false;
+        };
       }
+      resetForms();
     }
   }, [isOpen, editingVpn, resetForms]);
 
@@ -111,9 +126,11 @@ export function VpnFormDialog({
 
       setIsSubmitting(true);
       try {
+        const { name: _name, ...fields } = wireGuardForm;
         await invoke("update_vpn_config", {
           vpnId: editingVpn.id,
           name,
+          fields,
         });
         await emit("vpn-configs-changed");
         toast.success(t("vpns.form.updated"));

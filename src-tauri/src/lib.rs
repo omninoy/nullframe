@@ -1864,14 +1864,28 @@ async fn create_vpn_config_manual(
 }
 
 #[tauri::command]
-async fn update_vpn_config(vpn_id: String, name: String) -> Result<vpn::VpnConfig, String> {
+async fn get_vpn_config_fields(vpn_id: String) -> Result<vpn::WireGuardFields, String> {
+  let storage = vpn::VPN_STORAGE
+    .lock()
+    .map_err(|e| format!("Failed to lock VPN storage: {e}"))?;
+  storage
+    .get_config_fields(&vpn_id)
+    .map_err(|e| format!("Failed to read VPN config: {e}"))
+}
+
+#[tauri::command]
+async fn update_vpn_config(
+  vpn_id: String,
+  name: String,
+  fields: Option<vpn::WireGuardFields>,
+) -> Result<vpn::VpnConfig, String> {
   let config = {
     let storage = vpn::VPN_STORAGE
       .lock()
       .map_err(|e| format!("Failed to lock VPN storage: {e}"))?;
 
     storage
-      .update_config_name(&vpn_id, &name)
+      .update_config(&vpn_id, &name, fields.as_ref())
       .map_err(|e| format!("Failed to update VPN config: {e}"))?
   };
 
@@ -4391,6 +4405,7 @@ pub fn run_with_builder(
       delete_vpn_config,
       create_vpn_config_manual,
       update_vpn_config,
+      get_vpn_config_fields,
       check_vpn_validity,
       get_cached_vpn_check,
       get_all_cached_vpn_checks,

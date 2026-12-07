@@ -17,7 +17,7 @@ mod wireguard;
 
 pub use config::{
   detect_vpn_type, parse_wireguard_config, VpnConfig, VpnError, VpnImportResult, VpnStatus,
-  VpnType, WireGuardConfig,
+  VpnType, WireGuardConfig, WireGuardFields,
 };
 pub use storage::VpnStorage;
 pub use tunnel::{TunnelManager, VpnTunnel};

@@ -174,6 +174,7 @@ export const commandCoverage = {
       "delete_vpn_config",
       "create_vpn_config_manual",
       "update_vpn_config",
+      "get_vpn_config_fields",
       "check_vpn_validity",
       "disconnect_vpn",
       "get_vpn_status",
