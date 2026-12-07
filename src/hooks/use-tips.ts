@@ -343,8 +343,11 @@ export function useTips({
     })
       .then((due) => {
         if (!due) return;
+        // Local build: every account has the full feature set, so a free
+        // plan would announce a plan nobody bought. Name the app instead.
+        const plan = effectivePlanOf(cloudUser);
         setPaidWelcome({
-          plan: effectivePlanOf(cloudUser),
+          plan: plan === "free" ? "NullFrame" : plan,
           status: "pending",
         });
       })
