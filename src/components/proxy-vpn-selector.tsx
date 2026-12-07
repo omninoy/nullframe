@@ -669,6 +669,7 @@ export function ProxyVpnSelector({
         <button
           type="button"
           disabled={disabled}
+          data-slot="proxy-vpn-selector"
           className={cn(
             "flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-1 text-xs shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
             className,

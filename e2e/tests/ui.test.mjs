@@ -1690,6 +1690,30 @@ async function closeWelcome(app) {
   );
 }
 
+/** Closes the agent sidebar drawer so the pane is clickable. */
+async function closeAgentSidebar(app) {
+  const open = () =>
+    app.execute(
+      `return Boolean(document.querySelector('[data-slot="agent-sidebar"]')?.offsetParent);`,
+    );
+  if (!(await open())) return;
+  // The drawer covers its own toggle, so Escape is the way out; the shell
+  // captures it and stops it before the page sees it.
+  await app.pressShortcut({ key: "Escape" });
+  await app.waitFor(async () => !(await open()), {
+    description: "the agent sidebar closes",
+  });
+}
+
+/** Opens the console sidebar drawer and presses one of its tabs. */
+async function clickAgentTab(app, tab) {
+  await openAgentSidebar(app);
+  await app.execute(
+    `document.querySelector('[data-testid="agent-tab-' + arguments[0] + '"]').click();`,
+    [tab],
+  );
+}
+
 /** Opens the agent console: the chat sidebar carries the only way in. */
 async function openAgentConsole(app) {
   const painted = () =>
@@ -1705,6 +1729,21 @@ async function openAgentConsole(app) {
     description: "the console opens from the sidebar",
   });
   await app.clickSelector('[data-slot="agent-console-open"]');
+}
+
+/** Opens the agent sidebar drawer until the console tabs are on screen. */
+async function openAgentSidebar(app) {
+  const tabsShown = () =>
+    app.execute(
+      `return Boolean(document.querySelector('[data-testid^="agent-tab-"]')?.offsetParent);`,
+    );
+  if (await tabsShown()) return;
+  const toggle = await app.execute(
+    `return Boolean(document.querySelector('[data-slot="agent-sidebar-toggle"]'));`,
+  );
+  if (!toggle) return;
+  await app.clickSelector('[data-slot="agent-sidebar-toggle"]');
+  await app.waitFor(tabsShown, { description: "the agent tabs open" });
 }
 
 async function themeSnapshot(app) {
@@ -4194,14 +4233,7 @@ test("scheduled recipes reach every plan, and a schedule is built from the form"
       await signIn("free");
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
       await openAgentConsole(app);
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return Boolean(document.querySelector('[data-testid="agent-tab-schedules"]'));`,
-          ),
-        { description: "the schedules tab for a free account" },
-      );
-      await app.clickSelector('[data-testid="agent-tab-schedules"]');
+      await clickAgentTab(app, "schedules");
       await app.waitFor(
         () =>
           app.execute(
@@ -4218,21 +4250,11 @@ test("scheduled recipes reach every plan, and a schedule is built from the form"
       await app.clickSelector(`[aria-label="${en.rail.profiles}"]`);
 
       await signIn("pro");
-      // Turning paid opens the one-time welcome; close it first.
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return Boolean(document.querySelector('[role="dialog"]'));`,
-          ),
-        { description: "the paid welcome" },
-      );
-      await dismissSurface(app);
-      await app.waitFor(
-        () => app.execute(`return !document.querySelector('[role="dialog"]');`),
-        { description: "the welcome closed" },
-      );
+      // Local build: the welcome already opened (and was closed) at the
+      // first sign-in above; a later sign-in of the same account does not
+      // reopen it.
       await app.clickSelector(`[aria-label="${en.rail.agent}"]`);
-      await app.clickSelector('[data-testid="agent-tab-schedules"]');
+      await clickAgentTab(app, "schedules");
       await app.waitFor(
         () =>
           app.execute(
@@ -4307,7 +4329,7 @@ test("scheduled recipes reach every plan, and a schedule is built from the form"
       // A recipe also runs once on demand: the profile and the place it runs
       // go to the cloud, which replays it.
       await stubCommand(app, "run_agent_recipe_now", { id: "replay-1" });
-      await app.clickSelector('[data-testid="agent-tab-recipes"]');
+      await clickAgentTab(app, "recipes");
       await app.clickSelector(
         `[data-slot="agent-recipe-run"][aria-label="${en.agent.recipes.runAria.replace("{{name}}", "Check orders")}"]`,
       );
@@ -4759,10 +4781,16 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
         );
         const waitingLabel = en.rail.agentWaiting.replace("{{count}}", "2");
         await app.clickSelector(`[aria-label="${waitingLabel}"]`);
+        // The rail lands on chats; the console (and its needs-you list) opens
+        // from the chat sidebar.
+        await openAgentConsole(app);
         await waitPainted("agent-needs-you");
         // The page holds the seeded snapshot now; later reads go to the backend.
         await app.execute(`delete window.__nullframeStubs.get_agent_console;`);
         await app.capture("agent-conversation");
+        // The tabs live in the console's sidebar, which is a drawer when the
+        // page is narrow.
+        await openAgentSidebar(app);
         // The Conversation tab carries the open-request count after its label.
         assert.deepEqual(
           await app.execute(
@@ -4795,6 +4823,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
         );
 
         // A suggested answer is one click, and the card leaves the list.
+        await closeAgentSidebar(app);
         await app.clickText("Office", { roles: ["button"] });
         await absent("agent-request-9001");
         const answered = await app.execute(
@@ -4827,6 +4856,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
 
         // Profiles: the agent's profile is listed with its last error, and the
         // person can take it over and hand it back.
+        await openAgentSidebar(app);
         await app.clickSelector('[data-testid="agent-tab-profiles"]');
         const row = await waitPainted(`agent-profile-${profile.id}`);
         assert.match(row, /Agent UI Profile/);
@@ -4873,6 +4903,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           { description: "the hand-back reached the backend" },
         );
 
+        await openAgentSidebar(app);
         await app.clickSelector('[data-testid="agent-tab-activity"]');
         const activity = await waitPainted("agent-activity-list");
         assert.match(activity, /shop\.example\.com/);

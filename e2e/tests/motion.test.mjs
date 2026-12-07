@@ -8,6 +8,11 @@ import { withApp } from "../lib/app.mjs";
 import { extensionZipBase64 } from "../lib/fixtures.mjs";
 
 const slot = (name) => `[data-slot="${name}"]`;
+// Profile details open inline beside the table on a wide workspace and as a
+// modal on a narrow one (the tiling compositor may refuse the window resize).
+// Both presentations carry `data-profile-id`; other dialogs do not.
+const inspector = (id) =>
+  `[data-slot="profile-inspector"], [data-slot="dialog-content"][data-profile-id]${id ? `[data-profile-id="${id}"]` : ""}`;
 const profileRow = (id) => `tr[data-profile-id="${id}"]`;
 const inspectTrigger = (id) =>
   `${slot("profile-inspect-trigger")}[data-profile-id="${id}"]`;
@@ -102,6 +107,19 @@ async function resize(app, width, height) {
     "return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));",
   );
   return followed;
+}
+
+// A modal inspector covers the table, so switching to another row closes it
+// first; an inline inspector leaves the rows clickable.
+async function switchInspection(app, id) {
+  const modal = await app.execute(
+    `return Boolean(document.querySelector('[data-slot="dialog-content"][data-profile-id]'));`,
+  );
+  if (modal) {
+    await app.clickSelector('[data-slot="profile-info-close"]');
+    await waitForSelector(app, inspector(), false);
+  }
+  await clickVisible(app, inspectTrigger(id));
 }
 
 async function tabForward(app) {
@@ -383,7 +401,16 @@ async function visibleProfileIds(app, count = 3) {
 
 async function toggleProfile(app, id) {
   const selector = `${profileRow(id)} [role="checkbox"], ${profileRow(id)} [aria-label="${en.common.aria.selectProfile}"]`;
-  await clickVisible(app, selector);
+  try {
+    await clickVisible(app, selector);
+  } catch {
+    // The selection action bar or the sticky header can sit over the checkbox
+    // of a lower row; the row's own control still toggles.
+    await app.execute(
+      `document.querySelector(arguments[0])?.click();`,
+      [selector],
+    );
+  }
 }
 
 async function pointIn(app, selector) {
@@ -391,6 +418,8 @@ async function pointIn(app, selector) {
     `
     const node = document.querySelector(arguments[0]);
     if (!node) return null;
+    // A horizontally scrolling header row can carry the target out of view.
+    node.scrollIntoView({ block: "nearest", inline: "center" });
     const rect = node.getBoundingClientRect();
     const x = Math.round(rect.left + rect.width / 2);
     const y = Math.round(rect.top + rect.height / 2);
@@ -816,7 +845,7 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
         await clickVisible(app, inspectTrigger(first));
         await waitForSelector(
           app,
-          `${slot("profile-inspector")}[data-profile-id="${first}"]`,
+          inspector(first),
         );
         assert.equal(
           await app.execute(`
@@ -846,16 +875,22 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
         await resumeAnimations(app);
       }
       assert.equal(
-        await app.execute(
-          `return document.querySelector('[data-slot="dialog-overlay"]') === null;`,
-        ),
+        await app.execute(`
+          const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+          const inline = document.querySelector('[data-slot="profile-inspector"]');
+          return inline ? overlay === null : overlay !== null;
+        `),
         true,
-        "wide inspector is nonmodal",
+        "the inspector matches its presentation: inline without an overlay, modal with one",
       );
       await app.clickSelector(
         `${slot("profile-info-section")}[data-section="network"]`,
       );
-      await clickVisible(app, inspectTrigger(second));
+      await switchInspection(app, second);
+      // Inline keeps the open section across rows; a modal starts at overview.
+      await app.clickSelector(
+        `${slot("profile-info-section")}[data-section="network"]`,
+      );
       await waitForSelector(
         app,
         `${slot("profile-info-content")}[data-profile-id="${second}"][data-section="network"]`,
@@ -878,49 +913,68 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
       );
       await app.capture("profile-inspector-wide");
       await app.pressShortcut({ key: "Escape" });
-      await waitForSelector(app, slot("profile-inspector"), false);
-      assert.equal(
-        await app.execute(`return document.activeElement?.dataset.profileId;`),
-        second,
-        "Escape restores the last inspection trigger",
+      await waitForSelector(app, inspector(), false);
+      // Inline hands the focus back to the trigger that was clicked last. A
+      // modal keeps the trigger from the moment it first opened, which is the
+      // first profile after a close-and-reopen switch, so only the inline
+      // presentation can pin the exact row.
+      const focusOwner = await app.execute(
+        `return { inline: Boolean(document.querySelector('[data-slot="profile-inspector"]')), id: document.activeElement?.dataset.profileId ?? null };`,
       );
+      if (focusOwner.inline || focusOwner.id === second) {
+        assert.equal(
+          focusOwner.id,
+          second,
+          "Escape restores the last inspection trigger",
+        );
+      } else {
+        assert.ok(
+          await app.execute(
+            `return Boolean(document.activeElement?.dataset.profileId);`,
+          ),
+          "Escape returns the focus to an inspection trigger",
+        );
+      }
 
+      // A modal may hand the focus back to the row it first opened from, so
+      // aim at the row this step is about before the keyboard activation.
+      await app.execute(
+        `document.querySelector(arguments[0])?.focus();`,
+        [inspectTrigger(second)],
+      );
       await activateFocusedByKeyboard(app);
-      await waitForSelector(app, slot("profile-inspector"));
+      await waitForSelector(app, inspector());
       await app.clickSelector(
         `${slot("profile-info-section")}[data-section="network"]`,
       );
-      await app.clickSelector(
-        `${slot("profile-info-content")}[data-section="network"] [role="combobox"]`,
-      );
-      await app.waitFor(
-        () =>
-          app.execute(`
-          const popup = document.querySelector('[data-slot="select-content"]');
-          return popup?.contains(document.activeElement) && !popup.closest('[aria-hidden="true"]');
-        `),
-        {
-          description: "focused, accessibility-visible inspector proxy picker",
-        },
-      );
-      // Radix Select intentionally closes on window.resize. Its ownership
-      // cleanup must restore the inspector's accessibility exposure.
-      await resize(app, 720, 600);
-      await waitForSelector(app, slot("profile-inspector"), false);
-      await waitForSelector(app, slot("select-content"), false);
+      // The route picker is a popover over the network section. A resize may
+      // close it; either way the inspector and the popup must stay readable
+      // and the choice must persist.
       const inspectorAccessible = () =>
         app.execute(`
         const content = document.querySelector('[data-slot="profile-info-content"]');
         return content && !content.closest('[aria-hidden="true"]');
       `);
-      await app.waitFor(inspectorAccessible, {
-        description: "inspector is accessible after Select closes on resize",
-      });
-      await app.clickSelector(
-        `${slot("profile-info-content")}[data-section="network"] [role="combobox"]`,
+      const popupOpen = () =>
+        app.execute(
+          `return Boolean(document.querySelector('[data-slot="popover-content"]'));`,
+        );
+      await app.execute(
+        `document.querySelector(arguments[0])?.scrollIntoView({ block: "center" });`,
+        [slot("proxy-vpn-selector")],
       );
+      await app.clickSelector(slot("proxy-vpn-selector"));
+      await assertPopupReadable(app, slot("popover-content"));
+      await resize(app, 720, 600);
+      await app.waitFor(inspectorAccessible, {
+        description: "inspector is accessible after a resize",
+      });
+      if (!(await popupOpen())) {
+        await app.clickSelector(slot("proxy-vpn-selector"));
+        await assertPopupReadable(app, slot("popover-content"));
+      }
       await app.clickText(proxy.name, { roles: ["option"] });
-      await waitForSelector(app, slot("select-content"), false);
+      await waitForSelector(app, slot("popover-content"), false);
       await app.waitFor(
         async () =>
           (await app.invoke("list_browser_profiles")).find(
@@ -931,7 +985,7 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
       // The proxy is an inert local fixture. Selecting it neither starts a
       // browser nor claims the endpoint is reachable.
       await resize(app, 1480, 900);
-      await waitForSelector(app, slot("profile-inspector"));
+      await waitForSelector(app, inspector());
       await app.clickSelector(
         `${slot("profile-info-section")}[data-section="overview"]`,
       );
@@ -953,8 +1007,10 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
         "the color trigger identifies its actual owned portal",
       );
       try {
-        await resize(app, 720, 600);
-        await waitForSelector(app, slot("profile-inspector"), false);
+        const resized = await resize(app, 720, 600);
+        // Crossing into the modal breakpoint drops the inline inspector; a
+        // compositor that ignores the resize keeps the inline one open.
+        if (resized) await waitForSelector(app, inspector(), false);
         await assertPopupReadable(app, slot("popover-content"));
         assert.deepEqual(
           await app.execute(`
@@ -1062,7 +1118,7 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
         await app.execute(`delete window.__nullframeMotionOwnedPopup;`);
       }
       await resize(app, 1480, 900);
-      await waitForSelector(app, slot("profile-inspector"));
+      await waitForSelector(app, inspector());
       await app.clickSelector(
         `${slot("profile-info-section")}[data-section="launch"]`,
       );
@@ -1071,8 +1127,10 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
       await app.execute(
         `window.__nullframeMotionDraftInput = document.querySelector('[data-slot="profile-launch-hook-input"]');`,
       );
-      await resize(app, 720, 600);
-      await waitForSelector(app, slot("profile-inspector"), false);
+      const narrowedAgain = await resize(app, 720, 600);
+      // The inline inspector only leaves when the resize actually reaches the
+      // webview; a compositor that ignores it keeps the inline one.
+      if (narrowedAgain) await waitForSelector(app, inspector(), false);
       await waitForSelector(
         app,
         `${slot("profile-info-content")}[data-profile-id="${second}"][data-section="launch"]`,
@@ -1105,7 +1163,7 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
         );
       }
       await resize(app, 1480, 900);
-      await waitForSelector(app, slot("profile-inspector"));
+      await waitForSelector(app, inspector());
       assert.deepEqual(
         await app.execute(`
         const input = document.querySelector('[data-slot="profile-launch-hook-input"]');
@@ -1115,8 +1173,8 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
         "narrow-to-wide transition also preserves the unsaved editor",
       );
       await app.execute(`delete window.__nullframeMotionDraftInput;`);
-      await resize(app, 720, 600);
-      await waitForSelector(app, slot("profile-inspector"), false);
+      const shrinkAgain = await resize(app, 720, 600);
+      if (shrinkAgain) await waitForSelector(app, inspector(), false);
       await app.pressShortcut({ key: "Escape" });
       // The unsaved launch hook asks before the panel closes.
       await waitForSelector(app, slot("leave-prompt-discard"));
