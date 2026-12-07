@@ -5057,6 +5057,7 @@
     "moveColumnRight": "Mover {{column}} a la derecha",
     "selectRowNamed": "Seleccionar {{name}}",
     "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Invertir selección",
     "dragToReorder": "Arrastra para cambiar el orden"
   },
   "feedback": {
@@ -5278,6 +5279,12 @@
       "notChecked": "Sin comprobar",
       "valid": "Válida",
       "invalid": "No válida"
+    },
+    "bulkCheck": {
+      "proxies": "Comprobando proxies: {{done}} de {{total}}",
+      "vpns": "Comprobando VPNs: {{done}} de {{total}}",
+      "tally": "Correctos: {{passed}}. Fallidos: {{failed}}.",
+      "stopped": "Comprobaciones detenidas. Correctos: {{passed}}. Fallidos: {{failed}}. Sin comprobar: {{left}}."
     }
   },
   "leavePrompt": {

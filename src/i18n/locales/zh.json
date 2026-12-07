@@ -5003,6 +5003,7 @@
     "moveColumnRight": "将 {{column}} 右移",
     "selectRowNamed": "选择 {{name}}",
     "rowAction": "{{action}}：{{name}}",
+    "invertSelection": "反选",
     "dragToReorder": "拖动以更改顺序"
   },
   "feedback": {
@@ -5222,6 +5223,12 @@
       "notChecked": "未检查",
       "valid": "有效",
       "invalid": "无效"
+    },
+    "bulkCheck": {
+      "proxies": "正在检查代理：{{done}} / 共 {{total}}",
+      "vpns": "正在检查 VPN：{{done}} / 共 {{total}}",
+      "tally": "通过：{{passed}}。失败：{{failed}}。",
+      "stopped": "已停止检查。通过：{{passed}}。失败：{{failed}}。未检查：{{left}}。"
     }
   },
   "leavePrompt": {

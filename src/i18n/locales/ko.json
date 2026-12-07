@@ -5003,6 +5003,7 @@
     "moveColumnRight": "{{column}} 오른쪽으로 이동",
     "selectRowNamed": "{{name}} 선택",
     "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "선택 반전",
     "dragToReorder": "드래그하여 순서 변경"
   },
   "feedback": {
@@ -5222,6 +5223,12 @@
       "notChecked": "확인 안 함",
       "valid": "유효",
       "invalid": "유효하지 않음"
+    },
+    "bulkCheck": {
+      "proxies": "프록시 확인 중: {{total}}개 중 {{done}}개",
+      "vpns": "VPN 확인 중: {{total}}개 중 {{done}}개",
+      "tally": "통과: {{passed}}. 실패: {{failed}}.",
+      "stopped": "확인을 중지했습니다. 통과: {{passed}}. 실패: {{failed}}. 확인 안 됨: {{left}}."
     }
   },
   "leavePrompt": {

@@ -5003,6 +5003,7 @@
     "moveColumnRight": "Chuyển {{column}} sang phải",
     "selectRowNamed": "Chọn {{name}}",
     "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Đảo lựa chọn",
     "dragToReorder": "Kéo để thay đổi thứ tự"
   },
   "feedback": {
@@ -5222,6 +5223,12 @@
       "notChecked": "Chưa kiểm tra",
       "valid": "Hợp lệ",
       "invalid": "Không hợp lệ"
+    },
+    "bulkCheck": {
+      "proxies": "Đang kiểm tra proxy: {{done}} / {{total}}",
+      "vpns": "Đang kiểm tra VPN: {{done}} / {{total}}",
+      "tally": "Đạt: {{passed}}. Lỗi: {{failed}}.",
+      "stopped": "Đã dừng kiểm tra. Đạt: {{passed}}. Lỗi: {{failed}}. Chưa kiểm tra: {{left}}."
     }
   },
   "leavePrompt": {

@@ -5115,6 +5115,7 @@
     "moveColumnRight": "Сдвинуть {{column}} вправо",
     "selectRowNamed": "Выбрать {{name}}",
     "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Инвертировать выбор",
     "dragToReorder": "Перетащите, чтобы изменить порядок"
   },
   "feedback": {
@@ -5338,6 +5339,12 @@
       "notChecked": "Не проверено",
       "valid": "Действителен",
       "invalid": "Недействителен"
+    },
+    "bulkCheck": {
+      "proxies": "Проверка прокси: {{done}} из {{total}}",
+      "vpns": "Проверка VPN: {{done}} из {{total}}",
+      "tally": "Прошли: {{passed}}. Не прошли: {{failed}}.",
+      "stopped": "Проверки остановлены. Прошли: {{passed}}. Не прошли: {{failed}}. Не проверены: {{left}}."
     }
   },
   "leavePrompt": {

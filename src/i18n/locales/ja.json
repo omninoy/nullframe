@@ -5003,6 +5003,7 @@
     "moveColumnRight": "{{column}} を右へ移動",
     "selectRowNamed": "{{name}} を選択",
     "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "選択を反転",
     "dragToReorder": "ドラッグして順序を変更"
   },
   "feedback": {
@@ -5222,6 +5223,12 @@
       "notChecked": "未チェック",
       "valid": "有効",
       "invalid": "無効"
+    },
+    "bulkCheck": {
+      "proxies": "プロキシをチェック中：{{done}} / {{total}}",
+      "vpns": "VPNをチェック中：{{done}} / {{total}}",
+      "tally": "成功：{{passed}}。失敗：{{failed}}。",
+      "stopped": "チェックを停止しました。成功：{{passed}}。失敗：{{failed}}。未確認：{{left}}。"
     }
   },
   "leavePrompt": {

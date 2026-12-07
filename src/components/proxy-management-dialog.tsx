@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuActivity,
+  LuArrowLeftRight,
   LuDownload,
   LuLock,
   LuPencil,
@@ -77,6 +78,7 @@ import {
 } from "@/components/ui/tooltip";
 import { VpnSubscriptionAccordion } from "@/components/vpn-subscription-accordion";
 import { VpnSubscriptionDialog } from "@/components/vpn-subscription-dialog";
+import { startBulkCheck, useBulkCheckRunning } from "@/hooks/use-bulk-check";
 import { useProfileReferences } from "@/hooks/use-profile-references";
 import { useProxyChains } from "@/hooks/use-proxy-chains";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
@@ -92,6 +94,7 @@ import {
 import { rotateProxyIps } from "@/lib/proxy-rotation";
 import { isFirstHopEncrypted, proxyProtocolToken } from "@/lib/proxy-string";
 import { canonicalProxyType, proxyTypeLabelKey } from "@/lib/proxy-type";
+import { invertTableSelection } from "@/lib/table-tools";
 import { contentColumnWidth, textWidth } from "@/lib/text-width";
 import { showErrorToast, showSuccessToast } from "@/lib/toast-utils";
 import type { StoredProxy, VpnConfig } from "@/types";
@@ -1108,82 +1111,53 @@ export function ProxyManagementDialog({
     await emit("stored-proxies-changed");
   }, [selectedProxies, proxyInUse, t]);
 
-  const [isBulkCheckingProxies, setIsBulkCheckingProxies] = useState(false);
-  const [isBulkCheckingVpns, setIsBulkCheckingVpns] = useState(false);
+  const proxyCheckRunning = useBulkCheckRunning("proxy");
+  const vpnCheckRunning = useBulkCheckRunning("vpn");
 
-  /** Checks the selection or all proxies with 8 concurrent workers. */
+  /** Checks the selection (or `targets`) behind one toast that can stop it. */
   const handleBulkCheckProxies = useCallback(
-    async (targets?: StoredProxy[]) => {
-      const proxiesToCheck = targets ?? selectedProxies;
-      const queue = [...proxiesToCheck];
-      if (queue.length === 0) return;
-      setIsBulkCheckingProxies(true);
-      let passed = 0;
-      let failed = 0;
-      const worker = async () => {
-        for (let proxy = queue.shift(); proxy; proxy = queue.shift()) {
-          try {
-            const result = await runProxyCheck(proxy, (error) =>
-              translateBackendError(t, error),
-            );
-            if (result?.is_valid) passed += 1;
-            else if (result) failed += 1;
-          } catch {
-            failed += 1;
-          }
-        }
-      };
-      try {
-        await Promise.all(Array.from({ length: 8 }, worker));
-        const summary = t("proxies.management.checkSummary", {
-          passed,
-          failed,
-        });
-        if (failed === 0) showSuccessToast(summary);
-        else if (passed === 0) showErrorToast(summary);
-        else toast.warning(summary);
-      } finally {
-        setIsBulkCheckingProxies(false);
-      }
+    (targets?: StoredProxy[]) => {
+      void startBulkCheck(
+        "proxy",
+        targets ?? selectedProxies,
+        async (proxy) => {
+          const result = await runProxyCheck(proxy, (error) =>
+            translateBackendError(t, error),
+          );
+          return result ? result.is_valid : null;
+        },
+      );
     },
     [selectedProxies, t],
   );
 
-  /** Checks the selection or all VPNs with 6 concurrent workers. */
   const handleBulkCheckVpns = useCallback(
-    async (targets?: VpnConfig[]) => {
-      const vpnsToCheck = targets ?? selectedVpns;
-      const queue = [...vpnsToCheck];
-      if (queue.length === 0) return;
-      setIsBulkCheckingVpns(true);
-      let passed = 0;
-      let failed = 0;
-      const worker = async () => {
-        for (let vpn = queue.shift(); vpn; vpn = queue.shift()) {
-          try {
-            const result = await runVpnCheck(vpn);
-            if (result?.is_valid) passed += 1;
-            else if (result) failed += 1;
-          } catch {
-            failed += 1;
-          }
-        }
-      };
-      try {
-        await Promise.all(Array.from({ length: 6 }, worker));
-        const summary = t("proxies.management.checkSummary", {
-          passed,
-          failed,
-        });
-        if (failed === 0) showSuccessToast(summary);
-        else if (passed === 0) showErrorToast(summary);
-        else toast.warning(summary);
-      } finally {
-        setIsBulkCheckingVpns(false);
-      }
+    (targets?: VpnConfig[]) => {
+      void startBulkCheck("vpn", targets ?? selectedVpns, async (vpn) => {
+        const result = await runVpnCheck(vpn);
+        return result ? result.is_valid : null;
+      });
     },
-    [selectedVpns, t],
+    [selectedVpns],
   );
+
+  // "Delete all but X": filter on X, select it all, invert, delete.
+  const invertProxySelection = useCallback(() => {
+    setProxiesRowSelection((prev) =>
+      invertTableSelection(
+        storedProxies.map((proxy) => proxy.id),
+        prev,
+      ),
+    );
+  }, [storedProxies]);
+  const invertVpnSelection = useCallback(() => {
+    setVpnsRowSelection((prev) =>
+      invertTableSelection(
+        vpnConfigs.map((vpn) => vpn.id),
+        prev,
+      ),
+    );
+  }, [vpnConfigs]);
 
   const handleBulkToggleVpnsSync = useCallback(async () => {
     if (selectedVpns.length === 0) return;
@@ -1268,7 +1242,7 @@ export function ProxyManagementDialog({
                         icon={<LuActivity className="size-4" />}
                         label={t("proxies.management.checkAll")}
                         disabled={
-                          storedProxies.length === 0 || isBulkCheckingProxies
+                          storedProxies.length === 0 || proxyCheckRunning
                         }
                         onClick={() =>
                           void handleBulkCheckProxies(storedProxies)
@@ -1315,7 +1289,7 @@ export function ProxyManagementDialog({
                       <PageAction
                         icon={<LuActivity className="size-4" />}
                         label={t("proxies.management.checkAll")}
-                        disabled={vpnConfigs.length === 0 || isBulkCheckingVpns}
+                        disabled={vpnConfigs.length === 0 || vpnCheckRunning}
                         onClick={() => void handleBulkCheckVpns(vpnConfigs)}
                       />
                       <PageAction
@@ -1551,6 +1525,14 @@ export function ProxyManagementDialog({
         <DataTableActionBar table={proxiesTable}>
           <DataTableActionBarSelection table={proxiesTable} />
           <DataTableActionBarAction
+            size="icon"
+            data-slot="table-invert-selection"
+            tooltip={t("tables.invertSelection")}
+            onClick={invertProxySelection}
+          >
+            <LuArrowLeftRight />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
             tooltip={t("syncTooltips.bulkToggle")}
             onClick={() => void handleBulkToggleProxiesSync()}
           >
@@ -1558,7 +1540,8 @@ export function ProxyManagementDialog({
           </DataTableActionBarAction>
           <DataTableActionBarAction
             tooltip={t("proxies.management.checkSelected")}
-            onClick={() => void handleBulkCheckProxies()}
+            isPending={proxyCheckRunning}
+            onClick={() => handleBulkCheckProxies()}
           >
             <LuActivity />
           </DataTableActionBarAction>
@@ -1584,6 +1567,14 @@ export function ProxyManagementDialog({
         <DataTableActionBar table={vpnsTable}>
           <DataTableActionBarSelection table={vpnsTable} />
           <DataTableActionBarAction
+            size="icon"
+            data-slot="table-invert-selection"
+            tooltip={t("tables.invertSelection")}
+            onClick={invertVpnSelection}
+          >
+            <LuArrowLeftRight />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
             tooltip={t("syncTooltips.bulkToggle")}
             onClick={() => void handleBulkToggleVpnsSync()}
           >
@@ -1591,7 +1582,8 @@ export function ProxyManagementDialog({
           </DataTableActionBarAction>
           <DataTableActionBarAction
             tooltip={t("proxies.management.checkSelected")}
-            onClick={() => void handleBulkCheckVpns()}
+            isPending={vpnCheckRunning}
+            onClick={() => handleBulkCheckVpns()}
           >
             <LuActivity />
           </DataTableActionBarAction>

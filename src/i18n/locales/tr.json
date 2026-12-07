@@ -5003,6 +5003,7 @@
     "moveColumnRight": "{{column}} sütununu sağa taşı",
     "selectRowNamed": "{{name}} öğesini seç",
     "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Seçimi tersine çevir",
     "dragToReorder": "Sırayı değiştirmek için sürükleyin"
   },
   "feedback": {
@@ -5222,6 +5223,12 @@
       "notChecked": "Kontrol edilmedi",
       "valid": "Geçerli",
       "invalid": "Geçersiz"
+    },
+    "bulkCheck": {
+      "proxies": "Proksiler kontrol ediliyor: {{total}} içinden {{done}}",
+      "vpns": "VPN'ler kontrol ediliyor: {{total}} içinden {{done}}",
+      "tally": "Başarılı: {{passed}}. Başarısız: {{failed}}.",
+      "stopped": "Kontroller durduruldu. Başarılı: {{passed}}. Başarısız: {{failed}}. Kontrol edilmedi: {{left}}."
     }
   },
   "leavePrompt": {

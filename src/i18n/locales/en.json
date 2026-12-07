@@ -5003,6 +5003,7 @@
     "moveColumnRight": "Move {{column}} right",
     "selectRowNamed": "Select {{name}}",
     "rowAction": "{{action}}: {{name}}",
+    "invertSelection": "Invert selection",
     "dragToReorder": "Drag to change the order"
   },
   "feedback": {
@@ -5222,6 +5223,12 @@
       "notChecked": "Not checked",
       "valid": "Valid",
       "invalid": "Invalid"
+    },
+    "bulkCheck": {
+      "proxies": "Checking proxies: {{done}} of {{total}}",
+      "vpns": "Checking VPNs: {{done}} of {{total}}",
+      "tally": "Passed: {{passed}}. Failed: {{failed}}.",
+      "stopped": "Checks stopped. Passed: {{passed}}. Failed: {{failed}}. Not checked: {{left}}."
     }
   },
   "leavePrompt": {
