@@ -4122,6 +4122,7 @@ pub fn run_with_builder(
       purge_trashed_profile,
       empty_trash,
       entity_trash::trash_entity,
+      entity_trash::trash_entities,
       entity_trash::list_trashed_entities,
       entity_trash::restore_trashed_entity,
       entity_trash::purge_trashed_entity,
