@@ -567,18 +567,12 @@ fn is_plan_refusal(message: &str) -> bool {
   lower.contains("requires a paid") && lower.contains("plan")
 }
 
-/// The same refusal, in this build's words, keeping whatever the engine said
-/// about the command that failed.
-fn plan_refusal_message(message: &str) -> String {
-  let detail = message
-    .split_once("\"message\":\"")
-    .and_then(|(_, rest)| rest.split_once('"'))
-    .map(|(text, _)| text)
-    .filter(|text| !text.is_empty());
-  match detail {
-    Some(_) => "Browser automation is not authorized for this browser session. Restart the profile with a plan token, then try again.".to_string(),
-    None => "Browser automation is not authorized for this browser session.".to_string(),
-  }
+/// The same refusal, in this build's words. The engine's own text is dropped
+/// whole: it names another product's plan.
+fn plan_refusal_message(_engine_message: &str) -> String {
+  "Browser automation is not authorized for this browser session. Restart the \
+   profile with a working plan token, then try again."
+    .to_string()
 }
 
 /// Why a running browser refuses automation on an account whose plan includes
