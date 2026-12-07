@@ -82,8 +82,10 @@ jobs:
 
   build-and-push:
     needs: test
-    # Forks have no Docker Hub credentials; skip instead of failing there.
-    if: github.repository == 'omninoy/nullframe'
+    # Forks have no Docker Hub credentials, and neither does a checkout whose
+    # secrets were never set; skip instead of failing the run on a login the
+    # repository cannot make.
+    if: github.repository == 'omninoy/nullframe' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != ''
     runs-on: ubuntu-latest
     # Both images are cross-compiled on the runner's own architecture, so
     # nothing is emulated. The bound keeps a stuck build from burning hours.
