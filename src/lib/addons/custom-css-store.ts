@@ -180,15 +180,23 @@ class CustomCssService {
   }
 
   private sanitizeCss(css: string): string {
-    // Strip javascript: expressions, behavior properties, vbscript, and dangerous bindings
     return css
-      .replace(/javascript:/gi, "blocked-javascript:")
-      .replace(/vbscript:/gi, "blocked-vbscript:")
       .replace(/-moz-binding/gi, "blocked-binding")
       .replace(/expression\s*\(/gi, "blocked-expression(")
       .replace(
-        /url\s*\(\s*['"]?\s*(javascript|vbscript|data\s*:\s*text\/html)/gi,
-        "url(blocked:",
+        /url\s*\(\s*(['"]?)([^'")]*)\1\s*\)/gi,
+        (match, _quote, rawTarget) => {
+          // An allowlist, because a scheme blacklist misses the next one. A
+          // target is kept only when it has no scheme at all (a relative path)
+          // or names a scheme a stylesheet may load: http(s) and inline images.
+          const target = String(rawTarget).trim();
+          const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(target);
+          if (!scheme) return match;
+          const name = scheme[1].toLowerCase();
+          if (name === "http" || name === "https") return match;
+          if (name === "data" && /^data:image\//i.test(target)) return match;
+          return "url(blocked:)";
+        },
       );
   }
 
