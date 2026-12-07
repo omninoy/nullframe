@@ -580,6 +580,11 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
         roles: ["button"],
       });
       await app.clickSelector("#profile-proxy");
+      // The route picker opens on the Proxies tab; the VPN list is its own.
+      await app.clickText(en.proxies.management.tabVpns, {
+        roles: ["button"],
+        exact: false,
+      });
       await app.fillSelector("[cmdk-input]", "Creation VPN");
       await app.clickText(vpn.name, { exact: false, roles: ["option"] });
       await app.clickSelector("#enable-password");
@@ -1691,7 +1696,7 @@ async function closeWelcome(app) {
 }
 
 /** Closes the agent sidebar drawer so the pane is clickable. */
-async function closeAgentSidebar(app) {
+async function _closeAgentSidebar(app) {
   const open = () =>
     app.execute(
       `return Boolean(document.querySelector('[data-slot="agent-sidebar"]')?.offsetParent);`,
@@ -4822,9 +4827,16 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           2,
         );
 
-        // A suggested answer is one click, and the card leaves the list.
-        await closeAgentSidebar(app);
-        await app.clickText("Office", { roles: ["button"] });
+        // A suggested answer is one click, and the card leaves the list. The
+        // drawer can still be animating over the pane, so press the control
+        // itself instead of hit-testing the point (Escape would close the
+        // drawer but can reach the page once it is shut).
+        await app.execute(
+          `const button = [...document.querySelectorAll('[data-testid="agent-request-9001"] button')]
+             .find((node) => node.textContent.trim() === arguments[0]);
+           button?.click();`,
+          ["Office"],
+        );
         await absent("agent-request-9001");
         const answered = await app.execute(
           `return (window.__nullframeStubbedCalls ?? []).filter((c) => c.command === "answer_agent_request").map((c) => c.payload);`,
