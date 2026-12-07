@@ -146,7 +146,7 @@ export function PluginsTab() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 text-destructive hover:bg-destructive/10 hover:text-destructive px-2 text-xs"
+                    className="h-7 px-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     onClick={() =>
                       addonManager.uninstallAddon(plugin.manifest.id)
                     }
@@ -181,7 +181,7 @@ export function PluginsTab() {
                     <span className="font-medium text-foreground">
                       {item.name}
                     </span>
-                    <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] text-success font-medium">
+                    <span className="flex items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground">
                       ★ {item.rating} · {item.downloads.toLocaleString()}{" "}
                       {t("addons.downloads")}
                     </span>
@@ -203,12 +203,12 @@ export function PluginsTab() {
                       disabled
                       className="h-7 text-xs gap-1"
                     >
-                      <LuCheck className="size-3 text-success" />
+                      <LuCheck className="size-3" />
                       {t("addons.installedBadge")}
                     </Button>
                   ) : (
                     <Button
-                      variant="default"
+                      variant="soft"
                       size="sm"
                       className="h-7 text-xs gap-1"
                       onClick={() => setPendingInstallItem(item)}
