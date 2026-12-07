@@ -80,12 +80,30 @@ jobs:
         if: always()
         run: docker compose -f docker-compose.yml down -v
 
+  # A job-level `if` cannot read secrets, so a step reads them and publishes
+  # the answer where the build job can see it. Without this, every run whose
+  # repository has no Docker Hub credentials ends red on a login it cannot make.
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      can_push: ${{ steps.credentials.outputs.can_push }}
+    steps:
+      - name: Check Docker Hub credentials
+        id: credentials
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "can_push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "can_push=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Docker Hub credentials are not set; skipping the image push."
+          fi
+
   build-and-push:
-    needs: test
-    # Forks have no Docker Hub credentials, and neither does a checkout whose
-    # secrets were never set; skip instead of failing the run on a login the
-    # repository cannot make.
-    if: github.repository == 'omninoy/nullframe' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != ''
+    needs: [test, preflight]
+    if: github.repository == 'omninoy/nullframe' && needs.preflight.outputs.can_push == 'true'
     runs-on: ubuntu-latest
     # Both images are cross-compiled on the runner's own architecture, so
     # nothing is emulated. The bound keeps a stuck build from burning hours.
