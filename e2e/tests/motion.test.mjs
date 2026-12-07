@@ -406,10 +406,9 @@ async function toggleProfile(app, id) {
   } catch {
     // The selection action bar or the sticky header can sit over the checkbox
     // of a lower row; the row's own control still toggles.
-    await app.execute(
-      `document.querySelector(arguments[0])?.click();`,
-      [selector],
-    );
+    await app.execute(`document.querySelector(arguments[0])?.click();`, [
+      selector,
+    ]);
   }
 }
 
@@ -843,10 +842,7 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
       try {
         await freezeAnimations(app);
         await clickVisible(app, inspectTrigger(first));
-        await waitForSelector(
-          app,
-          inspector(first),
-        );
+        await waitForSelector(app, inspector(first));
         assert.equal(
           await app.execute(`
           const content = document.querySelector('[data-slot="profile-info-content"]');
@@ -938,10 +934,9 @@ test("profile inspector, group gestures, and remote handoff preserve context", a
 
       // A modal may hand the focus back to the row it first opened from, so
       // aim at the row this step is about before the keyboard activation.
-      await app.execute(
-        `document.querySelector(arguments[0])?.focus();`,
-        [inspectTrigger(second)],
-      );
+      await app.execute(`document.querySelector(arguments[0])?.focus();`, [
+        inspectTrigger(second),
+      ]);
       await activateFocusedByKeyboard(app);
       await waitForSelector(app, inspector());
       await app.clickSelector(
