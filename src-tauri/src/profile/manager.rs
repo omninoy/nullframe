@@ -3531,12 +3531,16 @@ pub async fn create_browser_profile_new(
     launch_hook,
   )
   .await?;
-  match start_urls.filter(|urls| !urls.is_empty()) {
+  let profile = match start_urls.filter(|urls| !urls.is_empty()) {
     Some(urls) => ProfileManager::instance()
       .update_profile_start_urls(&profile.id.to_string(), urls)
-      .map_err(|e| crate::wrap_backend_error(e, "Failed to save start pages")),
-    None => Ok(profile),
-  }
+      .map_err(|e| crate::wrap_backend_error(e, "Failed to save start pages"))?,
+    None => profile,
+  };
+  // Every profile reader reloads: an agent, MCP tool or test that creates one
+  // through this command never touches the table's own state.
+  let _ = crate::events::emit_empty("profiles-changed");
+  Ok(profile)
 }
 
 #[tauri::command]

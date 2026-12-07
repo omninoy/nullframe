@@ -1856,6 +1856,10 @@ async fn create_vpn_config_manual(
     }
   }
 
+  // Same event the update path sends: every reader of the VPN list reloads,
+  // including one created by an agent rather than the form.
+  let _ = events::emit("vpn-configs-changed", ());
+
   Ok(config)
 }
 
