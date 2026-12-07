@@ -1,7 +1,7 @@
 "use client";
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { motion } from "motion/react";
+import { motion, Reorder } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuCheck, LuChevronDown, LuListPlus, LuPlus } from "react-icons/lu";
@@ -16,6 +16,7 @@ import {
   MOTION_SPRING_POSITION,
 } from "@/lib/motion";
 import type { ProfileSearchContext } from "@/lib/profile-search";
+import { moveRows, stepRows } from "@/lib/table-views";
 import { cn } from "@/lib/utils";
 import type { BrowserProfile, GroupWithCount } from "@/types";
 import { TickingCount } from "./entity-page";
@@ -23,6 +24,7 @@ import { Swap } from "./page-transition";
 import { UNGROUPED_DROP_ID, useProfileGroupDrag } from "./profile-group-drag";
 import { ProfileSearchInput } from "./profile-search-input";
 import { type AppPage, PAGE_ICONS } from "./rail-nav";
+import { reorderStep } from "./row-reorder";
 import { SyncHealthIndicator } from "./sync-health-indicator";
 import { Button } from "./ui/button";
 import {
@@ -94,6 +96,8 @@ interface Props {
   searchProfiles?: readonly BrowserProfile[];
   searchContext?: ProfileSearchContext;
   groups: GroupWithCount[];
+  /** Saves the order of the group tabs after a drag or Alt+Shift+Arrow. */
+  onGroupOrderChange?: (groupIds: string[]) => void;
   totalProfiles: number;
   selectedGroupId: string | null;
   onGroupSelect: (groupId: string) => void;
@@ -113,6 +117,7 @@ const HomeHeader = ({
   searchProfiles,
   searchContext,
   groups,
+  onGroupOrderChange,
   totalProfiles,
   selectedGroupId,
   onGroupSelect,
@@ -362,52 +367,94 @@ const HomeHeader = ({
               {t("groups.noGroup")}
             </motion.span>
           )}
-          {groups.map((group) => {
-            const active = selectedGroupId === group.id;
-            const dropTarget = profileDrag?.targetId === group.id;
-            return (
-              <motion.button
-                key={group.id}
-                type="button"
-                title={group.name}
-                data-profile-group-drop={group.id}
-                data-drop-state={
-                  profileDrag?.active
-                    ? dropTarget
-                      ? "target"
-                      : profileDrag.canDrop(group.id)
-                        ? "available"
-                        : "unavailable"
-                    : undefined
-                }
-                aria-current={active ? "true" : undefined}
-                onClick={() => {
-                  onGroupSelect(group.id);
-                }}
-                animate={{ scale: dropTarget ? 1.04 : 1 }}
-                transition={
-                  motionAllowed ? MOTION_SPRING.snappy : { duration: 0 }
-                }
-                className={cn(
-                  STRIP_BUTTON,
-                  dropTarget && "bg-foreground/8 text-foreground",
-                  profileDrag?.active &&
-                    !profileDrag.canDrop(group.id) &&
-                    "opacity-40",
-                  active
-                    ? "font-medium text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {active && <GroupUnderline animate={motionAllowed} />}
-                <span className="max-w-40 truncate">{group.name}</span>
-                <TickingCount
-                  value={group.count}
-                  className="text-[11px] text-muted-foreground"
-                />
-              </motion.button>
-            );
-          })}
+          {/* Group tabs move like browser tabs: drag one, or Alt+Shift+Arrow
+              on the focused one. "All" stays first. */}
+          <Reorder.Group
+            as="div"
+            axis="x"
+            values={groups.map((group) => group.id)}
+            onReorder={(next) => onGroupOrderChange?.(next)}
+            className="flex items-center gap-3"
+          >
+            {groups.map((group) => {
+              const active = selectedGroupId === group.id;
+              const dropTarget = profileDrag?.targetId === group.id;
+              return (
+                <Reorder.Item
+                  as="button"
+                  key={group.id}
+                  value={group.id}
+                  drag={onGroupOrderChange ? "x" : false}
+                  tabIndex={0}
+                  type="button"
+                  title={group.name}
+                  data-profile-group-drop={group.id}
+                  data-drop-state={
+                    profileDrag?.active
+                      ? dropTarget
+                        ? "target"
+                        : profileDrag.canDrop(group.id)
+                          ? "available"
+                          : "unavailable"
+                      : undefined
+                  }
+                  aria-current={active ? "true" : undefined}
+                  onClick={() => {
+                    onGroupSelect(group.id);
+                  }}
+                  // The press drags the tab, so the strip must not scroll along.
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => {
+                    // Space selects, as on any button; it never grabs the tab.
+                    if (event.key === " ") {
+                      event.preventDefault();
+                      onGroupSelect(group.id);
+                      return;
+                    }
+                    const step = reorderStep(event, "x");
+                    if (!step || !onGroupOrderChange) return;
+                    event.preventDefault();
+                    const groupIds = groups.map((g) => g.id);
+                    const place = stepRows(groupIds, [group.id], step);
+                    if (place)
+                      onGroupOrderChange(
+                        moveRows({
+                          order: groupIds,
+                          all: groupIds,
+                          shown: groupIds,
+                          moving: [group.id],
+                          ...place,
+                        }),
+                      );
+                  }}
+                  animate={{ scale: dropTarget ? 1.04 : 1 }}
+                  transition={{
+                    ...(motionAllowed ? MOTION_SPRING.snappy : { duration: 0 }),
+                    layout: motionAllowed
+                      ? MOTION_SPRING_POSITION
+                      : { duration: 0 },
+                  }}
+                  className={cn(
+                    STRIP_BUTTON,
+                    dropTarget && "bg-foreground/8 text-foreground",
+                    profileDrag?.active &&
+                      !profileDrag.canDrop(group.id) &&
+                      "opacity-40",
+                    active
+                      ? "font-medium text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {active && <GroupUnderline animate={motionAllowed} />}
+                  <span className="max-w-40 truncate">{group.name}</span>
+                  <TickingCount
+                    value={group.count}
+                    className="text-[11px] text-muted-foreground"
+                  />
+                </Reorder.Item>
+              );
+            })}
+          </Reorder.Group>
         </ScrollStrip>
       )}
 

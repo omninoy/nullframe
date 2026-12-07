@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   type HTMLAttributes,
   type PointerEvent,
@@ -18,7 +18,16 @@ const DRAG_THRESHOLD_PX = 4;
 /** Room kept between the active item and a faded edge. */
 const EDGE_ROOM_PX = 48;
 
-interface ScrollStripProps extends HTMLAttributes<HTMLDivElement> {
+interface ScrollStripProps
+  extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    | "onDrag"
+    | "onDragStart"
+    | "onDragEnd"
+    | "onAnimationStart"
+    | "onAnimationEnd"
+    | "onAnimationIteration"
+  > {
   children: ReactNode;
   /** Changes whenever the item marked `aria-current` changes. */
   activeKey?: string | null;
@@ -169,7 +178,10 @@ export function ScrollStrip({
           <LuChevronLeft className="size-3.5" />
         </button>
       )}
-      <div
+      {/* layoutScroll: items that move with layout animations (dragged
+          tabs) are measured against the scrolled row, not the window. */}
+      <motion.div
+        layoutScroll
         ref={ref}
         data-fade-left={fadeLeft ? "true" : "false"}
         data-fade-right={fadeRight ? "true" : "false"}
@@ -237,7 +249,7 @@ export function ScrollStrip({
         )}
       >
         {children}
-      </div>
+      </motion.div>
       {fadeRight && (
         <button
           type="button"

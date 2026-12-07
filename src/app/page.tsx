@@ -76,6 +76,7 @@ import { useAppUpdateNotifications } from "@/hooks/use-app-update-notifications"
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { cookieBotScopeFor, useCookieBot } from "@/hooks/use-cookie-bot";
 import { useGroupEvents } from "@/hooks/use-group-events";
+import { useGroupOrder } from "@/hooks/use-group-order";
 import { useInterfaceZoom } from "@/hooks/use-interface-zoom";
 import { useKonamiCode } from "@/hooks/use-konami-code";
 import { useDocumentLanguage } from "@/hooks/use-language";
@@ -264,6 +265,10 @@ export default function Home() {
     loadGroups,
   } = useGroupEvents();
   const profileStatuses = useProfileStatuses();
+
+  // The tabs wait for the saved order, so they never jump into it.
+  const groupOrder = useGroupOrder(groupsData);
+  const orderedGroups = groupOrder.ready ? groupOrder.groups : [];
 
   const {
     storedProxies,
@@ -965,9 +970,9 @@ export default function Home() {
   const orderedGroupTargets = useMemo(
     () => [
       { id: "__all__", name: t("rail.profiles") },
-      ...groupsData.map((g) => ({ id: g.id, name: g.name })),
+      ...orderedGroups.map((g) => ({ id: g.id, name: g.name })),
     ],
-    [groupsData, t],
+    [orderedGroups, t],
   );
 
   const selectGroupByDigit = useCallback(
@@ -3117,7 +3122,8 @@ export default function Home() {
           onSearchQueryChange={changeProfileSearch}
           searchProfiles={profilesInGroup}
           searchContext={searchContext}
-          groups={groupsData}
+          groups={orderedGroups}
+          onGroupOrderChange={groupOrder.setOrder}
           totalProfiles={profiles.length}
           selectedGroupId={selectedGroupId}
           onGroupSelect={handleSelectGroup}
