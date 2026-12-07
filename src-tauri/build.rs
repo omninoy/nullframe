@@ -160,7 +160,7 @@ fn embed_windows_manifest() {
 }
 
 fn generate_tray_icons() {
-  use resvg::tiny_skia::{Color, Pixmap, Transform};
+  use resvg::tiny_skia::{Pixmap, Transform};
   use resvg::usvg::{Options, Tree};
   use std::fs;
   use std::path::PathBuf;
@@ -215,9 +215,17 @@ fn generate_tray_icons() {
   // a dark bar. Draw the glyph once more in light grey, a couple of pixels off
   // in every direction, under the dark original: the strokes get a light halo
   // on a dark panel and keep a dark core on a light one.
-  let mut halo = render(44);
-  let glyph = halo.clone();
-  halo.fill(Color::TRANSPARENT);
+  let glyph = render(44);
+  // The halo is the glyph recoloured light grey, drawn a couple of pixels
+  // off in every direction. Only the drawn strokes carry alpha; painting
+  // the whole canvas first would leave a solid panel behind the glyph.
+  let mut halo_grey = glyph.clone();
+  for pixel in halo_grey.data_mut().as_chunks_mut::<4>().0 {
+    pixel[0] = 200;
+    pixel[1] = 200;
+    pixel[2] = 200;
+  }
+  let mut halo = resvg::tiny_skia::Pixmap::new(44, 44).expect("Failed to create pixmap");
   for (x, y) in [
     (-1, -1),
     (1, -1),
@@ -228,10 +236,7 @@ fn generate_tray_icons() {
     (0, -2),
     (0, 2),
   ] {
-    blit(&mut halo, &glyph, x, y);
-  }
-  for pixel in halo.data_mut().as_chunks_mut::<4>().0 {
-    pixel.fill(200);
+    blit(&mut halo, &halo_grey, x, y);
   }
   blit(&mut halo, &glyph, 0, 0);
   halo
