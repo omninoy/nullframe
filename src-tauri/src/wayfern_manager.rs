@@ -418,11 +418,8 @@ const IDENTITY_API_MIN_VERSION: &str = "151";
 /// `version` must be `BrowserProfile::version`, which is the field
 /// `BrowserRunner::get_browser_executable_path` resolves the binary from, so it
 /// The oldest Wayfern build this app starts. Missing components compare as
-/// zero, so `"156"` admits every 156 build. This fork's manifest
-/// (`wayfern.json` in the repository root) publishes 156 builds, so the
-/// floor is 156: a higher one would refuse the only build that can be
-/// downloaded at all.
-const MIN_WAYFERN_VERSION: &str = "156";
+/// zero, so `"158"` admits every 158 build.
+const MIN_WAYFERN_VERSION: &str = "158";
 
 /// Whether this app starts Wayfern `version`, which is
 /// `BrowserProfile::version`: the binary the launch resolves. An unparsable

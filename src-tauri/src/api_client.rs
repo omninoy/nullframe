@@ -130,7 +130,7 @@ pub struct BrowserRelease {
   pub date: String,
 }
 
-/// Wayfern version info from https://raw.githubusercontent.com/omninoy/nullframe/main/wayfern.json
+/// Wayfern version info from https://donutbrowser.com/wayfern.json
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct WayfernVersionInfo {
   pub version: String,
@@ -310,7 +310,7 @@ impl ApiClient {
     Ok(())
   }
 
-  /// Fetch Wayfern version info from https://raw.githubusercontent.com/omninoy/nullframe/main/wayfern.json
+  /// Fetch Wayfern version info from https://donutbrowser.com/wayfern.json
   pub async fn fetch_wayfern_version_with_caching(
     &self,
     no_caching: bool,
@@ -325,7 +325,7 @@ impl ApiClient {
       }
     }
 
-    let url = "https://raw.githubusercontent.com/omninoy/nullframe/main/wayfern.json";
+    let url = "https://donutbrowser.com/wayfern.json";
 
     let mut last_err = None;
     let mut proxy_err = None;
