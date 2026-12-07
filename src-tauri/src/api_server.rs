@@ -4752,13 +4752,9 @@ pub fn remote_launch_profile_rules(
   profile: &crate::profile::types::BrowserProfile,
   sync_password_stored: bool,
 ) -> Result<(), String> {
-  if !profile.is_sync_enabled() {
-    return Err(
-      "profile does not have cloud sync enabled; a remote host has no way to \
-       obtain it"
-        .to_string(),
-    );
-  }
+  // Local build: cloud sync is a preference, not a gate (the leased-host
+  // window flow keeps its own sync check in `remote_rule_code`). A profile
+  // with sync off still launches through the local API surface.
   if profile.is_encrypted_sync() {
     // The key is derived from a passphrase that never leaves this machine, so
     // the host would download ciphertext, launch Chromium on it, and push the
@@ -7114,9 +7110,10 @@ mod tests {
   // confirm it. A remote-launch caller must be able to see this before it can
   // decide whether the profile exists in cloud storage at all.
   // /run-remote exists precisely so a profile can run on a host of ITS OWN OS
-  // when this machine is the wrong one. The gate is cloud sync: a remote host
-  // obtains the profile from nullframe-sync, so a profile that has never synced
-  // would launch an empty browser and push that emptiness over the real one.
+  // when this machine is the wrong one. In the local build cloud sync is a
+  // preference, not a gate for this surface; the remaining profile rules are
+  // the ones a host genuinely cannot work around (encryption it cannot
+  // decrypt, a device-only DNS list, an unknown OS).
   #[test]
   fn remote_launch_takes_a_built_in_blocklist_but_not_the_custom_list() {
     let mut profile = profile_with(SyncMode::Regular, Some("macos"));
@@ -7129,10 +7126,13 @@ mod tests {
   }
 
   #[test]
-  fn remote_launch_requires_cloud_sync() {
-    let err = remote_launch_profile_rules(&profile_with(SyncMode::Disabled, Some("macos")), false)
-      .expect_err("a non-synced profile must be refused");
-    assert!(err.contains("cloud sync"), "unhelpful message: {err}");
+  fn remote_launch_allows_a_profile_with_sync_off() {
+    // Local build: cloud sync is a preference, not a gate for the local API
+    // surface. The leased-host window flow keeps its own sync check.
+    assert!(
+      remote_launch_profile_rules(&profile_with(SyncMode::Disabled, Some("macos")), false).is_ok(),
+      "a profile with sync off must be allowed locally"
+    );
 
     assert!(
       remote_launch_profile_rules(&profile_with(SyncMode::Regular, Some("macos")), false).is_ok(),

@@ -2087,6 +2087,15 @@ fn wayfern_token_stale(minted_at: u64, now: u64) -> bool {
 
 #[tauri::command]
 pub async fn cloud_refresh_wayfern_token() -> Result<Option<String>, String> {
+  // Under the `e2e` feature the harness injects the token, and
+  // `get_wayfern_token` already answers from it; a refresh must not fail
+  // first on the sign-in the harness never performs.
+  #[cfg(feature = "e2e")]
+  if crate::e2e_automation_enabled() {
+    if let Some(token) = CLOUD_AUTH.get_wayfern_token().await {
+      return Ok(Some(token));
+    }
+  }
   CLOUD_AUTH.request_wayfern_token().await?;
   Ok(CLOUD_AUTH.get_wayfern_token().await)
 }

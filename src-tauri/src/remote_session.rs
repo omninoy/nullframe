@@ -2261,8 +2261,9 @@ mod tests {
 
   #[test]
   fn a_profile_with_sync_off_is_not_refused_by_the_sync_gate_here() {
-    // Sync being off is `remote_launch_precondition`'s refusal, not this one's,
-    // so this gate stays silent for it rather than emitting a second message.
+    // Sync being off is refused by the window flow's `remote_rule_code`, not
+    // by this gate, so this gate stays silent for it rather than emitting a
+    // second message.
     let profile = remote_profile(crate::profile::types::SyncMode::Disabled, None);
     assert!(local_launch_refusal(&profile, "macos").is_none());
   }

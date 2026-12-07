@@ -283,6 +283,13 @@ pub async fn list_routines() -> Result<Vec<Routine>, String> {
   if super::mock::active() {
     return Ok(super::mock::routines());
   }
+  // Local build: signed out there are no cloud routines to list, and the
+  // answer is the empty list (like the local batch store), not a sign-in
+  // refusal. The page tells a signed-out desktop what is missing from its
+  // own auth state.
+  if !crate::cloud_auth::CLOUD_AUTH.is_logged_in().await {
+    return Ok(Vec::new());
+  }
   let listed: Listed<Routine> = call(
     "list",
     reqwest::Method::GET,
