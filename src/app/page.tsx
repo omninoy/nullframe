@@ -3283,6 +3283,7 @@ export default function Home() {
                   }}
                   subPage={currentPage === "integrations"}
                   initialTab={integrationsInitialTab}
+                  onTabChange={setIntegrationsInitialTab}
                 />
               )}
 

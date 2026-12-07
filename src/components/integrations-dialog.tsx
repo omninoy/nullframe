@@ -106,6 +106,8 @@ interface IntegrationsDialogProps {
   subPage?: boolean;
   /** Which tab is displayed when the dialog mounts; defaults to "api". */
   initialTab?: IntegrationsTab;
+  /** Reports the tab the person picked, so the Mod+I flip knows where they are. */
+  onTabChange?: (tab: IntegrationsTab) => void;
 }
 
 function categoryLabel(
@@ -129,6 +131,7 @@ export function IntegrationsDialog({
   onClose,
   subPage,
   initialTab = "api",
+  onTabChange,
 }: IntegrationsDialogProps) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<AppSettings>({
@@ -1011,7 +1014,11 @@ export function IntegrationsDialog({
           <div className={cn(subPage && "mx-auto w-full max-w-4xl")}>
             <AnimatedTabs
               value={shownTab}
-              onValueChange={(value) => setActiveTab(value as IntegrationsTab)}
+              onValueChange={(value) => {
+                const tab = value as IntegrationsTab;
+                setActiveTab(tab);
+                onTabChange?.(tab);
+              }}
             >
               <AnimatedTabsList>
                 <AnimatedTabsTrigger value="api">
