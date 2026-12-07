@@ -418,8 +418,11 @@ const IDENTITY_API_MIN_VERSION: &str = "151";
 /// `version` must be `BrowserProfile::version`, which is the field
 /// `BrowserRunner::get_browser_executable_path` resolves the binary from, so it
 /// The oldest Wayfern build this app starts. Missing components compare as
-/// zero, so `"158"` admits every 158 build.
-const MIN_WAYFERN_VERSION: &str = "158";
+/// zero, so `"156"` admits every 156 build. This fork's manifest
+/// (`wayfern.json` in the repository root) publishes 156 builds, so the
+/// floor is 156: a higher one would refuse the only build that can be
+/// downloaded at all.
+const MIN_WAYFERN_VERSION: &str = "156";
 
 /// Whether this app starts Wayfern `version`, which is
 /// `BrowserProfile::version`: the binary the launch resolves. An unparsable
@@ -483,6 +486,15 @@ async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
 pub async fn supported_version(app_handle: &AppHandle, version: &str) -> Result<String, String> {
   match installed_choice(version, newest_install()) {
     Some(version) => Ok(version),
+    // A version that is already on disk stays usable even when this build
+    // no longer prefers it: creation must not fail over a version the
+    // machine already has.
+    None
+      if crate::downloaded_browsers_registry::DownloadedBrowsersRegistry::instance()
+        .is_browser_downloaded("wayfern", version) =>
+    {
+      Ok(version.to_string())
+    }
     None => download_supported(app_handle).await,
   }
 }
