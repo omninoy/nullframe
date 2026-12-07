@@ -32,7 +32,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-22.04, windows-latest]
+        # Linux and Windows only: those are the targets this build ships, and
+        # a macOS runner is not available to this repository (the job queues
+        # and is cancelled without ever acquiring a machine).
+        os: [ubuntu-22.04, windows-latest]
 
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
