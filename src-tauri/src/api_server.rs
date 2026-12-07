@@ -7324,11 +7324,6 @@ mod tests {
   #[test]
   fn openapi_documents_launch_args_and_their_plan_requirement() {
     let spec = serde_json::to_value(ApiDoc::openapi()).unwrap();
-    std::fs::write(
-      "/tmp/spec.json",
-      serde_json::to_string_pretty(&spec).unwrap(),
-    )
-    .unwrap();
     let operation = &spec["paths"]["/v1/profiles"]["post"];
     assert!(operation["description"]
       .as_str()
