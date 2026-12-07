@@ -141,7 +141,7 @@ jobs:
         working-directory: src-tauri
         run: |
           command -v cargo-audit > /dev/null || cargo install cargo-audit --locked
-          cargo audit --ignore RUSTSEC-2024-0429 --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2024-0370 --ignore RUSTSEC-2026-0370 --ignore RUSTSEC-2026-0371 --ignore RUSTSEC-2026-0372 --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0555
+          cargo audit --ignore RUSTSEC-2024-0429 --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2024-0370 --ignore RUSTSEC-2026-0370 --ignore RUSTSEC-2026-0371 --ignore RUSTSEC-2026-0372 --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0555 --ignore RUSTSEC-2026-0620
 
   # The sync server is its own crate. Its end-to-end tests run the binary
   # against the S3 test server, which needs Docker, so Linux only.
@@ -188,4 +188,4 @@ jobs:
       - name: Run cargo audit security check
         run: |
           command -v cargo-audit > /dev/null || cargo install cargo-audit --locked
-          cargo audit --ignore RUSTSEC-2024-0429 --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2024-0370 --ignore RUSTSEC-2026-0370 --ignore RUSTSEC-2026-0371 --ignore RUSTSEC-2026-0372 --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0555
+          cargo audit --ignore RUSTSEC-2024-0429 --ignore RUSTSEC-2024-0436 --ignore RUSTSEC-2024-0370 --ignore RUSTSEC-2026-0370 --ignore RUSTSEC-2026-0371 --ignore RUSTSEC-2026-0372 --ignore RUSTSEC-2026-0543 --ignore RUSTSEC-2026-0555 --ignore RUSTSEC-2026-0620

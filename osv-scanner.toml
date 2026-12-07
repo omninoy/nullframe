@@ -59,3 +59,12 @@ ignoreUntil = 2026-12-31
 id = "RUSTSEC-2026-0555"
 reason = "chrono-tz 0.10.4 advisory has no fixed version published yet."
 ignoreUntil = 2026-12-31
+
+# curve25519-dalek 4.1.3 miscomputes in its AVX-512 backend (fixed in 5.1.0).
+# The crate reaches this repo only through boringtun -> x25519-dalek 2, and
+# boringtun 0.7.1 (the latest release) has no version on dalek 5 yet. The
+# AVX-512 backend is compiled only for targets built with AVX-512 enabled.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0620"
+reason = "curve25519-dalek 5 is unreachable: boringtun 0.7.1 (latest) still requires x25519-dalek 2, which requires dalek 4; the bug is in the AVX-512 backend only."
+ignoreUntil = 2026-12-31
