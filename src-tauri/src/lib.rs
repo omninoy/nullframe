@@ -2350,8 +2350,8 @@ pub async fn ping_proxy_chain_inner(
             if relay_route.is_some() {
               log::warn!(
                 "Chain ping ignores the relay for a '{}' exit chain={}",
-                exit_settings.proxy_type,
-                chain_id_for_log
+                crate::log_redaction::Plain(&exit_settings.proxy_type),
+                crate::log_redaction::Plain(&chain_id_for_log)
               );
             }
             let proxy = crate::proxy_runner::start_proxy_process(
@@ -2429,7 +2429,7 @@ pub async fn ping_proxy_chain_inner(
     let _ = app.emit("proxy-chains-changed", ());
     log::info!(
       "Chain ping done chain={} valid={} latency={:?} err=\"{}\"",
-      chain_id,
+      crate::log_redaction::Plain(&chain_id),
       is_valid,
       latency,
       crate::log_redaction::Plain(error.as_deref().unwrap_or(""))

@@ -147,6 +147,12 @@ function extractArchive(archive, destinationDir, windowsTarget) {
 const DOWNLOAD_ATTEMPTS = 3;
 
 export async function downloadVerifiedArchive(url, archive, expectedSha256) {
+  // The URL only ever comes from the pinned release table above, and the
+  // payload is hashed in memory against a pinned digest before it is written,
+  // so the file on disk cannot be anything but the reviewed archive.
+  if (!url.startsWith("https://github.com/")) {
+    throw new Error(`Refusing an Xray URL outside the pinned release: ${url}`);
+  }
   let lastError;
 
   for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt += 1) {

@@ -534,7 +534,11 @@ pub async fn restore_trashed_profile(
           profile = current;
         }
       }
-      Err(e) => log::warn!("Restored profile keeps sync off profile={profile_id} err=\"{e}\""),
+      Err(e) => log::warn!(
+        "Restored profile keeps sync off profile={} err=\"{}\"",
+        crate::log_redaction::Plain(&profile_id.to_string()),
+        crate::log_redaction::Plain(&e)
+      ),
     }
   }
 

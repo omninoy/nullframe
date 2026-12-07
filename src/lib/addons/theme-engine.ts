@@ -148,7 +148,11 @@ class ThemeEngineService {
       .replace(/javascript:/gi, "blocked-javascript:")
       .replace(/vbscript:/gi, "blocked-vbscript:")
       .replace(/-moz-binding/gi, "blocked-binding")
-      .replace(/expression\s*\(/gi, "blocked-expression(");
+      .replace(/expression\s*\(/gi, "blocked-expression(")
+      .replace(
+        /url\s*\(\s*['"]?\s*(javascript|vbscript|data\s*:\s*text\/html)/gi,
+        "url(blocked:",
+      );
   }
 
   public subscribe(

@@ -1064,8 +1064,10 @@ pub async fn trash_entity(
     .unwrap_or_else(|| Err(kind.not_found()))
     .inspect_err(|e| {
       log::warn!(
-        "Entity trash refused kind={} id={id} err=\"{e}\"",
-        kind.key()
+        "Entity trash refused kind={} id={} err=\"{}\"",
+        kind.key(),
+        crate::log_redaction::Plain(&id),
+        crate::log_redaction::Plain(e)
       );
     })?;
   log::info!(
@@ -1167,8 +1169,10 @@ pub async fn restore_trashed_entity(
       Err(e) => {
         sync_stayed_off = true;
         log::warn!(
-          "Restored entity keeps sync off kind={} id={id} err=\"{e}\"",
-          kind.key()
+          "Restored entity keeps sync off kind={} id={} err=\"{}\"",
+          kind.key(),
+          crate::log_redaction::Plain(&id),
+          crate::log_redaction::Plain(&e)
         );
       }
     }
@@ -1179,8 +1183,9 @@ pub async fn restore_trashed_entity(
     }
   }
   log::info!(
-    "Entity restored from trash kind={} id={id} sync={}",
+    "Entity restored from trash kind={} id={} sync={}",
     kind.key(),
+    crate::log_redaction::Plain(&id),
     match (entry.sync_enabled, sync_stayed_off) {
       (false, _) => "none",
       (true, false) => "resumed",
@@ -1204,7 +1209,11 @@ pub async fn purge_trashed_entity(kind: EntityKind, id: String) -> Result<(), St
   })
   .await?;
   emit("trash-changed");
-  log::info!("Trash entry erased kind={} id={id}", kind.key());
+  log::info!(
+    "Trash entry erased kind={} id={}",
+    kind.key(),
+    crate::log_redaction::Plain(&id)
+  );
   Ok(())
 }
 

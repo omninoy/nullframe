@@ -163,7 +163,7 @@ test("writes the archive once the pinned digest matches", async () => {
 
   await withStubbedFetch(body, async (archive) => {
     await downloadVerifiedArchive(
-      "https://example.invalid/x.zip",
+      "https://github.com/XTLS/Xray-core/releases/download/v26.3.27/Xray-linux-64.zip",
       archive,
       digest,
     );
@@ -177,7 +177,7 @@ test("leaves nothing on disk when the payload fails its checksum", async () => {
   await withStubbedFetch(Buffer.from("tampered"), async (archive) => {
     await assert.rejects(
       downloadVerifiedArchive(
-        "https://example.invalid/x.zip",
+        "https://github.com/XTLS/Xray-core/releases/download/v26.3.27/Xray-linux-64.zip",
         archive,
         "0".repeat(64),
       ),

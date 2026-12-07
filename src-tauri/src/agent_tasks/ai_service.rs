@@ -388,9 +388,15 @@ pub async fn fetch_models(
       Ok(models)
     }
     "gemini" => {
-      let url =
-        format!("https://generativelanguage.googleapis.com/v1beta/models?key={trimmed_key}");
-      let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
+      // The key rides in a header, not the query string, so it cannot end up
+      // in a request log or in an error message carrying the URL.
+      let url = "https://generativelanguage.googleapis.com/v1beta/models".to_string();
+      let resp = client
+        .get(&url)
+        .header("x-goog-api-key", trimmed_key)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
       if !resp.status().is_success() {
         return Err(format!("Gemini API returned status {}", resp.status()));
       }
@@ -727,7 +733,7 @@ pub async fn run_ai_turn(chat_id: String, turn_id: String) {
       }
       "gemini" => {
         let url = format!(
-          "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+          "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         );
 
         let mut contents = Vec::new();
@@ -756,6 +762,7 @@ pub async fn run_ai_turn(chat_id: String, turn_id: String) {
 
         let resp = client
           .post(&url)
+          .header("x-goog-api-key", key)
           .json(&body)
           .send()
           .await
@@ -773,7 +780,11 @@ pub async fn run_ai_turn(chat_id: String, turn_id: String) {
           .ok_or_else(|| "Empty text from Gemini response".to_string())?;
         Ok(part_text.to_string())
       }
-      _ => Err(notices.unknown_provider.replace("{{provider}}", &settings.provider)),
+      _ => Err(
+        notices
+          .unknown_provider
+          .replace("{{provider}}", &settings.provider),
+      ),
     }
   }
   .await;

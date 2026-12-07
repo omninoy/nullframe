@@ -838,7 +838,7 @@ impl VpnSubscriptionManager {
 
 /// Probe URL for protocol-level node checks: a bare 204 every exit can
 /// answer without cookies, redirects or a large body.
-const PROTOCOL_PROBE_URL: &str = "http://www.gstatic.com/generate_204";
+const PROTOCOL_PROBE_URL: &str = "https://www.gstatic.com/generate_204";
 
 /// TCP reachability probe: fast, but wrong about TLS/REALITY nodes whose
 /// ports are open while the tunnel underneath is dead.

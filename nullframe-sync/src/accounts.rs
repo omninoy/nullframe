@@ -120,6 +120,11 @@ impl NullFrameAccounts {
       return Ok(value.clone());
     }
 
+    // The address was checked when the client was built; checking it again
+    // here means no later code path can hand a token to a plain-text peer.
+    if !is_private_transport(&self.api_url) {
+      return Err(Unreachable("sync API address is not private".to_string()));
+    }
     let response = self
       .http
       .post(format!("{}/api/auth/server-sync/introspect", self.api_url))

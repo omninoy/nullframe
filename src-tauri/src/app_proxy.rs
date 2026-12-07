@@ -316,6 +316,8 @@ mod tests {
 
     static CLIENT: SharedClient = SharedClient::new(|builder| builder);
     let status = |client: reqwest::Client| async move {
+      // Plain http on purpose: an https target would CONNECT to the stub,
+      // which answers the handshake with a status line rather than a tunnel.
       client
         .get("http://example.invalid/")
         .send()
