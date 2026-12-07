@@ -22,6 +22,8 @@ import {
 
 export const TEST_BROWSER_VERSION = "158.0.7871.100";
 
+export const TEST_IDENTITY_ID = "e2e-identity";
+
 /**
  * The script of a stand-in Wayfern that answers the terms questions and
  * nothing else: the terms are accepted when Wayfern's terms file is in the

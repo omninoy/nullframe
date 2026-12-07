@@ -5,7 +5,7 @@ import test from "node:test";
 import Color from "color";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
 import { withApp } from "../lib/app.mjs";
-import { extensionZipBase64 } from "../lib/fixtures.mjs";
+import { extensionZipBase64, TEST_IDENTITY_ID } from "../lib/fixtures.mjs";
 
 const slot = (name) => `[data-slot="${name}"]`;
 // Profile details open inline beside the table on a wide workspace and as a
@@ -2020,7 +2020,7 @@ test("partial import receipts survive retry without duplicating successful profi
         if (command === "import_browser_profiles") {
           const body = JSON.parse(init.body);
           window.__nullframeImportBatches.push(body.items.map(item => item.source_path));
-          body.wayfernConfig = { fingerprint: "{}" };
+          body.wayfernConfig = { identity_id: ${JSON.stringify(TEST_IDENTITY_ID)} };
           return window.__nullframeImportFetch.call(this, input, { ...init, body: JSON.stringify(body) });
         }
         return window.__nullframeImportFetch.apply(this, arguments);
