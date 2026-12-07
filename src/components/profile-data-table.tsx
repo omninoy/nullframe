@@ -1178,6 +1178,18 @@ const TagsCell = React.memo<{
     const [visibleCount, setVisibleCount] = React.useState<number>(
       effectiveTags.length,
     );
+    // A profile row keeps its mount state across reloads: when its tags
+    // arrive (or change) after mount, show them all until the measure
+    // below trims the overflow, instead of flashing "+N" for a chip that
+    // fits.
+    const [measuredTags, setMeasuredTags] = React.useState(
+      effectiveTags.join("\u0000"),
+    );
+    const tagsKey = effectiveTags.join("\u0000");
+    if (tagsKey !== measuredTags) {
+      setMeasuredTags(tagsKey);
+      setVisibleCount(effectiveTags.length);
+    }
     const [isFocused, setIsFocused] = React.useState(false);
 
     React.useLayoutEffect(() => {
@@ -1187,44 +1199,45 @@ const TagsCell = React.memo<{
       if (!container) return;
 
       let timeoutId: number | undefined;
+      const measure = () => {
+        const available = container.clientWidth;
+        if (available <= 0) return;
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const style = window.getComputedStyle(container);
+        const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        ctx.font = font;
+        const padding = 16;
+        const gap = 4;
+        let used = 0;
+        let count = 0;
+        for (let i = 0; i < effectiveTags.length; i++) {
+          const text = effectiveTags[i];
+          const width = Math.ceil(ctx.measureText(text).width) + padding;
+          const remaining = effectiveTags.length - (i + 1);
+          let extra = 0;
+          if (remaining > 0) {
+            const plusText = `+${remaining}`;
+            extra = Math.ceil(ctx.measureText(plusText).width) + padding;
+          }
+          const nextUsed =
+            used +
+            (used > 0 ? gap : 0) +
+            width +
+            (remaining > 0 ? gap + extra : 0);
+          if (nextUsed <= available) {
+            used += (used > 0 ? gap : 0) + width;
+            count = i + 1;
+          } else {
+            break;
+          }
+        }
+        setVisibleCount(count);
+      };
       const compute = () => {
         if (timeoutId) clearTimeout(timeoutId);
-        timeoutId = window.setTimeout(() => {
-          const available = container.clientWidth;
-          if (available <= 0) return;
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return;
-          const style = window.getComputedStyle(container);
-          const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-          ctx.font = font;
-          const padding = 16;
-          const gap = 4;
-          let used = 0;
-          let count = 0;
-          for (let i = 0; i < effectiveTags.length; i++) {
-            const text = effectiveTags[i];
-            const width = Math.ceil(ctx.measureText(text).width) + padding;
-            const remaining = effectiveTags.length - (i + 1);
-            let extra = 0;
-            if (remaining > 0) {
-              const plusText = `+${remaining}`;
-              extra = Math.ceil(ctx.measureText(plusText).width) + padding;
-            }
-            const nextUsed =
-              used +
-              (used > 0 ? gap : 0) +
-              width +
-              (remaining > 0 ? gap + extra : 0);
-            if (nextUsed <= available) {
-              used += (used > 0 ? gap : 0) + width;
-              count = i + 1;
-            } else {
-              break;
-            }
-          }
-          setVisibleCount(count);
-        }, 16); // Debounce with RAF timing
+        timeoutId = window.setTimeout(measure, 16); // Debounce with RAF timing
       };
       compute();
       const ro = new ResizeObserver(compute);
