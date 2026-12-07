@@ -1066,7 +1066,20 @@ export function CreateProfileDialog({
             <span id={proxyLabelId} className="sr-only">
               {t("createProfile.proxy.title")}
             </span>
-            <Popover open={proxyPopoverOpen} onOpenChange={setProxyPopoverOpen}>
+            <Popover
+              open={proxyPopoverOpen}
+              onOpenChange={(open) => {
+                setProxyPopoverOpen(open);
+                // Open on the tab that holds the current route, so a profile
+                // already pointed at a VPN does not start on an empty Proxies
+                // list.
+                if (open) {
+                  setProxyPopoverTab(
+                    selectedVpn || selectedSubNode ? "vpn" : "proxies",
+                  );
+                }
+              }}
+            >
               <PopoverTrigger asChild>
                 <button
                   id="profile-proxy"
