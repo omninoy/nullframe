@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.37.1
+
+### Added
+
+- Importing a profile keeps working when the engine refuses to mint a device:
+  the profile is imported without a stored device and the engine draws one at
+  launch, exactly as a profile created in the app does.
+
+### Fixed
+
+- The addons tab row in Settings uses the same quiet tab chrome as the other
+  sub-pages instead of a solid highlight.
+- A Gemini API key travels in the `x-goog-api-key` header instead of the query
+  string, so it cannot end up in a URL log.
+- Profile and entity identifiers are redacted before they reach a log line.
+- Theme and custom-CSS sanitising decides what a `url()` may load by scheme
+  allowlist rather than by blocking known-bad schemes.
+- Release and docker workflows no longer fail on a Docker Hub login the
+  repository has no credentials for.
+
+### Security
+
+- `serde_json` updated to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+- GitHub Actions pinned to commit SHAs, the version probe runs over https, and
+  the Xray archive is only accepted from the pinned GitHub release.
+- Every open code-scanning alert is closed: fixed in code, or dismissed with a
+  written reason where the alert describes an upstream format or a test.
+
 ## v0.37.0
 
 ### Added
