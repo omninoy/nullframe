@@ -4201,6 +4201,10 @@
         "up": "Nach oben",
         "url": "Adresse"
       },
+      "placeholders": {
+        "key": "Eingabe",
+        "elementName": "Jetzt kaufen"
+      },
       "created": "Rezept gespeichert",
       "updated": "Rezept aktualisiert",
       "deleted": "Rezept gelöscht",

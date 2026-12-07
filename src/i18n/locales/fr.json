@@ -4249,6 +4249,10 @@
         "up": "Haut",
         "url": "Adresse"
       },
+      "placeholders": {
+        "key": "Entrée",
+        "elementName": "Acheter"
+      },
       "created": "Recette enregistrée",
       "updated": "Recette mise à jour",
       "deleted": "Recette supprimée",

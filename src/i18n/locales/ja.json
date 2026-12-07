@@ -4201,6 +4201,10 @@
         "up": "上",
         "url": "アドレス"
       },
+      "placeholders": {
+        "key": "Enter",
+        "elementName": "今すぐ購入"
+      },
       "created": "レシピを保存しました",
       "updated": "レシピを更新しました",
       "deleted": "レシピを削除しました",

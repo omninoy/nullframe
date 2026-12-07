@@ -4249,6 +4249,10 @@
         "up": "Arriba",
         "url": "Dirección"
       },
+      "placeholders": {
+        "key": "Intro",
+        "elementName": "Comprar ahora"
+      },
       "created": "Receta guardada",
       "updated": "Receta actualizada",
       "deleted": "Receta eliminada",

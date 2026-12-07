@@ -313,7 +313,7 @@ function StepFields({
         <Field label={t("agent.recipes.fields.key")}>
           <Input
             value={step.key ?? ""}
-            placeholder="Enter"
+            placeholder={t("agent.recipes.placeholders.key")}
             disabled={disabled}
             onChange={(event) => {
               set({ key: event.target.value });
@@ -407,7 +407,7 @@ function StepFields({
           <Field label={t("agent.recipes.fields.elementName")}>
             <Input
               value={step.locator?.name ?? ""}
-              placeholder="Buy now"
+              placeholder={t("agent.recipes.placeholders.elementName")}
               disabled={disabled}
               onChange={(event) => {
                 setLocator("name", event.target.value);

@@ -4201,6 +4201,10 @@
         "up": "向上",
         "url": "地址"
       },
+      "placeholders": {
+        "key": "回车",
+        "elementName": "立即购买"
+      },
       "created": "已保存配方",
       "updated": "已更新配方",
       "deleted": "已删除配方",

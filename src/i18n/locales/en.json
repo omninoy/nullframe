@@ -4201,6 +4201,10 @@
         "up": "Up",
         "url": "Address"
       },
+      "placeholders": {
+        "key": "Enter",
+        "elementName": "Buy now"
+      },
       "created": "Recipe saved",
       "updated": "Recipe updated",
       "deleted": "Recipe deleted",

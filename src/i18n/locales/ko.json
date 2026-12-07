@@ -4201,6 +4201,10 @@
         "up": "위",
         "url": "주소"
       },
+      "placeholders": {
+        "key": "Enter",
+        "elementName": "지금 구매"
+      },
       "created": "레시피를 저장했습니다",
       "updated": "레시피를 수정했습니다",
       "deleted": "레시피를 삭제했습니다",

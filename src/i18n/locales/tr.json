@@ -4201,6 +4201,10 @@
         "up": "Yukarı",
         "url": "Adres"
       },
+      "placeholders": {
+        "key": "Enter",
+        "elementName": "Şimdi satın al"
+      },
       "created": "Tarif kaydedildi",
       "updated": "Tarif güncellendi",
       "deleted": "Tarif silindi",

@@ -4201,6 +4201,10 @@
         "up": "Lên",
         "url": "Địa chỉ"
       },
+      "placeholders": {
+        "key": "Enter",
+        "elementName": "Mua ngay"
+      },
       "created": "Đã lưu công thức",
       "updated": "Đã cập nhật công thức",
       "deleted": "Đã xoá công thức",

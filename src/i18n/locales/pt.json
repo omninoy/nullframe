@@ -4249,6 +4249,10 @@
         "up": "Cima",
         "url": "Endereço"
       },
+      "placeholders": {
+        "key": "Enter",
+        "elementName": "Comprar agora"
+      },
       "created": "Receita guardada",
       "updated": "Receita atualizada",
       "deleted": "Receita eliminada",
