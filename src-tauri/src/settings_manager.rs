@@ -183,19 +183,37 @@ pub fn get_table_preferences(table_id: String) -> Result<TablePreferences, Strin
     .join(format!("table_{table_id}.json"));
   let load = || -> Result<TablePreferences, Box<dyn std::error::Error>> {
     if path.exists() {
-      let preferences = serde_json::from_slice::<TablePreferences>(&fs::read(path)?)?;
-      if !table_preferences_valid(&table_id, &preferences) {
-        return Err("Invalid saved table preferences".into());
+      let saved = fs::read(&path)?;
+      match serde_json::from_slice::<TablePreferences>(&saved) {
+        Ok(preferences) if table_preferences_valid(&table_id, &preferences) => {
+          return Ok(preferences);
+        }
+        // A file that cannot be read back (for example one left empty or
+        // zero-filled by a power loss) would fail on every start, so it is
+        // set aside and the table starts from its defaults.
+        result => {
+          let reason = match result {
+            Err(error) => error.to_string(),
+            Ok(_) => "invalid saved table preferences".into(),
+          };
+          log::warn!("Table preferences reset table={table_id} err=\"{reason}\"");
+          fs::rename(&path, path.with_extension("json.unreadable"))?;
+        }
       }
-      return Ok(preferences);
     }
     let mut preferences = default;
     if table_id == "profiles" {
-      let legacy = manager.load_table_sorting()?;
-      preferences.sorting = vec![TableSort {
-        id: legacy.column,
-        desc: legacy.direction == "desc",
-      }];
+      // The legacy sort only seeds a new file; an unreadable one is ignored.
+      if let Ok(legacy) = manager.load_table_sorting() {
+        preferences.sorting = vec![TableSort {
+          id: legacy.column,
+          desc: legacy.direction == "desc",
+        }];
+      }
+    }
+    if table_id == "groups" {
+      // Groups follow the order of the tabs on the Profiles page.
+      preferences.sorting = Vec::new();
     }
     if table_id == "trash" {
       // What was deleted last is what is most often brought back.
@@ -654,8 +672,14 @@ pub struct SettingsManager;
 /// at startup, sees the old settings or the new ones, never an empty file
 /// that parses as the defaults.
 fn write_whole(path: &std::path::Path, content: &[u8]) -> std::io::Result<()> {
+  use std::io::Write;
   let staging = path.with_extension("json.tmp");
-  fs::write(&staging, content)?;
+  // The bytes reach the disk before the rename, so a power loss leaves the old
+  // file or the new one, never a renamed file whose data was not written yet.
+  let mut file = fs::File::create(&staging)?;
+  file.write_all(content)?;
+  file.sync_all()?;
+  drop(file);
   if let Err(e) = fs::rename(&staging, path) {
     let _ = fs::remove_file(&staging);
     return Err(e);
