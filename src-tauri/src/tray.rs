@@ -501,13 +501,12 @@ pub(crate) fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
   // Show and Quit at once; the profiles are read off the main thread below.
   let menu = build_menu(app, &MenuState::default())?;
 
-  // Linux (and other non-Windows desktops) get an icon with a light grey
-  // outline around a dark glyph, so it stays legible on both dark and light
-  // panels: Tauri feeds the SNI/AppIndicator a fixed pixmap with no template
-  // tinting, so the icon has to carry its own contrast (a solid black icon is
-  // invisible on GNOME's dark top bar). The outline is grey, not white, so the
-  // glyph does not turn into a filled blob on a white or light panel. Windows
-  // keeps its own solid icon.
+  // Linux (and other non-Windows desktops) get the glyph on a transparent
+  // background with a thin light outline, so it stays legible on both dark
+  // and light panels: Tauri feeds the SNI/AppIndicator a fixed pixmap with
+  // no template tinting, so the icon has to carry its own contrast (a solid
+  // black icon is invisible on GNOME's dark top bar). Windows keeps its own
+  // solid icon.
   #[cfg(target_os = "macos")]
   let tray_icon_bytes: &[u8] = include_bytes!("../icons/tray-icon-44.png");
   #[cfg(target_os = "windows")]
