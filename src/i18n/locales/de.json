@@ -5002,7 +5002,8 @@
     "moveColumnLeft": "{{column}} nach links verschieben",
     "moveColumnRight": "{{column}} nach rechts verschieben",
     "selectRowNamed": "{{name}} auswählen",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "dragToReorder": "Ziehen, um die Reihenfolge zu ändern"
   },
   "feedback": {
     "title": "Feedback senden",

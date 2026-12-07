@@ -5114,7 +5114,8 @@
     "moveColumnLeft": "Сдвинуть {{column}} влево",
     "moveColumnRight": "Сдвинуть {{column}} вправо",
     "selectRowNamed": "Выбрать {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "dragToReorder": "Перетащите, чтобы изменить порядок"
   },
   "feedback": {
     "title": "Отправить отзыв",

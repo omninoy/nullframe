@@ -5002,7 +5002,8 @@
     "moveColumnLeft": "{{column}} sütununu sola taşı",
     "moveColumnRight": "{{column}} sütununu sağa taşı",
     "selectRowNamed": "{{name}} öğesini seç",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "dragToReorder": "Sırayı değiştirmek için sürükleyin"
   },
   "feedback": {
     "title": "Geri bildirim gönder",

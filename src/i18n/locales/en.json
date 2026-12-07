@@ -5002,7 +5002,8 @@
     "moveColumnLeft": "Move {{column}} left",
     "moveColumnRight": "Move {{column}} right",
     "selectRowNamed": "Select {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "dragToReorder": "Drag to change the order"
   },
   "feedback": {
     "title": "Send feedback",

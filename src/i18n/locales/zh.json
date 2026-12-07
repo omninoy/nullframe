@@ -5002,7 +5002,8 @@
     "moveColumnLeft": "将 {{column}} 左移",
     "moveColumnRight": "将 {{column}} 右移",
     "selectRowNamed": "选择 {{name}}",
-    "rowAction": "{{action}}：{{name}}"
+    "rowAction": "{{action}}：{{name}}",
+    "dragToReorder": "拖动以更改顺序"
   },
   "feedback": {
     "title": "发送反馈",

@@ -5056,7 +5056,8 @@
     "moveColumnLeft": "Mover {{column}} a la izquierda",
     "moveColumnRight": "Mover {{column}} a la derecha",
     "selectRowNamed": "Seleccionar {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "dragToReorder": "Arrastra para cambiar el orden"
   },
   "feedback": {
     "title": "Enviar comentarios",

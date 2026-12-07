@@ -5002,7 +5002,8 @@
     "moveColumnLeft": "{{column}} を左へ移動",
     "moveColumnRight": "{{column}} を右へ移動",
     "selectRowNamed": "{{name}} を選択",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "dragToReorder": "ドラッグして順序を変更"
   },
   "feedback": {
     "title": "フィードバックを送信",

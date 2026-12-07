@@ -5002,7 +5002,8 @@
     "moveColumnLeft": "Chuyển {{column}} sang trái",
     "moveColumnRight": "Chuyển {{column}} sang phải",
     "selectRowNamed": "Chọn {{name}}",
-    "rowAction": "{{action}}: {{name}}"
+    "rowAction": "{{action}}: {{name}}",
+    "dragToReorder": "Kéo để thay đổi thứ tự"
   },
   "feedback": {
     "title": "Gửi phản hồi",

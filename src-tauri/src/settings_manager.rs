@@ -68,6 +68,10 @@ pub struct TablePreferences {
   /// Rows kept above the rest under any sort, on this device only.
   #[serde(skip_serializing_if = "Vec::is_empty")]
   pub pinned: Vec<String>,
+  /// Row ids in the order a person dragged them, on this device only. Rows
+  /// follow it while no column sort is set; rows not listed go last.
+  #[serde(skip_serializing_if = "Vec::is_empty")]
+  pub row_order: Vec<String>,
 }
 
 impl Default for TablePreferences {
@@ -84,21 +88,24 @@ impl Default for TablePreferences {
       views: Vec::new(),
       default_view: None,
       pinned: Vec::new(),
+      row_order: Vec::new(),
     }
   }
 }
 
 const TABLE_VIEW_LIMIT: usize = 32;
 const TABLE_PIN_LIMIT: usize = 500;
+/// Matches `ROW_ORDER_LIMIT` in `src/lib/table-views.ts`.
+const TABLE_ROW_ORDER_LIMIT: usize = 10_000;
 
-fn valid_table_pins(pinned: &[String]) -> bool {
-  let mut ids = HashSet::new();
-  pinned.len() <= TABLE_PIN_LIMIT
-    && pinned.iter().all(|id| {
+fn valid_table_row_ids(ids: &[String], limit: usize) -> bool {
+  let mut seen = HashSet::new();
+  ids.len() <= limit
+    && ids.iter().all(|id| {
       !id.is_empty()
         && id.len() <= 64
         && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        && ids.insert(id.as_str())
+        && seen.insert(id.as_str())
     })
 }
 
@@ -159,7 +166,8 @@ fn table_preferences_valid(table_id: &str, preferences: &TablePreferences) -> bo
     })
     && valid_table_sorting(&preferences.sorting)
     && valid_table_column_order(&preferences.column_order)
-    && valid_table_pins(&preferences.pinned)
+    && valid_table_row_ids(&preferences.pinned, TABLE_PIN_LIMIT)
+    && valid_table_row_ids(&preferences.row_order, TABLE_ROW_ORDER_LIMIT)
     && preferences.views.len() <= TABLE_VIEW_LIMIT
     && preferences
       .views
