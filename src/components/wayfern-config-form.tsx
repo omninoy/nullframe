@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { translateBackendError } from "@/lib/backend-errors";
 import { formatLanguageList, parseLanguageList } from "@/lib/language-list";
 import type {
   PersonaField,
@@ -423,12 +424,7 @@ export function WayfernConfigForm({
         if (!cancelled) {
           setDeviceStatus({
             identityId,
-            error:
-              typeof error === "string"
-                ? error
-                : error instanceof Error
-                  ? error.message
-                  : String(error),
+            error: translateBackendError(t, error),
           });
         }
       });

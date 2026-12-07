@@ -3062,7 +3062,8 @@
     "browserUpdateDismissFailed": "Güncelleme bildirimi kapatılamadı: {{detail}}",
     "browserUpdateCompleteFailed": "Tarayıcı güncellemesi tamamlanamadı: {{detail}}",
     "appUpdateCheckFailed": "Uygulama güncellemeleri denetlenemedi: {{detail}}",
-    "appUpdateDownloadFailed": "Uygulama güncellemesi indirilip hazırlanamadı: {{detail}}"
+    "appUpdateDownloadFailed": "Uygulama güncellemesi indirilip hazırlanamadı: {{detail}}",
+    "fingerprintDeviceReadFailed": "Bu profilin parmak izi okunamadı. Tarayıcı henüz yüklenmemiş olabilir."
   },
   "rail": {
     "profiles": "Profiller",

@@ -3102,7 +3102,8 @@
     "browserUpdateDismissFailed": "Не удалось закрыть уведомление об обновлении: {{detail}}",
     "browserUpdateCompleteFailed": "Не удалось завершить обновление браузера: {{detail}}",
     "appUpdateCheckFailed": "Не удалось проверить обновления приложения: {{detail}}",
-    "appUpdateDownloadFailed": "Не удалось скачать и подготовить обновление приложения: {{detail}}"
+    "appUpdateDownloadFailed": "Не удалось скачать и подготовить обновление приложения: {{detail}}",
+    "fingerprintDeviceReadFailed": "Не удалось прочитать отпечаток этого профиля. Браузер, возможно, ещё не установлен."
   },
   "rail": {
     "profiles": "Профили",

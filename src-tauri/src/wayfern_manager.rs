@@ -4155,7 +4155,7 @@ impl WayfernManager {
       Ok(s) => s,
       Err(e) => {
         log::warn!("Headless Wayfern start for fingerprint_view failed: {e}");
-        return Ok(None);
+        return Err(crate::backend_error("FINGERPRINT_DEVICE_READ_FAILED"));
       }
     };
     let answer = session
@@ -4167,7 +4167,7 @@ impl WayfernManager {
       .await;
     session.stop().await;
     let Ok(ans) = answer else {
-      return Ok(None);
+      return Err(crate::backend_error("FINGERPRINT_DEVICE_READ_FAILED"));
     };
     let location = Self::stored_object(config.location.as_deref());
     match Self::identity_view(&ans, &location) {

@@ -3082,7 +3082,8 @@
     "browserUpdateDismissFailed": "Impossible de fermer la notification de mise à jour : {{detail}}",
     "browserUpdateCompleteFailed": "Impossible de terminer la mise à jour du navigateur : {{detail}}",
     "appUpdateCheckFailed": "Impossible de vérifier les mises à jour de l'application : {{detail}}",
-    "appUpdateDownloadFailed": "Impossible de télécharger et de préparer la mise à jour de l'application : {{detail}}"
+    "appUpdateDownloadFailed": "Impossible de télécharger et de préparer la mise à jour de l'application : {{detail}}",
+    "fingerprintDeviceReadFailed": "Impossible de lire l'empreinte de ce profil. Le navigateur n'est peut-être pas encore installé."
   },
   "rail": {
     "profiles": "Profils",

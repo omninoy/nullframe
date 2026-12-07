@@ -3062,7 +3062,8 @@
     "browserUpdateDismissFailed": "업데이트 알림을 닫지 못했습니다: {{detail}}",
     "browserUpdateCompleteFailed": "브라우저 업데이트를 완료하지 못했습니다: {{detail}}",
     "appUpdateCheckFailed": "앱 업데이트를 확인하지 못했습니다: {{detail}}",
-    "appUpdateDownloadFailed": "앱 업데이트를 다운로드하고 준비하지 못했습니다: {{detail}}"
+    "appUpdateDownloadFailed": "앱 업데이트를 다운로드하고 준비하지 못했습니다: {{detail}}",
+    "fingerprintDeviceReadFailed": "이 프로필의 지문을 읽을 수 없습니다. 브라우저가 아직 설치되지 않았을 수 있습니다."
   },
   "rail": {
     "profiles": "프로필",

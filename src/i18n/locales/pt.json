@@ -3082,7 +3082,8 @@
     "browserUpdateDismissFailed": "Falha ao dispensar a notificação de atualização: {{detail}}",
     "browserUpdateCompleteFailed": "Falha ao concluir a atualização do navegador: {{detail}}",
     "appUpdateCheckFailed": "Falha ao verificar atualizações do aplicativo: {{detail}}",
-    "appUpdateDownloadFailed": "Falha ao baixar e preparar a atualização do aplicativo: {{detail}}"
+    "appUpdateDownloadFailed": "Falha ao baixar e preparar a atualização do aplicativo: {{detail}}",
+    "fingerprintDeviceReadFailed": "Não foi possível ler a impressão digital deste perfil. O navegador pode ainda não estar instalado."
   },
   "rail": {
     "profiles": "Perfis",

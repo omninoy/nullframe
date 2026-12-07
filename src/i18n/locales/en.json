@@ -3062,7 +3062,8 @@
     "browserUpdateDismissFailed": "Failed to dismiss the update notification: {{detail}}",
     "browserUpdateCompleteFailed": "Failed to complete the browser update: {{detail}}",
     "appUpdateCheckFailed": "Failed to check for app updates: {{detail}}",
-    "appUpdateDownloadFailed": "Failed to download and prepare the app update: {{detail}}"
+    "appUpdateDownloadFailed": "Failed to download and prepare the app update: {{detail}}",
+    "fingerprintDeviceReadFailed": "Couldn't read this profile's fingerprint. The browser may not be installed yet."
   },
   "rail": {
     "profiles": "Profiles",

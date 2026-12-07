@@ -3062,7 +3062,8 @@
     "browserUpdateDismissFailed": "Update-Benachrichtigung konnte nicht verworfen werden: {{detail}}",
     "browserUpdateCompleteFailed": "Browser-Update konnte nicht abgeschlossen werden: {{detail}}",
     "appUpdateCheckFailed": "App-Updates konnten nicht geprüft werden: {{detail}}",
-    "appUpdateDownloadFailed": "App-Update konnte nicht heruntergeladen und vorbereitet werden: {{detail}}"
+    "appUpdateDownloadFailed": "App-Update konnte nicht heruntergeladen und vorbereitet werden: {{detail}}",
+    "fingerprintDeviceReadFailed": "Das Fingerabdruck dieses Profils konnte nicht gelesen werden. Der Browser ist möglicherweise noch nicht installiert."
   },
   "rail": {
     "profiles": "Profile",

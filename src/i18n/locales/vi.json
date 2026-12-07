@@ -3062,7 +3062,8 @@
     "browserUpdateDismissFailed": "Không thể đóng thông báo cập nhật: {{detail}}",
     "browserUpdateCompleteFailed": "Không thể hoàn tất cập nhật trình duyệt: {{detail}}",
     "appUpdateCheckFailed": "Không thể kiểm tra bản cập nhật ứng dụng: {{detail}}",
-    "appUpdateDownloadFailed": "Không thể tải xuống và chuẩn bị bản cập nhật ứng dụng: {{detail}}"
+    "appUpdateDownloadFailed": "Không thể tải xuống và chuẩn bị bản cập nhật ứng dụng: {{detail}}",
+    "fingerprintDeviceReadFailed": "Không đọc được dấu vân tay của hồ sơ này. Trình duyệt có thể chưa được cài đặt."
   },
   "rail": {
     "profiles": "Profile",

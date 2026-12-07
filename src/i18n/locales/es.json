@@ -3082,7 +3082,8 @@
     "browserUpdateDismissFailed": "No se pudo descartar la notificación de actualización: {{detail}}",
     "browserUpdateCompleteFailed": "No se pudo completar la actualización del navegador: {{detail}}",
     "appUpdateCheckFailed": "No se pudieron buscar actualizaciones de la aplicación: {{detail}}",
-    "appUpdateDownloadFailed": "No se pudo descargar ni preparar la actualización de la aplicación: {{detail}}"
+    "appUpdateDownloadFailed": "No se pudo descargar ni preparar la actualización de la aplicación: {{detail}}",
+    "fingerprintDeviceReadFailed": "No se pudo leer la huella de este perfil. Es posible que el navegador aún no esté instalado."
   },
   "rail": {
     "profiles": "Perfiles",

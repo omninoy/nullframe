@@ -3062,7 +3062,8 @@
     "browserUpdateDismissFailed": "アップデート通知を閉じられませんでした: {{detail}}",
     "browserUpdateCompleteFailed": "ブラウザのアップデートを完了できませんでした: {{detail}}",
     "appUpdateCheckFailed": "アプリのアップデートを確認できませんでした: {{detail}}",
-    "appUpdateDownloadFailed": "アプリのアップデートをダウンロードして準備できませんでした: {{detail}}"
+    "appUpdateDownloadFailed": "アプリのアップデートをダウンロードして準備できませんでした: {{detail}}",
+    "fingerprintDeviceReadFailed": "このプロファイルのフィンガープリントを読み取れませんでした。ブラウザがまだインストールされていない可能性があります。"
   },
   "rail": {
     "profiles": "プロファイル",

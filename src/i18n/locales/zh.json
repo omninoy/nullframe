@@ -3062,7 +3062,8 @@
     "browserUpdateDismissFailed": "无法关闭更新通知：{{detail}}",
     "browserUpdateCompleteFailed": "无法完成浏览器更新：{{detail}}",
     "appUpdateCheckFailed": "无法检查应用更新：{{detail}}",
-    "appUpdateDownloadFailed": "无法下载并准备应用更新：{{detail}}"
+    "appUpdateDownloadFailed": "无法下载并准备应用更新：{{detail}}",
+    "fingerprintDeviceReadFailed": "无法读取此配置文件的指纹。浏览器可能尚未安装。"
   },
   "rail": {
     "profiles": "配置文件",
