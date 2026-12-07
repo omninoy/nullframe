@@ -66,9 +66,9 @@ export function AddonsSettingsPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+              className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-xs"
+                  ? "bg-foreground/8 text-foreground"
                   : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
               }`}
             >

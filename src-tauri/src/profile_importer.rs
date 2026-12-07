@@ -1117,15 +1117,25 @@ impl ProfileImporter {
             };
           }
           Err(e) => {
-            let _ = fs::remove_dir_all(&new_profile_dir);
-            return Err(
-              serde_json::json!({
-                "code": "INTERNAL_ERROR",
-                "params": { "detail": format!("Failed to generate fingerprint for imported profile '{new_profile_name}': {e}") }
-              })
-              .to_string()
-              .into(),
-            );
+            // Local build: a refusal that minted nothing (the hourly
+            // allowance of the fingerprint service) must not fail the
+            // import. The profile keeps no stored device and the engine
+            // draws one at launch, exactly as a UI-created profile does.
+            if crate::wayfern_manager::refused_without_device(&e.to_string()) {
+              log::warn!(
+                "Import continues without a stored device profile={new_profile_name} err=\"{e}\""
+              );
+            } else {
+              let _ = fs::remove_dir_all(&new_profile_dir);
+              return Err(
+                serde_json::json!({
+                  "code": "INTERNAL_ERROR",
+                  "params": { "detail": format!("Failed to generate fingerprint for imported profile '{new_profile_name}': {e}") }
+                })
+                .to_string()
+                .into(),
+              );
+            }
           }
         }
       }
