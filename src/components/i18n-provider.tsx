@@ -17,6 +17,21 @@ interface I18nProviderProps {
 export function I18nProvider({ children }: I18nProviderProps) {
   const [isReady, setIsReady] = useState(false);
 
+  // The document language drives font fallback and glyph shapes (a Chinese
+  // and a Japanese page render the same character differently) and tells a
+  // screen reader which language to read. It follows the interface language,
+  // not the locale the system happens to run in.
+  useEffect(() => {
+    const apply = (language: string) => {
+      document.documentElement.lang = language;
+    };
+    apply(i18n.resolvedLanguage ?? i18n.language ?? "en");
+    i18n.on("languageChanged", apply);
+    return () => {
+      i18n.off("languageChanged", apply);
+    };
+  }, []);
+
   useEffect(() => {
     const initializeLanguage = async () => {
       try {

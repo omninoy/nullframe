@@ -205,7 +205,7 @@ fn locale() -> String {
     .load_settings()
     .ok()
     .and_then(|settings| settings.language)
-    .unwrap_or_else(|| "en".to_string())
+    .unwrap_or_else(crate::settings_manager::get_system_language)
 }
 
 /// Hand the current agent token to the engine.
