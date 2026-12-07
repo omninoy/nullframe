@@ -725,6 +725,16 @@ export default function Home() {
     pageVisible: currentPage === "agent",
   });
 
+  // The rail carries the waiting count, so landing on the page with requests
+  // open goes to the console that shows them rather than to the chat behind
+  // the badge. Only a default: a view the person chose is left alone.
+  const waitingRequests = agentConsole.openRequests.length;
+  useEffect(() => {
+    if (currentPage === "agent" && waitingRequests > 0) {
+      setAgentView((view) => view ?? "conversation");
+    }
+  }, [currentPage, waitingRequests]);
+
   const tipsFlow = useTips({
     cloudUser,
     accountLoading: cloudAuthLoading,

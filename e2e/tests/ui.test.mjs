@@ -1727,6 +1727,12 @@ async function clickAgentTab(app, tab) {
 
 /** Opens the agent console: the chat sidebar carries the only way in. */
 async function openAgentConsole(app) {
+  // The page lands on the console by itself when requests are waiting.
+  const inConsole = await app.execute(
+    `const console_ = document.querySelector('[data-slot="agent-console"]');
+     return Boolean(console_?.offsetParent) || Boolean(document.querySelector('[data-testid^="agent-tab-"]')?.offsetParent);`,
+  );
+  if (inConsole) return;
   const painted = () =>
     app.execute(
       `const el = document.querySelector('[data-slot="agent-console-open"]');
