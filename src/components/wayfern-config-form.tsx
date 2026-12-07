@@ -780,7 +780,14 @@ export function WayfernConfigForm({
         )}
 
         <fieldset
-          disabled={readOnly || isEditingDisabled || deviceLoading}
+          // A failed read leaves the fields shut: they would otherwise show
+          // whatever the profile stores as if it were the device.
+          disabled={
+            readOnly ||
+            isEditingDisabled ||
+            deviceLoading ||
+            deviceError !== null
+          }
           className="space-y-6"
         >
           {/* User Agent and Platform */}
