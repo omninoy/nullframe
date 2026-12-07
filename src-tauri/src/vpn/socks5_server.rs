@@ -12,8 +12,11 @@ use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::{Arc, Mutex};
 use tokio::net::{TcpListener, TcpStream};
 
-const SMOLTCP_TCP_RX_BUF: usize = 65536;
-const SMOLTCP_TCP_TX_BUF: usize = 65536;
+/// One connection moves at most a window per round trip, and the receive
+/// buffer is the window: 64 KiB held a download at about 5 Mbit/s over a
+/// 100 ms tunnel, 1 MiB allows about 80 Mbit/s.
+const SMOLTCP_TCP_RX_BUF: usize = 1024 * 1024;
+const SMOLTCP_TCP_TX_BUF: usize = 256 * 1024;
 const SMOLTCP_UDP_BUF: usize = 65536;
 
 /// How often boringtun's timers run: handshake renewal, keepalives.
