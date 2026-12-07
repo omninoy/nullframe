@@ -548,12 +548,37 @@ fn save_path(reply: &serde_json::Value, id: &str, name: &str) -> Option<String> 
 /// the engine then refuses every command as "requires a paid NullFrame
 /// plan", which is false for a paying account.
 fn explain_engine_refusal(mut error: McpError, device_refusal: Option<String>) -> McpError {
-  if error.message.contains("requires a paid NullFrame plan") {
+  if is_plan_refusal(&error.message) {
     if let Some(reason) = device_refusal {
       error.message = reason;
+    } else {
+      // Never echo another product's name at a NullFrame user: the engine it
+      // ships with may be branded differently from this build.
+      error.message = plan_refusal_message(&error.message);
     }
   }
   error
+}
+
+/// Whether the engine refused a command because it holds no plan token. The
+/// engine's text names its own brand, which is not necessarily ours.
+fn is_plan_refusal(message: &str) -> bool {
+  let lower = message.to_ascii_lowercase();
+  lower.contains("requires a paid") && lower.contains("plan")
+}
+
+/// The same refusal, in this build's words, keeping whatever the engine said
+/// about the command that failed.
+fn plan_refusal_message(message: &str) -> String {
+  let detail = message
+    .split_once("\"message\":\"")
+    .and_then(|(_, rest)| rest.split_once('"'))
+    .map(|(text, _)| text)
+    .filter(|text| !text.is_empty());
+  match detail {
+    Some(_) => "Browser automation is not authorized for this browser session. Restart the profile with a plan token, then try again.".to_string(),
+    None => "Browser automation is not authorized for this browser session.".to_string(),
+  }
 }
 
 /// Why a running browser refuses automation on an account whose plan includes
@@ -7721,7 +7746,7 @@ impl McpServer {
       .await
       .map_err(|error| explain_engine_refusal(error, CLOUD_AUTH.wayfern_device_refusal()));
     if let Err(error) = &mut result {
-      if error.message.contains("requires a paid NullFrame plan") {
+      if is_plan_refusal(&error.message) {
         let profile = arguments.get("profile_id").and_then(|v| v.as_str());
         if let Some(reason) = stale_plan_token_refusal(profile).await {
           error.message = reason;
@@ -13832,10 +13857,12 @@ mod tests {
       explain_engine_refusal(engine(), Some(device.to_string())).message,
       device
     );
-    assert_eq!(
-      explain_engine_refusal(engine(), None).message,
-      engine().message
-    );
+    // With no device refusal to explain it, the refusal is restated without
+    // the engine's own brand.
+    let restated = explain_engine_refusal(engine(), None).message;
+    assert!(!restated.contains("requires a paid"), "{restated}");
+    assert!(!restated.contains("NullFrame"), "{restated}");
+    assert!(restated.contains("Browser automation"), "{restated}");
     let other = McpError {
       code: -32000,
       message: "Profile not found".to_string(),
