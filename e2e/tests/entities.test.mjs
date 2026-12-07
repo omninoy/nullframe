@@ -18,6 +18,7 @@ import {
   CRX_EXTENSION_VERSION,
   extensionIconPngBase64,
   extensionZipBase64,
+  TEST_IDENTITY_ID,
   wireGuardFixture,
   writeChromiumCookies,
   writeChromiumHistory,
@@ -32,9 +33,9 @@ async function createProfile(app, name = "Entity Profile") {
     releaseType: "stable",
     proxyId: null,
     vpnId: null,
-    // CRUD-focused suites use a deterministic stored fingerprint. The browser
-    // suite separately exercises real Wayfern fingerprint generation.
-    wayfernConfig: { fingerprint: "{}" },
+    // CRUD-focused suites use a deterministic stored identity. The browser
+    // suite separately exercises real Wayfern identity minting.
+    wayfernConfig: { identity_id: TEST_IDENTITY_ID },
     groupId: null,
     ephemeral: false,
     dnsBlocklist: null,
@@ -597,9 +598,9 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         ],
         groupId: null,
         duplicateStrategy: "rename",
-        // A stored fingerprint, as elsewhere in this suite: generating a real
+        // A stored identity, as elsewhere in this suite: generating a real
         // one shells out to the Wayfern binary, which no CRUD suite installs.
-        wayfernConfig: { fingerprint: "{}" },
+        wayfernConfig: { identity_id: TEST_IDENTITY_ID },
       });
       assert.equal(
         importBatch.imported_count,
@@ -1846,8 +1847,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       assert.equal(profile.wayfern_config.block_images, true);
       assert.equal(profile.wayfern_config.webrtc_mode, "block");
       assert.equal(
-        profile.wayfern_config.fingerprint,
-        "{}",
+        profile.wayfern_config.identity_id,
+        TEST_IDENTITY_ID,
         "the device stays unless asked",
       );
     }
