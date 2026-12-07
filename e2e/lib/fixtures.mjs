@@ -22,6 +22,56 @@ import {
 
 export const TEST_BROWSER_VERSION = "158.0.7871.100";
 
+/**
+ * The script of a stand-in Wayfern that answers the terms questions and
+ * nothing else: the terms are accepted when Wayfern's terms file is in the
+ * session's home, and accepting them writes it. A status query passes its
+ * document as the identity file, and the answer goes to the document's
+ * `resultFile`.
+ */
+const WAYFERN_STATUS_STUB = `#!/bin/sh
+if [ "$(uname)" = Darwin ]; then
+  terms_file="$HOME/Library/Application Support/Wayfern/license-accepted"
+else
+  terms_file="\${XDG_CONFIG_HOME:-$HOME/.config}/Wayfern/license-accepted"
+fi
+doc=
+for arg in "$@"; do
+  case "$arg" in
+    --accept-terms-and-conditions)
+      mkdir -p "$(dirname "$terms_file")" && date +%s > "$terms_file"
+      exit $? ;;
+    --wayfern-identity-file=*) doc="\${arg#--wayfern-identity-file=}" ;;
+  esac
+done
+[ -n "$doc" ] || exit 1
+result=$(sed -n 's/.*"resultFile":"\\([^"]*\\)".*/\\1/p' "$doc")
+terms=required
+[ -f "$terms_file" ] && terms=accepted
+printf '{"terms":"%s"}' "$terms" > "$result"
+`;
+
+/**
+ * Puts the stand-in Wayfern into `installDir`, for suites that never launch a
+ * browser but meet the terms gate, which asks the browser. Windows runs a real
+ * executable only, so there the cached Wayfern fixture stands in when present.
+ */
+export async function installWayfernStatusStub(installDir, projectRoot) {
+  if (process.platform === "win32") {
+    const fixture = defaultWayfernPath(projectRoot);
+    if (existsSync(fixture)) {
+      await cp(fixture, installDir, { recursive: true });
+    }
+    return;
+  }
+  const executable =
+    process.platform === "darwin"
+      ? path.join(installDir, "Wayfern.app", "Contents", "MacOS", "Wayfern")
+      : path.join(installDir, "wayfern");
+  await mkdir(path.dirname(executable), { recursive: true });
+  await writeFile(executable, WAYFERN_STATUS_STUB, { mode: 0o755 });
+}
+
 export function defaultWayfernPath(projectRoot) {
   if (process.env.NULLFRAME_E2E_WAYFERN_PATH) {
     return path.resolve(process.env.NULLFRAME_E2E_WAYFERN_PATH);

@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
+import { installWayfernStatusStub } from "./fixtures.mjs";
 import { WebDriverClient } from "./webdriver.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -269,6 +270,7 @@ export class AppSession {
         seededVersion,
       );
       await mkdir(installDir, { recursive: true });
+      await installWayfernStatusStub(installDir, this.cwd);
       const registryPath = path.join(
         this.dataRoot,
         "data",
