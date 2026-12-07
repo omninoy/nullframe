@@ -14,6 +14,15 @@ pub struct WayfernTermsManager {
   base_dirs: BaseDirs,
 }
 
+/// The newest downloaded Wayfern this app starts, if any: the build the
+/// terms are accepted against.
+fn terms_version(downloaded: Vec<String>) -> Option<String> {
+  downloaded
+    .into_iter()
+    .filter(|version| crate::wayfern_manager::is_supported_version(version))
+    .max_by(|a, b| crate::api_client::compare_versions(a, b))
+}
+
 impl WayfernTermsManager {
   fn new() -> Self {
     Self {
@@ -103,17 +112,16 @@ impl WayfernTermsManager {
     !versions.is_empty()
   }
 
+  fn downloaded_terms_version(&self) -> Option<String> {
+    terms_version(DownloadedBrowsersRegistry::instance().get_downloaded_versions("wayfern"))
+  }
+
+  pub fn is_supported_wayfern_downloaded(&self) -> bool {
+    self.downloaded_terms_version().is_some()
+  }
+
   fn get_any_wayfern_executable(&self) -> Option<PathBuf> {
-    // First try to get executable from any downloaded Wayfern version
-    let registry = DownloadedBrowsersRegistry::instance();
-    let versions = registry.get_downloaded_versions("wayfern");
-
-    if versions.is_empty() {
-      return None;
-    }
-
-    // Get first available version
-    let version = versions.first()?;
+    let version = self.downloaded_terms_version()?;
 
     // Get binaries directory
     let binaries_dir = ProfileManager::instance().get_binaries_dir();

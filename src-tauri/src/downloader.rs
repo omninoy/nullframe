@@ -727,7 +727,7 @@ impl Downloader {
   ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
     // Only check Wayfern terms if Wayfern is already downloaded
     let terms_manager = crate::wayfern_terms::WayfernTermsManager::instance();
-    if terms_manager.is_wayfern_downloaded() && !terms_manager.is_terms_accepted() {
+    if terms_manager.is_supported_wayfern_downloaded() && !terms_manager.is_terms_accepted() {
       return Err("Please accept Wayfern Terms and Conditions before downloading browsers".into());
     }
 
@@ -1185,6 +1185,16 @@ pub fn is_downloading(browser: &str, version: &str) -> bool {
   let download_key = format!("{browser}-{version}");
   let downloading = DOWNLOADING_BROWSERS.lock().unwrap();
   downloading.contains(&download_key)
+}
+
+/// Wait until no download of a browser-version pair runs, and answer whether
+/// that version is installed then.
+pub async fn wait_for_download(browser: &str, version: &str) -> bool {
+  while is_downloading(browser, version) {
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+  }
+  crate::downloaded_browsers_registry::DownloadedBrowsersRegistry::instance()
+    .is_browser_downloaded(browser, version)
 }
 
 /// Test-only: mark a browser-version pair as in flight so guards that consult

@@ -417,6 +417,76 @@ const IDENTITY_API_MIN_VERSION: &str = "151";
 ///
 /// `version` must be `BrowserProfile::version`, which is the field
 /// `BrowserRunner::get_browser_executable_path` resolves the binary from, so it
+/// The oldest Wayfern build this app starts. Missing components compare as
+/// zero, so `"158"` admits every 158 build.
+const MIN_WAYFERN_VERSION: &str = "158";
+
+/// Whether this app starts Wayfern `version`, which is
+/// `BrowserProfile::version`: the binary the launch resolves. An unparsable
+/// version reads as 0.0.0.0, so it is too old.
+pub fn is_supported_version(version: &str) -> bool {
+  crate::api_client::compare_versions(version, MIN_WAYFERN_VERSION) != std::cmp::Ordering::Less
+}
+
+pub(crate) fn update_required() -> String {
+  crate::backend_error("BROWSER_UPDATE_REQUIRED")
+}
+
+fn newest_install() -> Option<String> {
+  crate::auto_updater::AutoUpdater::instance().get_latest_installed_version("wayfern")
+}
+
+/// The build that runs in place of `requested` without a download:
+/// `requested` when this app starts it, else `newest_installed` when this app
+/// starts that.
+fn installed_choice(requested: &str, newest_installed: Option<String>) -> Option<String> {
+  if is_supported_version(requested) {
+    Some(requested.to_string())
+  } else {
+    newest_installed.filter(|version| is_supported_version(version))
+  }
+}
+
+/// Download the published Wayfern and answer its version. A download of it
+/// that is already running is awaited.
+async fn download_supported(app_handle: &AppHandle) -> Result<String, String> {
+  let published = crate::api_client::ApiClient::instance()
+    .fetch_wayfern_version_with_caching(true)
+    .await
+    .map_err(|e| e.to_string())?
+    .version;
+  if !is_supported_version(&published) {
+    return Err(format!("published version {published} is too old"));
+  }
+  match crate::downloader::Downloader::instance()
+    .download_browser_full(app_handle, "wayfern".to_string(), published.clone())
+    .await
+  {
+    // Refused because another download of it (the updater's, or another
+    // launch's or creation's) holds the slot: that one is awaited.
+    Err(_) if crate::downloader::is_downloading("wayfern", &published) => {
+      if crate::downloader::wait_for_download("wayfern", &published).await {
+        Ok(published)
+      } else {
+        Err(format!(
+          "the running download of {published} did not install it"
+        ))
+      }
+    }
+    result => result.map_err(|e| e.to_string()),
+  }
+}
+
+/// The Wayfern build that runs in place of `version`: `version` when this app
+/// starts it, else the newest installed build it starts, downloaded first when
+/// none is installed. Launch and profile creation both choose through this.
+pub async fn supported_version(app_handle: &AppHandle, version: &str) -> Result<String, String> {
+  match installed_choice(version, newest_install()) {
+    Some(version) => Ok(version),
+    None => download_supported(app_handle).await,
+  }
+}
+
 /// is by construction the version that will actually launch. Read it at the
 /// point of use and never cache it: `auto_updater` rewrites it when the browser
 /// stops (`browser_runner.rs`, the pending-update block), so a value captured
