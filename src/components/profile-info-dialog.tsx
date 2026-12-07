@@ -501,6 +501,7 @@ export function ProfileInfoDialog(props: ProfileInfoDialogProps) {
   const titleId = React.useId();
   const isModal = presentation === "modal";
   const previousProfileId = React.useRef(profile?.id);
+  const lastShownProfileId = React.useRef<string | undefined>(profile?.id);
   FocusGuards.useFocusGuards();
 
   React.useLayoutEffect(() => {
@@ -524,10 +525,22 @@ export function ProfileInfoDialog(props: ProfileInfoDialogProps) {
   React.useLayoutEffect(() => {
     const changedProfile = previousProfileId.current !== profile?.id;
     previousProfileId.current = profile?.id;
-    if (isOpen && changedProfile && openMethod === "keyboard") {
-      surfaceRef.current
-        ?.querySelector<HTMLElement>('[aria-current="location"]')
-        ?.focus({ preventScroll: true });
+    if (profile?.id) lastShownProfileId.current = profile.id;
+    if (isOpen && changedProfile) {
+      // Closing hands the focus to the row that OPENED the panel. After a
+      // switch, or a close-and-reopen on another row, that row is the wrong
+      // one, so point it at the row this panel now shows.
+      const trigger = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[data-slot="profile-inspect-trigger"]',
+        ),
+      ).find((element) => element.dataset.profileId === profile?.id);
+      if (trigger) returnFocusRef.current = trigger;
+      if (openMethod === "keyboard") {
+        surfaceRef.current
+          ?.querySelector<HTMLElement>('[aria-current="location"]')
+          ?.focus({ preventScroll: true });
+      }
     }
   }, [isOpen, openMethod, profile?.id]);
 
@@ -550,6 +563,9 @@ export function ProfileInfoDialog(props: ProfileInfoDialogProps) {
   const restoreFocus = (event: Event) => {
     event.preventDefault();
     const activeElement = document.activeElement;
+    // Closing clears `profile` on the same commit, so the row to return to is
+    // the LAST one shown, not whatever is left in the prop.
+    const shownId = profile?.id ?? lastShownProfileId.current;
     const returnTarget =
       returnFocusRef.current?.isConnected &&
       returnFocusRef.current !== document.body
@@ -558,7 +574,7 @@ export function ProfileInfoDialog(props: ProfileInfoDialogProps) {
             document.querySelectorAll<HTMLElement>(
               '[data-slot="profile-inspect-trigger"]',
             ),
-          ).find((trigger) => trigger.dataset.profileId === profile?.id);
+          ).find((trigger) => trigger.dataset.profileId === shownId);
     // A profile action may have opened another dialog. Its focus wins.
     if (
       returnTarget &&

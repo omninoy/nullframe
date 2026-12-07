@@ -907,6 +907,12 @@ test("the open-link dialog names the link, lists the profiles, and opens the cho
       ]) {
         await createUiProfile(app, name);
       }
+      // The dialog reads the profile list; wait for the writes to be stored
+      // before opening it so the count is about the dialog, not the writes.
+      await app.waitFor(
+        async () => (await app.invoke("list_browser_profiles")).length === 6,
+        { description: "six stored profiles" },
+      );
       await app.invoke("plugin:event|emit", {
         event: "show-profile-selector",
         payload: "https://example.org/",
