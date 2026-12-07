@@ -1289,15 +1289,13 @@ export function IntegrationsDialog({
                     </AnimatedDisclosureContent>
                   </SettingsPanel>
 
-                  {/* Gated on entitlement: handing an unentitled customer a
-                    URL, a credential or an "Add" button that can only answer
-                    402 is the same wrong-diagnosis trap as telling them their
-                    desktop is offline. */}
+                  {/* Local build: the bridge is local, there is no plan
+                    behind it to answer 402, and the endpoint plus credential
+                    are worth showing (and copying) before the bridge is
+                    switched on. Only the entitlement question still gates
+                    them, and unknown-yet never hides them. */}
                   <AnimatedDisclosureContent
-                    open={
-                      (remote?.enabled ?? false) &&
-                      (remoteEntitled || !remoteEntitlementKnown)
-                    }
+                    open={remoteEntitled || !remoteEntitlementKnown}
                   >
                     <div className="flex flex-col gap-4 pt-3">
                       <SettingsPanel className="divide-y divide-foreground/8 py-3">
