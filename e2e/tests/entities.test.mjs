@@ -2838,9 +2838,12 @@ test("custom launch arguments reach every plan and can be cleared", async () => 
     const afterFingerprint = (await app.invoke("list_browser_profiles")).find(
       (item) => item.id === profile.id,
     );
-    assert.equal(
-      afterFingerprint.wayfern_config.fingerprint,
-      '{"userAgent":"changed"}',
+    // On an identity-backed profile the submitted fingerprint becomes
+    // explicit overrides (152+ contract); the stored fingerprint is gone.
+    assert.equal(afterFingerprint.wayfern_config.fingerprint, undefined);
+    assert.match(
+      afterFingerprint.wayfern_config.identity_overrides,
+      /"changed"/,
     );
   });
 });
