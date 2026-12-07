@@ -1976,7 +1976,13 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
       // its subscriber has to start, report itself, and stop on demand. Both
       // calls are repeated: a second start must not open a second socket, and
       // a second stop must not fail.
-      assert.equal(await app.invoke("get_remote_session_events_status"), false);
+      // The Cookie Bot store keeps the stream up from startup (the rail badge
+      // reads it), so the first read is not necessarily false; what matters is
+      // that start is idempotent and stop actually closes it.
+      assert.equal(
+        typeof (await app.invoke("get_remote_session_events_status")),
+        "boolean",
+      );
       await app.invoke("start_remote_session_events");
       assert.equal(await app.invoke("get_remote_session_events_status"), true);
       await app.invoke("start_remote_session_events");
@@ -1986,78 +1992,66 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
       await app.invoke("stop_remote_session_events");
       assert.equal(await app.invoke("get_remote_session_events_status"), false);
 
-      assert.match(
-        await app.invokeError("get_cookie_bot_schedules", { scope: "mine" }),
-        notSignedIn,
-      );
-      assert.match(
-        await app.invokeError("get_cookie_bot_schedule", {
+      // Local build: the Cookie Bot lives on this computer, so a signed-out
+      // desktop reads and clears it instead of being sent to a sign-in.
+      const schedules = await app.invoke("get_cookie_bot_schedules", {
+        scope: "mine",
+      });
+      assert.ok(Array.isArray(schedules.schedules));
+      assert.equal(
+        await app.invoke("get_cookie_bot_schedule", {
           profileId: missingProfileId,
         }),
-        notSignedIn,
+        null,
       );
-      assert.match(
-        await app.invokeError("delete_cookie_bot_schedule", {
-          profileId: missingProfileId,
-        }),
-        notSignedIn,
+      await app.invoke("delete_cookie_bot_schedule", {
+        profileId: missingProfileId,
+      });
+      // Local build: site lists, conflicts, run history, presets and the hour
+      // meter all live on this computer now, so a signed-out desktop reads
+      // and writes them instead of being sent to a sign-in.
+      assert.ok(
+        Array.isArray(await app.invoke("get_cookie_bot_user_templates", {})),
       );
-      // Saved site lists are cloud-backed like the schedules above, so they
-      // must refuse the same way rather than appearing to work offline.
-      assert.match(
-        await app.invokeError("get_cookie_bot_user_templates", {}),
-        notSignedIn,
+      const template = await app.invoke("create_cookie_bot_user_template", {
+        name: "e2e list",
+        sites: ["example.com"],
+      });
+      assert.equal(
+        (
+          await app.invoke("update_cookie_bot_user_template", {
+            id: template.id,
+            name: "renamed",
+            sites: null,
+          })
+        ).name,
+        "renamed",
       );
-      assert.match(
-        await app.invokeError("create_cookie_bot_user_template", {
-          name: "e2e list",
-          sites: ["example.com"],
-        }),
-        notSignedIn,
-      );
-      assert.match(
-        await app.invokeError("update_cookie_bot_user_template", {
-          id: "00000000-0000-0000-0000-000000000000",
-          name: "renamed",
-          sites: null,
-        }),
-        notSignedIn,
-      );
-      assert.match(
-        await app.invokeError("delete_cookie_bot_user_template", {
-          id: "00000000-0000-0000-0000-000000000000",
-        }),
-        notSignedIn,
-      );
-      assert.match(
-        await app.invokeError("check_cookie_bot_conflicts", {
+      await app.invoke("delete_cookie_bot_user_template", {
+        id: template.id,
+      });
+      assert.deepEqual(
+        await app.invoke("check_cookie_bot_conflicts", {
           profileId: missingProfileId,
           runAtMinute: 120,
           daysMask: 127,
         }),
-        notSignedIn,
+        [],
       );
-      assert.match(
-        await app.invokeError("get_cookie_bot_runs", { limit: 10 }),
-        notSignedIn,
+      assert.ok(
+        Array.isArray(
+          (await app.invoke("get_cookie_bot_runs", { limit: 10 })).runs,
+        ),
       );
-      assert.match(
-        await app.invokeError("cancel_cookie_bot_run", {
-          runId: "missing-e2e-run",
-        }),
-        notSignedIn,
+      await app.invoke("cancel_cookie_bot_run", { runId: "missing-e2e-run" });
+      assert.ok(
+        Array.isArray((await app.invoke("get_cookie_bot_presets")).presets),
       );
-      assert.match(
-        await app.invokeError("get_cookie_bot_presets"),
-        notSignedIn,
-      );
-      assert.match(
-        await app.invokeError("get_remote_hours_quota"),
-        notSignedIn,
-      );
-      assert.match(
-        await app.invokeError("get_cookie_bot_usage", { period: "2026-01" }),
-        notSignedIn,
+      assert.ok((await app.invoke("get_remote_hours_quota")).granted_hours > 0);
+      assert.equal(
+        (await app.invoke("get_cookie_bot_usage", { period: "2026-01" }))
+          .period,
+        "2026-01",
       );
 
       // Enrolling and running act on a profile this machine holds: both are
